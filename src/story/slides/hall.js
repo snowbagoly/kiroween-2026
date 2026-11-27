@@ -341,17 +341,50 @@ const HALL_KEEP = {
   '#1c120a': '#2f5a3e', '#0f0c0a': '#9cbad6', '#4e4236': '#c39a3e', '#15110e': '#a86e56', '#14100d': '#9a6450', '#0c0a08': '#86a2c0',
 };
 
+// The sun's glare in one window, each window its own. Four kinds, taken in turn so that neighbours
+// differ: thin streaks leaning to the right; one broad soft wash; a bright corner where the sky is
+// caught, with a streak below it; or only a faint line. Where, how wide and how bright come from
+// `seed`. `shape` is the glass's outline, so the glare stays inside it.
+function hallGlare(shape, x, y, w, h, seed) {
+  let n = Math.imul(seed ^ 0x9e3779b9, 2654435761) >>> 0;
+  const rnd = () => { n ^= n << 13; n >>>= 0; n ^= n >>> 17; n ^= n << 5; n >>>= 0; return n / 4294967296; };
+  const band = (at, width, lean, top, glow) => {
+    const x0 = x + at * w;
+    const x1 = x0 + width * w;
+    const yTop = y + top * h;
+    return `<path opacity="${glow.toFixed(2)}" d="M${x0.toFixed(1)} ${y + h} L${(x0 + lean * w).toFixed(1)} ${yTop.toFixed(1)} H${(x1 + lean * w).toFixed(1)} L${x1.toFixed(1)} ${y + h}Z"/>`;
+  };
+  const kind = seed % 4;
+  let glare = '';
+  if (kind === 0) {
+    let at = 0.02 + rnd() * 0.2;
+    for (let k = 0; k < 2 + Math.floor(rnd() * 2) && at < 0.8; k++) {
+      const width = 0.05 + rnd() * 0.12;
+      glare += band(at, width, 0.25 + rnd() * 0.2, rnd() * 0.3, (k ? 0.16 : 0.34) + rnd() * 0.12);
+      at += width + 0.1 + rnd() * 0.2;
+    }
+  } else if (kind === 1) {
+    glare = band(0.05 + rnd() * 0.15, 0.35 + rnd() * 0.2, 0.3 + rnd() * 0.15, 0, 0.16 + rnd() * 0.1);
+  } else if (kind === 2) {
+    const reach = 0.35 + rnd() * 0.2;
+    glare = `<path opacity="${(0.3 + rnd() * 0.12).toFixed(2)}" d="M${x} ${y + h * reach} V${y} H${(x + w * (0.5 + rnd() * 0.3)).toFixed(1)}Z"/>`
+      + band(0.45 + rnd() * 0.2, 0.06 + rnd() * 0.06, 0.25, 0.4 + rnd() * 0.2, 0.2);
+  } else {
+    glare = band(0.2 + rnd() * 0.5, 0.04 + rnd() * 0.04, 0.3, 0.1 + rnd() * 0.3, 0.14 + rnd() * 0.08);
+  }
+  return `<defs><clipPath id="ha-glare-${seed}">${shape}</clipPath></defs><g clip-path="url(#ha-glare-${seed})" fill="#ffffff">${glare}</g>`;
+}
+
 // A sash window in a brick wall by day: stone lintel and sill, white frame, glazing bars, sky in
 // the glass with two streaks of glare (as in the hall's windows).
-function hallSash(x, y, w, h) {
+function hallSash(x, y, w, h, seed) {
   const bars = w > 80 ? `M${x + w / 3} ${y} V${y + h} M${x + (2 * w) / 3} ${y} V${y + h}` : `M${x + w / 2} ${y} V${y + h}`;
   return `<g>
     <rect x="${x - 6}" y="${y - 10}" width="${w + 12}" height="9" fill="#e6d8b8"/>
     <rect x="${x - 7}" y="${y + h + 1}" width="${w + 14}" height="7" fill="#e6d8b8"/>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#86a2c0"/>
     <rect x="${x}" y="${y}" width="${w}" height="${h * 0.45}" fill="#b0c8e0" opacity=".7"/>
-    <path fill="#ffffff" opacity=".4" d="M${x + w * 0.18} ${y + h} L${x + w * 0.48} ${y} H${x + w * 0.6} L${x + w * 0.3} ${y + h}Z"/>
-    <path fill="#ffffff" opacity=".22" d="M${x + w * 0.66} ${y + h} L${x + w * 0.84} ${y + h * 0.2} H${x + w * 0.9} L${x + w * 0.72} ${y + h}Z"/>
+    ${hallGlare(`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`, x, y, w, h, seed)}
     <path fill="none" stroke="#fbf5e8" stroke-width="3" d="M${x} ${y + h / 2} H${x + w} ${bars}"/>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#fbf5e8" stroke-width="4"/>
   </g>`;
@@ -396,8 +429,7 @@ const HALL_DAY = {
     <text x="801.5" y="211.5" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="34" letter-spacing="12" fill="#5a3f1c" opacity=".55">EXCELSIOR ROOMS</text>
     <text x="800" y="210" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="34" letter-spacing="12" fill="#c39a3e">EXCELSIOR ROOMS</text>
     <g fill="#f6eedc">${[346, 514, 699, 883, 1068, 1236].map((x) => `<rect x="${x - 4}" y="231" width="26" height="9"/><rect x="${x - 3}" y="240" width="24" height="3" fill="#c39a3e"/><rect x="${x - 4}" y="497" width="26" height="9"/>`).join('')}</g>
-    <defs><clipPath id="ha-arch-glass">${[438, 615, 800, 985, 1162].map((x) => `<path d="M${x - 46} 470 V296 A46 46 0 0 1 ${x + 46} 296 V470Z"/>`).join('')}</clipPath></defs>
-    <g clip-path="url(#ha-arch-glass)" fill="#ffffff">${[438, 615, 800, 985, 1162].map((x) => `<path opacity=".42" d="M${x - 40} 470 L${x - 10} 248 H${x + 4} L${x - 26} 470Z"/><path opacity=".26" d="M${x + 4} 470 L${x + 26} 288 H${x + 32} L${x + 10} 470Z"/>`).join('')}</g>
+    ${[438, 615, 800, 985, 1162].map((x, k) => hallGlare(`<path d="M${x - 46} 470 V296 A46 46 0 0 1 ${x + 46} 296 V470Z"/>`, x - 46, 250, 92, 220, 11 + k)).join('')}
     ${[438, 615, 800, 985, 1162].map((x) => `<path fill="none" stroke="#fbf5e8" stroke-width="3" d="M${x - 46} 470 V296 A46 46 0 0 1 ${x + 46} 296 V470"/>
       <path fill="#f6eedc" stroke="#c9b48a" stroke-width="1" d="M${x - 9} 240 h18 l-4 14 h-10z"/>`).join('')}
     ${[362, 1238].map((x) => `<path stroke="#5a4a36" stroke-width="2.5" d="M${x} 126 V84"/>
@@ -413,9 +445,9 @@ const HALL_DAY = {
   // The brick houses' windows: white sash frames, a stone lintel and sill, glazing bars, and the
   // same glare as the hall's glass. The right-hand house's door is panelled wood.
   'terrace-left': [[40, 200, 56, 88], [190, 200, 56, 88], [40, 350, 56, 88], [190, 350, 56, 88], [30, 540, 120, 140]]
-    .map(([x, y, w, h]) => hallSash(x, y, w, h)).join(''),
+    .map(([x, y, w, h], k) => hallSash(x, y, w, h, 31 + k)).join(''),
   'terrace-right': [[1330, 226, 56, 86], [1490, 226, 56, 86], [1330, 372, 56, 86], [1490, 372, 56, 86], [1440, 560, 130, 120]]
-    .map(([x, y, w, h]) => hallSash(x, y, w, h)).join('') + hallDoor(1310, 548, 66, 182),
+    .map(([x, y, w, h], k) => hallSash(x, y, w, h, 41 + k)).join('') + hallDoor(1310, 548, 66, 182),
   // The street lamp's glass by day: pale panes in the frame, not see-through.
   'lamp-glass': `<path fill="#e3ebef" opacity=".9" d="M214.5 468 L219.5 422 H244.5 L249.5 468Z"/>
     <path fill="#ffffff" opacity=".55" d="M218 464 L222 426 h5 L224 464Z"/>
@@ -459,11 +491,11 @@ const HALL_DAY = {
     <path fill="url(#ha-stripes)" d="M634 540 h332 v4 ${Array.from({ length: 20 }, () => 'q-8.3 10 -16.6 0').join(' ')}Z"/>
     <path stroke="#7a2a22" stroke-width="1.5" d="M640 516 H960"/>`,
   // The ground-floor windows open for the season: sky in the glass, lace curtains drawn back.
-  windows: [392, 1108, 948].map((x) => `<g transform="translate(${x} 562)">
+  windows: [392, 1108, 948].map((x, k) => `<g transform="translate(${x} 562)">
       <rect x="-4" y="-4" width="108" height="128" fill="#d8c6a0"/>
       <rect width="100" height="120" fill="#8eaecd"/><rect width="100" height="50" fill="#b9d0e6" opacity=".8"/>
       <path fill="#f6f0e2" opacity=".9" d="M0 0 H22 C14 40 18 80 6 120 H0Z M100 0 H78 C86 40 82 80 94 120 H100Z"/>
-      <path fill="#ffffff" opacity=".4" d="M26 120 L52 0 H62 L36 120Z"/><path fill="#ffffff" opacity=".24" d="M66 120 L84 30 H89 L71 120Z"/>
+      ${hallGlare('<rect width="100" height="120"/>', 0, 0, 100, 120, 21 + k)}
       <path stroke="#7a6248" stroke-width="3" d="M50 0 V120 M0 60 H100"/>
       <rect x="-6" y="118" width="112" height="7" fill="#c4b088"/>
     </g>`).join(''),
