@@ -4,7 +4,7 @@ import { inDaylight, withDayParts, DAY_SKY } from './day.js';
 // 1. The Excelsior Rooms, shut for the winter: a wet street at night, the doors chained, a bill pasted
 // across them, and one last light upstairs, over the shrouded piano, that goes out as the letter
 // says "and their piano with them" (see story.css).
-// By day the same front in the sun: the bills say SOLD OUT, flowers in boxes under the ballroom
+// By day the same front in the sun: SOLD OUT across the poster, nothing on the door, flowers in boxes under the ballroom
 // windows, the doors not chained, and no rain, fog or lamplight.
 export const hallScene = (_prefix = 'of', { day = false } = {}) => {
   const svg = `
@@ -132,6 +132,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
       <use href="#ha-arch" x="438" y="248"/><use href="#ha-arch" x="615" y="248"/><use href="#ha-arch" x="800" y="248"/>
       <use href="#ha-arch" x="985" y="248"/><use href="#ha-arch" x="1162" y="248"/>
       <!--day:flowers-->
+      <!--day:dressing-->
       <g class="night-only" fill="#2a221b" stroke="#1a1410" stroke-width="2">
         <path d="M398 470 V300 H478 V470Z M438 300 V470"/>
         <path d="M1122 470 V300 H1202 V470Z M1162 300 V470"/>
@@ -141,7 +142,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
       </g>
       <!-- The one still lit: through the glass, the chandelier in its holland bag, and the piano
            under a dust sheet. It goes out with the letter. -->
-      <g class="hall-light">
+      <g class="hall-light night-only">
         <circle cx="985" cy="370" r="150" fill="url(#ha-halo)"/>
         <path fill="url(#ha-room)" d="M939 470 V296 A46 46 0 0 1 1031 296 V470Z"/>
         <path fill="#3a2412" d="M985 250 V300 M976 300 q9 -6 18 0 q8 22 -9 40 q-17 -18 -9 -40z"/>
@@ -222,7 +223,6 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
       <path fill="none" stroke="#6a6258" stroke-width="2.4" stroke-dasharray="5 2" d="M786 640 Q800 656 814 640 M786 652 Q800 666 814 652"/>
       <path fill="#4a443c" d="M794 660 h12 v12 h-12z"/><path fill="none" stroke="#4a443c" stroke-width="2" d="M796 660 v-4 a4 4 0 0 1 8 0 v4"/>
       </g>
-      <!--day:door-->
       <g class="night-only" transform="rotate(2 800 626)">
         <rect x="772" y="602" width="56" height="44" fill="#cdbf9c"/>
         <g font-family="IM Fell English SC, serif" fill="#2a2018" text-anchor="middle">
@@ -243,6 +243,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
       <path stroke="#4a4038" stroke-width="1.2" opacity=".6" d="M642 523 H958"/>
       <path stroke="#100d0b" stroke-width="2" d="M800 552 V566"/>
       <path fill="#100d0b" d="M790 566 h20 l-3 24 h-14z M788 564 h24 v4 h-24z"/>
+      <!--day:awning-->
 
       <!-- Area railings along the front. -->
       <g fill="#0d0b09">
@@ -328,7 +329,9 @@ const HALL_KEEP = {
   '#3a3129': '#efe2c4', '#2c251f': '#e2d2ae', '#1e1915': '#cdbb94',
   '#2a2a2c': '#b7cfe6', '#121315': '#86a5c4', '#0b0b0c': '#6a87a6',
   // The name in the frieze stays dark enough to read; the terraces either side are brick, their windows sky.
-  '#5e5040': '#7a5f3c', '#15110e': '#a86e56', '#14100d': '#9a6450', '#0c0a08': '#86a2c0',
+  '#5e5040': '#7a5f3c',
+  // The doors painted green, the fanlight's glass full of sky, the lyre in the gable gilded.
+  '#1c120a': '#2f5a3e', '#0f0c0a': '#9cbad6', '#4e4236': '#c39a3e', '#15110e': '#a86e56', '#14100d': '#9a6450', '#0c0a08': '#86a2c0',
 };
 
 const HALL_DAY = {
@@ -344,6 +347,22 @@ const HALL_DAY = {
       <g fill="#c8322a"><circle cx="-38" cy="-12" r="4"/><circle cx="-14" cy="-15" r="4.5"/><circle cx="12" cy="-13" r="4"/><circle cx="34" cy="-11" r="3.6"/></g>
       <g fill="#f4ece0"><circle cx="-26" cy="-10" r="3"/><circle cx="0" cy="-13" r="3.2"/><circle cx="24" cy="-11" r="3"/></g>
     </g>`).join(''),
+  // Dressing the front for a full house: gilt letters, capitals on the pilasters, keystones over the
+  // arches, white window frames, and a flag on the gable.
+  dressing: `
+    <text x="801.5" y="211.5" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="34" letter-spacing="12" fill="#5a3f1c" opacity=".55">EXCELSIOR ROOMS</text>
+    <text x="800" y="210" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="34" letter-spacing="12" fill="#c39a3e">EXCELSIOR ROOMS</text>
+    <g fill="#f6eedc">${[346, 514, 699, 883, 1068, 1236].map((x) => `<rect x="${x - 4}" y="231" width="26" height="9"/><rect x="${x - 3}" y="240" width="24" height="3" fill="#c39a3e"/><rect x="${x - 4}" y="497" width="26" height="9"/>`).join('')}</g>
+    ${[438, 615, 800, 985, 1162].map((x) => `<path fill="none" stroke="#fbf5e8" stroke-width="3" d="M${x - 46} 470 V296 A46 46 0 0 1 ${x + 46} 296 V470"/>
+      <path fill="#f6eedc" stroke="#c9b48a" stroke-width="1" d="M${x - 9} 240 h18 l-4 14 h-10z"/>`).join('')}
+    ${[362, 1238].map((x) => `<path stroke="#5a4a36" stroke-width="2.5" d="M${x} 126 V84"/>
+      <path fill="#b8332a" d="M${x + 1} 85 h30 l-7 7 l7 7 h-30z"/><circle cx="${x}" cy="83" r="2.5" fill="#c39a3e"/>`).join('')}`,
+  // A striped awning over the canopy, scalloped at its edge.
+  awning: `<defs><pattern id="ha-stripes" width="32" height="40" patternUnits="userSpaceOnUse">
+      <rect width="16" height="40" fill="#b8332a"/><rect x="16" width="16" height="40" fill="#f6eedc"/></pattern></defs>
+    <path fill="url(#ha-stripes)" d="M640 516 H960 L966 540 H634Z"/>
+    <path fill="url(#ha-stripes)" d="M634 540 h332 v4 ${Array.from({ length: 20 }, () => 'q-8.3 10 -16.6 0').join(' ')}Z"/>
+    <path stroke="#7a2a22" stroke-width="1.5" d="M640 516 H960"/>`,
   // The ground-floor windows open for the season: sky in the glass, lace curtains drawn back.
   windows: [392, 1108, 948].map((x) => `<g transform="translate(${x} 562)">
       <rect x="-4" y="-4" width="108" height="128" fill="#d8c6a0"/>
@@ -356,15 +375,5 @@ const HALL_DAY = {
   bill: `<g transform="rotate(-14 612 620)">
       <rect x="548" y="604" width="128" height="26" fill="#b8332a"/>
       <text x="612" y="623" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="19" textLength="104" lengthAdjust="spacingAndGlyphs" fill="#fbf1dc">SOLD OUT</text>
-    </g>`,
-  // And on the door: every night this week, sold out.
-  door: `<g transform="rotate(2 800 626)">
-      <rect x="772" y="602" width="56" height="44" fill="#f3e6c6"/>
-      <g font-family="IM Fell English SC, serif" fill="#2a2018" text-anchor="middle">
-        <text x="800" y="614" font-size="5.5">this week</text>
-        <text x="800" y="625" font-size="10" textLength="46" lengthAdjust="spacingAndGlyphs" fill="#b8332a">SOLD OUT</text>
-        <text x="800" y="634" font-size="5.5">every night</text>
-        <text x="800" y="642" font-size="5" textLength="46" lengthAdjust="spacingAndGlyphs">with thanks to our patrons</text>
-      </g>
     </g>`,
 };
