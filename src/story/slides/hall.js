@@ -129,11 +129,13 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
         <rect x="883" y="231" width="18" height="281"/><rect x="1068" y="231" width="18" height="281"/><rect x="1236" y="231" width="18" height="281"/>
       </g>
       <!-- The ballroom's tall arched windows, dark; two with their inside shutters closed. -->
+      <defs>
       <g id="ha-arch">
         <path fill="none" stroke="#4a3f34" stroke-width="8" d="M-50 222 V48 A50 50 0 0 1 50 48 V222"/>
         <path fill="url(#ha-glass)" d="M-46 222 V48 A46 46 0 0 1 46 48 V222Z"/>
         <rect x="-56" y="222" width="112" height="9" fill="#40362d"/>
       </g>
+      </defs>
       <use href="#ha-arch" x="438" y="248"/><use href="#ha-arch" x="615" y="248"/><use href="#ha-arch" x="800" y="248"/>
       <use href="#ha-arch" x="985" y="248"/><use href="#ha-arch" x="1162" y="248"/>
       <!--day:flowers-->
@@ -177,12 +179,14 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
       <rect x="336" y="506" width="928" height="12" fill="#40362d"/>
       <rect x="336" y="518" width="928" height="5" fill="#120e0b" opacity=".6"/>
       <!-- Ground-floor windows, their shutters closed and barred for the season. -->
+      <defs>
       <g id="ha-shutter">
         <rect x="-4" y="-4" width="108" height="128" fill="#3a3129"/>
         <rect width="100" height="120" fill="#24170e"/>
         <path stroke="#140d07" stroke-width="2" d="M50 0 V120 M12 0 V120 M25 0 V120 M38 0 V120 M62 0 V120 M75 0 V120 M88 0 V120"/>
         <rect x="-6" y="54" width="112" height="9" fill="#1a110a"/>
       </g>
+      </defs>
       <g class="night-only"><use href="#ha-shutter" x="392" y="562"/><use href="#ha-shutter" x="1108" y="562"/>
       <use href="#ha-shutter" x="948" y="562"/></g>
       <!--day:windows-->

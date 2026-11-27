@@ -120,7 +120,8 @@ async function take({ send, evalJs }, shot) {
     if (a.effect?.getComputedTiming().iterations === Infinity) { a.pause(); a.currentTime = ${freeze}; } else if (${pause}) a.pause(); else a.finish();
   } catch {} }); true`);
   await sleep(100);
-  const { data } = (await send('Page.captureScreenshot', { format: 'png' })).result;
+  const clip = process.env.CLIP ? (([x, y, w, h]) => ({ x, y, width: w, height: h, scale: 3 }))(process.env.CLIP.split(',').map(Number)) : undefined;
+  const { data } = (await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) })).result;
   writeFileSync(join(OUT, `${shot.name}.png`), Buffer.from(data, 'base64'));
 }
 
