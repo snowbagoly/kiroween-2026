@@ -463,8 +463,6 @@ const HALL_DAY = {
       <rect x="114" y="776" width="46" height="24" rx="2" fill="#a9c6e0"/>
       <path fill="#fbf5e8" opacity=".6" d="M44 776 h10 l-6 26 h-4z M118 780 h8 l-5 18 h-3z"/>
       <circle cx="152" cy="808" r="2.4" fill="#c39a3e"/>
-      <path fill="#22304a" d="M168 760 L200 744 H220 L212 760Z"/>
-      <path fill="#2a1e16" d="M196 744 h26 v-4 h-26z"/>
       <circle cx="20" cy="790" r="5" fill="#e3ebef" stroke="#c39a3e" stroke-width="1.5"/>
       ${[[60, 852, 26], [168, 846, 32]].map(([cx, cy, rad]) => `<g>
         <circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="#1c1410" stroke-width="5"/>
