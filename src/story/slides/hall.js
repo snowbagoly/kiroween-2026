@@ -93,6 +93,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
         <rect x="40" y="350" width="56" height="88"/><rect x="190" y="350" width="56" height="88"/>
         <rect x="30" y="540" width="120" height="140"/>
       </g>
+      <!--day:terrace-left-->
       <path fill="#14100d" d="M1264 730 V176 H1440 V150 h12 v-8 h36 v8 h12 V176 H1620 V730Z"/>
       <!--day:bricks-right-->
       <g fill="#0c0a08">
@@ -100,6 +101,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
         <rect x="1330" y="372" width="56" height="86"/><rect x="1490" y="372" width="56" height="86"/>
         <rect x="1310" y="548" width="66" height="182"/><rect x="1440" y="560" width="130" height="120"/>
       </g>
+      <!--day:terrace-right-->
 
       <!-- The Excelsior Rooms. -->
       <rect x="340" y="160" width="920" height="570" fill="url(#ha-stucco)"/>
@@ -339,6 +341,42 @@ const HALL_KEEP = {
   '#1c120a': '#2f5a3e', '#0f0c0a': '#9cbad6', '#4e4236': '#c39a3e', '#15110e': '#a86e56', '#14100d': '#9a6450', '#0c0a08': '#86a2c0',
 };
 
+// A sash window in a brick wall by day: stone lintel and sill, white frame, glazing bars, sky in
+// the glass with two streaks of glare (as in the hall's windows).
+function hallSash(x, y, w, h) {
+  const bars = w > 80 ? `M${x + w / 3} ${y} V${y + h} M${x + (2 * w) / 3} ${y} V${y + h}` : `M${x + w / 2} ${y} V${y + h}`;
+  return `<g>
+    <rect x="${x - 6}" y="${y - 10}" width="${w + 12}" height="9" fill="#e6d8b8"/>
+    <rect x="${x - 7}" y="${y + h + 1}" width="${w + 14}" height="7" fill="#e6d8b8"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#86a2c0"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h * 0.45}" fill="#b0c8e0" opacity=".7"/>
+    <path fill="#ffffff" opacity=".4" d="M${x + w * 0.18} ${y + h} L${x + w * 0.48} ${y} H${x + w * 0.6} L${x + w * 0.3} ${y + h}Z"/>
+    <path fill="#ffffff" opacity=".22" d="M${x + w * 0.66} ${y + h} L${x + w * 0.84} ${y + h * 0.2} H${x + w * 0.9} L${x + w * 0.72} ${y + h}Z"/>
+    <path fill="none" stroke="#fbf5e8" stroke-width="3" d="M${x} ${y + h / 2} H${x + w} ${bars}"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#fbf5e8" stroke-width="4"/>
+  </g>`;
+}
+
+// A panelled wooden front door, with its fanlight, step and brass knob.
+function hallDoor(x, y, w, h) {
+  const fan = 30;
+  return `<g>
+    <rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 6}" fill="#e6d8b8"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${fan}" fill="#9cbad6"/>
+    <path fill="none" stroke="#fbf5e8" stroke-width="2.5" d="M${x} ${y + fan} H${x + w} M${x + w / 2} ${y} V${y + fan} M${x + w / 4} ${y} V${y + fan} M${x + (3 * w) / 4} ${y} V${y + fan}"/>
+    <rect x="${x}" y="${y + fan + 2}" width="${w}" height="${h - fan - 2}" fill="#7a4a26"/>
+    <g fill="none" stroke="#4e2e16" stroke-width="2">
+      <rect x="${x + 8}" y="${y + fan + 12}" width="${w / 2 - 12}" height="${(h - fan) * 0.38}"/>
+      <rect x="${x + w / 2 + 4}" y="${y + fan + 12}" width="${w / 2 - 12}" height="${(h - fan) * 0.38}"/>
+      <rect x="${x + 8}" y="${y + fan + 22 + (h - fan) * 0.38}" width="${w / 2 - 12}" height="${(h - fan) * 0.4}"/>
+      <rect x="${x + w / 2 + 4}" y="${y + fan + 22 + (h - fan) * 0.38}" width="${w / 2 - 12}" height="${(h - fan) * 0.4}"/>
+    </g>
+    <path stroke="#9a6236" stroke-width="1" opacity=".6" d="M${x + 3} ${y + fan + 4} V${y + h - 2} M${x + w - 3} ${y + fan + 4} V${y + h - 2}"/>
+    <circle cx="${x + w - 12}" cy="${y + fan + (h - fan) * 0.52}" r="3.2" fill="#c39a3e"/>
+    <rect x="${x - 8}" y="${y + h - 4}" width="${w + 16}" height="6" fill="#d8c6a0"/>
+  </g>`;
+}
+
 const HALL_DAY = {
   // The sun, up behind the right-hand terrace, and its warmth across the sky.
   sun: `<defs><radialGradient id="ha-sun" cx="1380" cy="70" r="520" gradientUnits="userSpaceOnUse">
@@ -358,6 +396,8 @@ const HALL_DAY = {
     <text x="801.5" y="211.5" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="34" letter-spacing="12" fill="#5a3f1c" opacity=".55">EXCELSIOR ROOMS</text>
     <text x="800" y="210" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="34" letter-spacing="12" fill="#c39a3e">EXCELSIOR ROOMS</text>
     <g fill="#f6eedc">${[346, 514, 699, 883, 1068, 1236].map((x) => `<rect x="${x - 4}" y="231" width="26" height="9"/><rect x="${x - 3}" y="240" width="24" height="3" fill="#c39a3e"/><rect x="${x - 4}" y="497" width="26" height="9"/>`).join('')}</g>
+    <defs><clipPath id="ha-arch-glass">${[438, 615, 800, 985, 1162].map((x) => `<path d="M${x - 46} 470 V296 A46 46 0 0 1 ${x + 46} 296 V470Z"/>`).join('')}</clipPath></defs>
+    <g clip-path="url(#ha-arch-glass)" fill="#ffffff">${[438, 615, 800, 985, 1162].map((x) => `<path opacity=".42" d="M${x - 40} 470 L${x - 10} 248 H${x + 4} L${x - 26} 470Z"/><path opacity=".26" d="M${x + 4} 470 L${x + 26} 288 H${x + 32} L${x + 10} 470Z"/>`).join('')}</g>
     ${[438, 615, 800, 985, 1162].map((x) => `<path fill="none" stroke="#fbf5e8" stroke-width="3" d="M${x - 46} 470 V296 A46 46 0 0 1 ${x + 46} 296 V470"/>
       <path fill="#f6eedc" stroke="#c9b48a" stroke-width="1" d="M${x - 9} 240 h18 l-4 14 h-10z"/>`).join('')}
     ${[362, 1238].map((x) => `<path stroke="#5a4a36" stroke-width="2.5" d="M${x} 126 V84"/>
@@ -370,25 +410,20 @@ const HALL_DAY = {
     </pattern></defs>
     <path fill="url(#ha-brick)" d="M-20 730 V150 H120 V118 h14 v-10 h40 v10 h14 V150 H336 V730Z"/>`,
   'bricks-right': `<path fill="url(#ha-brick)" d="M1264 730 V176 H1440 V150 h12 v-8 h36 v8 h12 V176 H1620 V730Z"/>`,
+  // The brick houses' windows: white sash frames, a stone lintel and sill, glazing bars, and the
+  // same glare as the hall's glass. The right-hand house's door is panelled wood.
+  'terrace-left': [[40, 200, 56, 88], [190, 200, 56, 88], [40, 350, 56, 88], [190, 350, 56, 88], [30, 540, 120, 140]]
+    .map(([x, y, w, h]) => hallSash(x, y, w, h)).join(''),
+  'terrace-right': [[1330, 226, 56, 86], [1490, 226, 56, 86], [1330, 372, 56, 86], [1490, 372, 56, 86], [1440, 560, 130, 120]]
+    .map(([x, y, w, h]) => hallSash(x, y, w, h)).join('') + hallDoor(1310, 548, 66, 182),
   // The street lamp's glass by day: pale panes in the frame, not see-through.
   'lamp-glass': `<path fill="#e3ebef" opacity=".9" d="M214.5 468 L219.5 422 H244.5 L249.5 468Z"/>
     <path fill="#ffffff" opacity=".55" d="M218 464 L222 426 h5 L224 464Z"/>
     <path fill="none" stroke="#5a4a3c" stroke-width="2.2" d="M212 470 L218 420 M252 470 L246 420 M232 420 V470"/>`,
-  // A carriage waiting at the kerb: a brougham, its horse standing, the coachman up on the box.
+  // A carriage waiting at the kerb: a brougham, its shafts resting on the road.
   carriage: `<g transform="translate(1010 -38)">
-      <ellipse cx="150" cy="880" rx="200" ry="9" fill="#000" opacity=".18"/>
-      <g fill="#6a4226">
-        <path d="M250 812 C252 798 268 792 290 794 C316 796 330 800 334 812 C336 824 330 832 318 834 L262 834 C252 832 248 824 250 812Z"/>
-        <path d="M326 806 C334 792 340 776 352 766 L366 760 C372 760 376 766 374 772 L362 786 C356 794 350 806 344 816Z"/>
-        <path d="M366 760 l6 -10 l3 9z"/>
-        <rect x="262" y="830" width="7" height="44"/><rect x="276" y="830" width="7" height="42"/>
-        <rect x="312" y="830" width="7" height="44"/><rect x="324" y="828" width="7" height="44"/>
-      </g>
-      <path fill="#4a2c18" d="M344 772 C336 784 330 798 326 808 L320 806 C326 792 334 778 344 768Z"/>
-      <path fill="none" stroke="#4a2c18" stroke-width="4" stroke-linecap="round" d="M252 810 C240 816 236 830 240 846"/>
-      <g fill="#2a1a10"><rect x="260" y="872" width="10" height="5"/><rect x="274" y="870" width="10" height="5"/><rect x="310" y="872" width="10" height="5"/><rect x="322" y="870" width="10" height="5"/></g>
-      <path fill="none" stroke="#2a1e16" stroke-width="2.5" d="M150 836 L300 822 M290 806 C300 812 316 812 326 804"/>
-      <path fill="none" stroke="#c39a3e" stroke-width="1.5" d="M300 812 h10"/>
+      <ellipse cx="110" cy="880" rx="120" ry="8" fill="#000" opacity=".18"/>
+      <path fill="none" stroke="#2a1e16" stroke-width="3.5" stroke-linecap="round" d="M186 834 L282 876 M186 840 L276 880"/>
       <path fill="#2d3e5a" d="M30 760 H170 Q182 760 184 772 L190 830 H36 Q26 830 26 818 V772 Q26 760 30 760Z"/>
       <path fill="#22304a" d="M20 830 H196 V842 H20Z"/>
       <rect x="40" y="772" width="56" height="34" rx="3" fill="#a9c6e0"/>
@@ -397,10 +432,8 @@ const HALL_DAY = {
       <path fill="#fbf5e8" opacity=".6" d="M44 776 h10 l-6 26 h-4z M118 780 h8 l-5 18 h-3z"/>
       <circle cx="152" cy="808" r="2.4" fill="#c39a3e"/>
       <path fill="#22304a" d="M168 760 L200 744 H220 L212 760Z"/>
-      <path fill="#3a2a20" d="M196 744 q-2 -22 8 -30 h12 q8 8 6 30z"/>
-      <circle cx="210" cy="706" r="8" fill="#e2b48e"/>
-      <rect x="201" y="684" width="18" height="18" fill="#1c1410"/><rect x="197" y="700" width="26" height="3" fill="#1c1410"/>
-      <path fill="none" stroke="#2a1e16" stroke-width="1.5" d="M220 730 C250 740 290 760 340 778"/>
+      <path fill="#2a1e16" d="M196 744 h26 v-4 h-26z"/>
+      <circle cx="20" cy="790" r="5" fill="#e3ebef" stroke="#c39a3e" stroke-width="1.5"/>
       ${[[60, 852, 26], [168, 846, 32]].map(([cx, cy, rad]) => `<g>
         <circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="#1c1410" stroke-width="5"/>
         <circle cx="${cx}" cy="${cy}" r="${rad - 3}" fill="none" stroke="#c9a23c" stroke-width="2"/>
@@ -430,6 +463,7 @@ const HALL_DAY = {
       <rect x="-4" y="-4" width="108" height="128" fill="#d8c6a0"/>
       <rect width="100" height="120" fill="#8eaecd"/><rect width="100" height="50" fill="#b9d0e6" opacity=".8"/>
       <path fill="#f6f0e2" opacity=".9" d="M0 0 H22 C14 40 18 80 6 120 H0Z M100 0 H78 C86 40 82 80 94 120 H100Z"/>
+      <path fill="#ffffff" opacity=".4" d="M26 120 L52 0 H62 L36 120Z"/><path fill="#ffffff" opacity=".24" d="M66 120 L84 30 H89 L71 120Z"/>
       <path stroke="#7a6248" stroke-width="3" d="M50 0 V120 M0 60 H100"/>
       <rect x="-6" y="118" width="112" height="7" fill="#c4b088"/>
     </g>`).join(''),
