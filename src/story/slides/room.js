@@ -1,9 +1,12 @@
-// Slide 2 of the story [R17.1].
+// Slide 2 of the story [R17.1], and by day for Day Shift [R19.3].
+import { inDaylight, withDayParts } from './day.js';
 
 // 2. A rented room under the roof, by a candle stub: what is left, counted out on the table beside an
 // empty purse, the rent book and a sheet of the waltz; wet roofs and chimney pots outside. As the letter
 // says "It will not last me the month", a draught bends the candle flame and the light dips (story.css).
-export const roomScene = () => {
+// By day the pianist's fine rooms: papered walls, a gilt mirror, velvet curtains, the town in the
+// sun outside, and on the table banknotes and gold in piles, a full purse, flowers.
+export const roomScene = (_prefix = 'of', { day = false } = {}) => {
   // A coin lying flat, seen at a slant: its edge, its face, a rim and a glint of the candle.
   const coin = (x, y, r, [face, edge, rim, glint]) => `
     <ellipse cx="${x}" cy="${y + 2}" rx="${r}" ry="${r * .32}" fill="${edge}"/>
@@ -68,8 +71,8 @@ export const roomScene = () => {
         ${note(344, T2 + 6, { up: false, open: true })}${note(384, T2 + 12)}`;
   };
 
-  return `
-  <svg class="slide" data-scene="room" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 820px 660px; --zoom: 1.12">
+  const svg = `
+  <svg class="slide${day ? ' by-day' : ''}" data-scene="room" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 820px 660px; --zoom: 1.12">
     <defs>
       <!-- Cheap striped paper, faded, with a damp stain spreading from the corner under the eaves. -->
       <pattern id="ro-paper" width="72" height="72" patternUnits="userSpaceOnUse">
@@ -128,10 +131,13 @@ export const roomScene = () => {
     <g class="camera">
       <!-- The wall, and the eaves sloping down into the room. -->
       <rect width="1600" height="560" fill="url(#ro-paper)"/>
+      <g class="night-only">
       <rect width="1600" height="560" fill="url(#ro-damp)"/>
       <path fill="#17110c" d="M-20 -20 H760 L-20 400Z"/>
       <path fill="none" stroke="#2a1e14" stroke-width="6" d="M760 -20 L-20 400"/>
       <path fill="#3e3326" opacity=".6" d="M640 46 l14 4 l-4 30 l-12 -6z"/>
+      </g>
+      <!--day:wall-->
 
       <!-- The window under the eaves: a sash of four panes, and outside the town by night in the rain. -->
       <rect x="928" y="38" width="524" height="464" fill="#2a2018"/>
@@ -153,20 +159,20 @@ export const roomScene = () => {
           </g>
           <path fill="none" stroke="#2c2421" stroke-width="1.6" d="M1372 348 V300 M1392 348 V300 M1412 348 V300 M1432 348 V300 M1372 300 H1440 M1372 324 H1440 M1372 300 L1392 324 L1412 300 L1432 324"/>
           <path fill="#272020" d="M1370 348 h70 v-26 q-35 -8 -70 0z"/>
-          <circle cx="1011" cy="300" r="5" fill="#d9a050" opacity=".75"/>
+          <circle class="night-only" cx="1011" cy="300" r="5" fill="#d9a050" opacity=".75"/>
           <!-- The mill chimney's smoke: puffs leave the stack one after another, swell and drift off on the wind.
                Slow and short from this far off, quick and long from the near stack: that reads as distance. -->
           <g class="plume plume-far" fill="url(#ro-puff-far)">
             <ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: 0s"/><ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: -3.5s"/>
             <ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: -7s"/><ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: -10.5s"/>
           </g>
-          <g fill="#c07a40" opacity=".4">
+          <g class="night-only" fill="#c07a40" opacity=".4">
             <rect x="962" y="366" width="3" height="4"/><rect x="1046" y="360" width="3" height="4"/><rect x="1154" y="356" width="3" height="4"/>
             <rect x="1226" y="362" width="3" height="4"/><rect x="1352" y="370" width="3" height="4"/><rect x="1240" y="374" width="3" height="4"/>
           </g>
         </g>
         <!-- Mist hanging over the roofs, lit by the town, between one row and the next. -->
-        <ellipse class="fog" cx="1190" cy="298" rx="320" ry="16" fill="#6a5440" opacity=".3" filter="url(#ln-blur)"/>
+        <ellipse class="fog night-only" cx="1190" cy="298" rx="320" ry="16" fill="#6a5440" opacity=".3" filter="url(#ln-blur)"/>
         <!-- Between the far town and the nearer row, two rows of scattered roofs, with gaps left so what is
              behind shows through, to give the town some depth. -->
         <g fill="url(#ro-back)">
@@ -176,26 +182,26 @@ export const roomScene = () => {
           <path d="M1150 500 V306 h30 l24 -20 l24 20 V500Z M1212 500 V282 l18 -26 l18 26 V500Z"/>
           <path d="M1350 500 V300 l20 -14 l20 14 V500Z"/>
         </g>
-        <g fill="#c8844a" opacity=".45">
+        <g class="night-only" fill="#c8844a" opacity=".45">
           <rect x="1024" y="308" width="3" height="4"/><rect x="1228" y="304" width="3" height="4"/><rect x="1366" y="306" width="3" height="4"/>
         </g>
-        <ellipse class="fog" cx="1190" cy="330" rx="320" ry="12" fill="#6a5440" opacity=".15" filter="url(#ln-blur)"/>
+        <ellipse class="fog night-only" cx="1190" cy="330" rx="320" ry="12" fill="#6a5440" opacity=".15" filter="url(#ln-blur)"/>
         <g transform="translate(0 14)">
           <g fill="url(#ro-between)">
             <path d="M948 500 V320 h18 l28 -20 l28 20 h6 V500Z M958 320 v-12 h7 v12z"/>
             <path d="M1104 500 V330 l28 -20 l28 20 h8 V316 h48 V500Z M1176 316 v-14 h8 v14z M1196 316 v-10 h7 v10z"/>
             <path d="M1234 500 V324 l34 -18 l34 18 V500Z M1244 318 v-12 h7 v12z"/>
           </g>
-          <g fill="#d9a050" opacity=".55">
+          <g class="night-only" fill="#d9a050" opacity=".55">
             <rect x="986" y="334" width="4" height="5"/><rect x="1140" y="344" width="4" height="5"/>
             <rect x="1206" y="330" width="4" height="5"/><rect x="1262" y="340" width="4" height="5"/>
           </g>
         </g>
-        <ellipse class="fog" cx="1190" cy="372" rx="320" ry="12" fill="#6a5440" opacity=".18" filter="url(#ln-blur)"/>
+        <ellipse class="fog night-only" cx="1190" cy="372" rx="320" ry="12" fill="#6a5440" opacity=".18" filter="url(#ln-blur)"/>
         <g transform="translate(0 -20)">
           <!-- Nearer: a row of roofs and chimney stacks, a few windows still lit, and the glow of a street
                lamp coming up from the street between. -->
-          <circle cx="1218" cy="470" r="70" fill="url(#ro-halo)" opacity=".6"/>
+          <circle class="night-only" cx="1218" cy="470" r="70" fill="url(#ro-halo)" opacity=".6"/>
           <path fill="#151418" d="M948 500 V396 h36 v-24 h8 v-6 h8 v6 h8 v-6 h8 v6 h6 v24 h60 l40 -28 l40 28 h30 V500Z
             M1240 500 V400 h50 l30 -22 l30 22 h22 v-30 h8 v-6 h9 v6 h9 v-6 h8 v6 h6 v30 h20 V500Z
             M1030 500 V300 l32 -30 l32 30 V500Z M1384 500 V318 h48 V500Z M1392 318 v-18 h9 v18z M1412 318 v-13 h9 v13z"/>
@@ -203,10 +209,10 @@ export const roomScene = () => {
           <path fill="#151418" d="M1058 296 h22 v4 h-22z"/>
           <path fill="none" stroke="#151418" stroke-width="1.2" d="M1078 300 V318"/>
           <path fill="#100f13" d="M1054 312 h16 v26 h-16z M1054 352 h16 v26 h-16z"/>
-          <g fill="#d9a050" opacity=".7"><rect x="1400" y="330" width="7" height="9"/><rect x="1020" y="404" width="7" height="9"/><rect x="1112" y="394" width="6" height="8"/>
+          <g class="night-only" fill="#d9a050" opacity=".7"><rect x="1400" y="330" width="7" height="9"/><rect x="1020" y="404" width="7" height="9"/><rect x="1112" y="394" width="6" height="8"/>
             <rect x="1312" y="410" width="7" height="9"/><rect x="1410" y="408" width="6" height="8"/></g>
         </g>
-        <ellipse class="fog" cx="1190" cy="404" rx="320" ry="14" fill="#6a5440" opacity=".22" filter="url(#ln-blur)"/>
+        <ellipse class="fog night-only" cx="1190" cy="404" rx="320" ry="14" fill="#6a5440" opacity=".22" filter="url(#ln-blur)"/>
         <!-- The nearest roof, its slates shining wet, a chimney stack, and a cat sitting out the rain on the ridge. -->
         <path fill="#0f0f12" d="M948 484 V452 L1190 424 L1432 446 V484Z"/>
         <path fill="none" stroke="#3a3a42" stroke-width="1" opacity=".5" d="M948 462 L1190 434 L1432 456 M948 472 L1190 444 L1432 466"/>
@@ -220,9 +226,9 @@ export const roomScene = () => {
         <path fill="#060607" transform="translate(64 2)" d="M1146 430 c-2 -8 0 -16 4 -18 l-1 -6 l3 3 h4 l3 -3 l-1 6 c4 2 6 10 4 18z"/>
         <path fill="none" stroke="#060607" stroke-width="2.4" stroke-linecap="round" transform="translate(64 2)" d="M1162 428 q12 2 10 -8 q-1 -4 2 -6"/>
         <!-- The rain falling outside, and on the glass drops sitting and sliding down. -->
-        <g class="drizzle drizzle-far" opacity=".14"><rect x="748" y="-400" width="900" height="1300" fill="url(#ro-rain)"/></g>
-        <g fill="#b8a888" opacity=".7" data-drops='[{"x": [952, 1428], "y": [62, 478], "n": 110, "seed": 211, "r": [0.8, 2.4]}, {"x": [952, 1428], "y": [252, 260], "n": 22, "seed": 212, "r": [1, 1.8]}]'></g>
-        <g data-drips='{"panes": [[948, 58, 1186, 260], [1194, 58, 1432, 260], [948, 284, 1186, 482], [1194, 284, 1432, 482]], "seed": 213, "scale": 1}'></g>
+        <g class="drizzle drizzle-far night-only" opacity=".14"><rect x="748" y="-400" width="900" height="1300" fill="url(#ro-rain)"/></g>
+        <g class="night-only" fill="#b8a888" opacity=".7" data-drops='[{"x": [952, 1428], "y": [62, 478], "n": 110, "seed": 211, "r": [0.8, 2.4]}, {"x": [952, 1428], "y": [252, 260], "n": 22, "seed": 212, "r": [1, 1.8]}]'></g>
+        <g class="night-only" data-drips='{"panes": [[948, 58, 1186, 260], [1194, 58, 1432, 260], [948, 284, 1186, 482], [1194, 284, 1432, 482]], "seed": 213, "scale": 1}'></g>
       </g>
       <!-- Sash bars and the meeting rail. -->
       <g fill="#3a2c20">
@@ -231,8 +237,11 @@ export const roomScene = () => {
       </g>
       <rect x="914" y="498" width="552" height="18" fill="#3a2a1c"/><rect x="914" y="516" width="552" height="5" fill="#120c08" opacity=".6"/>
       <!-- A thin curtain, hanging limp at one side. -->
+      <g class="night-only">
       <path fill="#2c2a1e" d="M874 26 h84 C954 160 962 320 952 528 H868 C876 360 868 200 874 26Z"/>
       <path fill="none" stroke="#1c1a12" stroke-width="3" d="M894 32 C890 180 896 360 886 524 M918 32 C922 180 914 360 922 524 M940 32 C938 200 944 360 938 524"/>
+      </g>
+      <!--day:curtains-->
       <rect x="858" y="20" width="620" height="6" rx="3" fill="#4a3a22"/>
 
       <!-- The table, its back edge against the wall. -->
@@ -264,7 +273,8 @@ export const roomScene = () => {
         <path fill="#efe0bc" d="M-15 -72 q-3 18 -1 30 q2 4 3 -2 q0 -14 2 -26z M9 -73 q3 10 2 24 q2 6 4 0 q0 -14 0 -26z M-6 -6 q-12 2 -14 4 h20z"/>
         <path stroke="#1a1208" stroke-width="1.6" d="M0 -74 q1 -6 0 -10"/>
       </g>
-      <g class="candle">
+      <!--day:flowers-->
+      <g class="candle night-only">
         <rect width="1600" height="900" fill="url(#ro-candlelight)"/>
         <circle cx="470" cy="554" r="60" fill="url(#ro-halo)"/>
         <g transform="translate(470 566)"><g class="flame-dip">
@@ -274,7 +284,7 @@ export const roomScene = () => {
 
       <!-- What is left: pennies, two shillings, a sixpence and a half-crown, beside the empty purse;
            drawn at their own size and brought closer as one. -->
-      <g transform="translate(800 760) scale(1.32) translate(-800 -760)">
+      <g class="night-only" transform="translate(800 760) scale(1.32) translate(-800 -760)">
       <g fill="#000" opacity=".45" filter="url(#ro-shadow)">
         <ellipse cx="826" cy="694" rx="34" ry="8"/><ellipse cx="904" cy="706" rx="24" ry="6"/>
         <ellipse cx="966" cy="680" rx="26" ry="6"/><ellipse cx="1110" cy="712" rx="70" ry="14"/>
@@ -317,8 +327,84 @@ export const roomScene = () => {
       <path stroke="#5a2a1a" stroke-width="5" stroke-linecap="round" d="M890 792 L1000 768"/>
       <path fill="#d8b888" d="M1000 768 l14 -5 l-12 9z"/><path fill="#1a1410" d="M1012 763.5 l3 -1 l-2 2z"/>
       </g>
+      <!--day:money-->
 
-      <rect width="1600" height="900" fill="url(#ro-dark)"/>
+      <rect class="night-only" width="1600" height="900" fill="url(#ro-dark)"/>
     </g>
   </svg>`;
+  if (!day) return svg;
+  return withDayParts(inDaylight(svg, ROOM_KEEP), roomDay({ coin, pile }));
 };
+
+// Colours kept as they are by day, or given their own: a clear sky in the window, a cream and sage
+// striped paper, a polished mahogany table, the ink on the music.
+const ROOM_KEEP = {
+  '#101216': '#6f9fd2', '#2a2629': '#a6c4e2', '#65503a': '#e6e2d2',
+  '#2c231b': '#e9dec4', '#30261d': '#dfe3cc', '#372b20': '#c9b48a',
+  '#3a2614': '#7a4a2a', '#4a3018': '#8a5632', '#22160b': '#5a341c', '#1e130a': '#5e3820', '#120b06': '#4a2c18',
+  '#2a2a3a': '#2a2a3a', '#3a3448': '#3a3448', '#3a2a18': '#3a2a18',
+  // The town outside in the sun: warm stone far off, brick and slate nearer, the cat still on the ridge.
+  '#2c2421': '#cdbca8', '#3e3128': '#d9c8b2', '#241e1c': '#bba692', '#342922': '#c6b09a',
+  '#1c1819': '#a98f7a', '#2a221f': '#b39a84', '#151418': '#8c6c58', '#100f13': '#6a4e3e',
+  '#0f0f12': '#6e7480', '#3a3a42': '#a4aab4', '#0b0b0d': '#9a5e48', '#060607': '#3a3030',
+};
+
+
+// The room's day details. `coin` and `pile` are the slide's own coin drawings.
+function roomDay({ coin, pile }) {
+  const GOLD = ['#e3b448', '#8a6418', '#a87c28', '#fff2b8'];
+  const SILVER = ['#dcd4c0', '#8a8272', '#a39a86', '#ffffff'];
+  // A Bank of England note of 1903: white paper, black copperplate, the sum written out.
+  const note = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})">
+      <rect x="2" y="3" width="96" height="58" fill="#000" opacity=".18" filter="url(#ro-shadow)"/>
+      <rect width="96" height="58" fill="#f7f4ea" stroke="#d8d0bc" stroke-width=".8"/>
+      <text x="48" y="12" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="7" fill="#1e1a16">Bank of England</text>
+      <text x="10" y="34" font-family="Caveat, cursive" font-size="12" fill="#1e1a16">Five Pounds</text>
+      <path stroke="#1e1a16" stroke-width=".6" opacity=".6" d="M10 19 H86 M10 23 H70 M10 41 H80 M10 46 H60"/>
+      <circle cx="80" cy="34" r="7" fill="none" stroke="#1e1a16" stroke-width=".6" opacity=".6"/>
+    </g>`;
+  return {
+    // A gilt mirror on the papered wall, catching the window.
+    wall: `<g transform="translate(150 70)">
+        <rect x="-6" y="-6" width="312" height="392" rx="8" fill="#000" opacity=".18" filter="url(#ro-shadow)"/>
+        <rect width="300" height="380" rx="6" fill="#c39a3e"/><rect x="10" y="10" width="280" height="360" rx="4" fill="#a37c2c"/>
+        <rect x="18" y="18" width="264" height="344" rx="3" fill="#c9d8e4"/>
+        <path fill="#ffffff" opacity=".5" d="M40 340 L170 30 H210 L80 340Z"/><path fill="#ffffff" opacity=".3" d="M200 340 L270 150 H284 V190 L230 340Z"/>
+        <path fill="none" stroke="#e8c46a" stroke-width="2" d="M14 14 H286 V366 H14Z"/>
+        <circle cx="150" cy="-4" r="12" fill="#c39a3e"/><path fill="#c39a3e" d="M130 2 q20 -20 40 0z"/>
+      </g>`,
+    // Velvet curtains, red, drawn back with tasselled ties.
+    curtains: `<path fill="#8e2a26" d="M858 26 h96 C930 120 920 220 940 300 C930 380 918 460 930 528 H860 C866 360 852 200 858 26Z"/>
+      <path fill="#8e2a26" d="M1522 26 h-96 C1450 120 1460 220 1440 300 C1450 380 1462 460 1450 528 H1520 C1514 360 1528 200 1522 26Z"/>
+      <path fill="none" stroke="#6a1c1a" stroke-width="4" d="M884 30 C886 160 892 300 880 524 M912 30 C908 160 916 300 904 524 M1496 30 C1494 160 1488 300 1500 524 M1468 30 C1472 160 1464 300 1476 524"/>
+      <path fill="none" stroke="#b8443a" stroke-width="3" opacity=".6" d="M870 30 C872 200 868 360 872 524 M1510 30 C1508 200 1512 360 1508 524"/>
+      <g fill="#c39a3e"><rect x="914" y="296" width="34" height="8" rx="3"/><path d="M930 304 l-6 22 h12z"/><rect x="1432" y="296" width="34" height="8" rx="3"/><path d="M1450 304 l-6 22 h12z"/></g>`,
+    // Roses in a glass vase by the candlestick.
+    flowers: `<g transform="translate(330 650)">
+        <ellipse cx="0" cy="6" rx="34" ry="8" fill="#000" opacity=".25" filter="url(#ro-shadow)"/>
+        <path fill="#cfe0e6" opacity=".85" d="M-18 4 C-24 -30 -14 -60 -10 -80 H10 C14 -60 24 -30 18 4Z"/>
+        <path stroke="#4a7a3a" stroke-width="3" fill="none" d="M-4 -80 C-10 -110 -24 -130 -34 -150 M0 -80 V-160 M4 -80 C12 -110 26 -126 36 -146 M-2 -80 C-4 -120 -16 -140 -10 -176"/>
+        <g fill="#4a7a3a"><ellipse cx="-20" cy="-118" rx="10" ry="5" transform="rotate(-30 -20 -118)"/><ellipse cx="18" cy="-114" rx="10" ry="5" transform="rotate(30 18 -114)"/><ellipse cx="6" cy="-140" rx="9" ry="4" transform="rotate(20 6 -140)"/></g>
+        <g fill="#c8323a"><circle cx="-34" cy="-154" r="13"/><circle cx="0" cy="-166" r="14"/><circle cx="36" cy="-150" r="13"/><circle cx="-10" cy="-182" r="11"/></g>
+        <g fill="none" stroke="#8a1c24" stroke-width="1.6"><path d="M-40 -156 q6 -8 12 0 q-6 6 -12 0z M-6 -168 q6 -8 12 0 q-6 6 -12 0z M30 -152 q6 -8 12 0 q-6 6 -12 0z M-15 -184 q5 -7 10 0 q-5 5 -10 0z"/></g>
+      </g>`,
+    // Plenty: banknotes in a stack and fanned out, gold sovereigns and silver in piles, the purse full.
+    money: `<g transform="translate(800 760) scale(1.32) translate(-800 -760)">
+        <g fill="#000" opacity=".3" filter="url(#ro-shadow)">
+          <ellipse cx="826" cy="694" rx="40" ry="9"/><ellipse cx="904" cy="706" rx="30" ry="7"/><ellipse cx="966" cy="684" rx="30" ry="7"/><ellipse cx="1110" cy="712" rx="74" ry="15"/>
+        </g>
+        ${[0, 1, 2, 3, 4, 5].map((k) => note(560 + k * 2, 690 - k * 3, -8 + k * 0.6)).join('')}
+        ${note(640, 700, 6)}${note(660, 718, -14)}${note(708, 690, 11)}
+        ${pile(810, 692, 18, 8, GOLD)}${pile(846, 708, 18, 6, GOLD)}
+        ${pile(890, 704, 15, 5, SILVER)}${pile(952, 684, 18, 7, GOLD)}
+        ${coin(860, 734, 11, SILVER)}${coin(930, 736, 18, GOLD)}${coin(990, 726, 18, GOLD)}${coin(1012, 742, 11, SILVER)}
+        <g transform="translate(1100 700)">
+          <path fill="#5a3420" d="M-58 -6 C-62 14 -40 26 0 26 C40 26 62 14 58 -6 C30 4 -30 4 -58 -6Z"/>
+          <path fill="none" stroke="#c39a3e" stroke-width="3" d="M-56 -7 C-30 0 30 0 56 -7 M-52 -12 C-34 -40 34 -40 52 -12"/>
+          ${pile(-20, -6, 14, 3, GOLD)}${pile(10, -8, 14, 4, GOLD)}${coin(32, -2, 12, SILVER)}
+          <g fill="#c49a4a"><circle cx="-6" cy="-36" r="4"/><circle cx="6" cy="-36" r="4"/></g>
+          ${coin(-70, 22, 14, GOLD)}${coin(-46, 32, 12, GOLD)}
+        </g>
+      </g>`,
+  };
+}
