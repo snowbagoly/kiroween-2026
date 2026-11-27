@@ -6,7 +6,7 @@ import { inDaylight, withDayParts } from './day.js';
 // says "It will not last me the month", a draught bends the candle flame and the light dips (story.css).
 // By day the pianist's fine rooms: papered walls, a gilt mirror, velvet curtains, the town in the
 // sun outside, and on the table banknotes and gold in piles, a full purse, flowers.
-export const roomScene = (_prefix = 'of', { day = false } = {}) => {
+export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}) => {
   // A coin lying flat, seen at a slant: its edge, its face, a rim and a glint of the candle.
   const coin = (x, y, r, [face, edge, rim, glint]) => `
     <ellipse cx="${x}" cy="${y + 2}" rx="${r}" ry="${r * .32}" fill="${edge}"/>
@@ -166,6 +166,7 @@ export const roomScene = (_prefix = 'of', { day = false } = {}) => {
             <ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: 0s"/><ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: -3.5s"/>
             <ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: -7s"/><ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: -10.5s"/>
           </g>
+          <!--day:windows-far-->
           <g class="night-only" fill="#c07a40" opacity=".4">
             <rect x="962" y="366" width="3" height="4"/><rect x="1046" y="360" width="3" height="4"/><rect x="1154" y="356" width="3" height="4"/>
             <rect x="1226" y="362" width="3" height="4"/><rect x="1352" y="370" width="3" height="4"/><rect x="1240" y="374" width="3" height="4"/>
@@ -182,6 +183,7 @@ export const roomScene = (_prefix = 'of', { day = false } = {}) => {
           <path d="M1150 500 V306 h30 l24 -20 l24 20 V500Z M1212 500 V282 l18 -26 l18 26 V500Z"/>
           <path d="M1350 500 V300 l20 -14 l20 14 V500Z"/>
         </g>
+        <!--day:windows-back-->
         <g class="night-only" fill="#c8844a" opacity=".45">
           <rect x="1024" y="308" width="3" height="4"/><rect x="1228" y="304" width="3" height="4"/><rect x="1366" y="306" width="3" height="4"/>
         </g>
@@ -192,6 +194,7 @@ export const roomScene = (_prefix = 'of', { day = false } = {}) => {
             <path d="M1104 500 V330 l28 -20 l28 20 h8 V316 h48 V500Z M1176 316 v-14 h8 v14z M1196 316 v-10 h7 v10z"/>
             <path d="M1234 500 V324 l34 -18 l34 18 V500Z M1244 318 v-12 h7 v12z"/>
           </g>
+          <!--day:windows-between-->
           <g class="night-only" fill="#d9a050" opacity=".55">
             <rect x="986" y="334" width="4" height="5"/><rect x="1140" y="344" width="4" height="5"/>
             <rect x="1206" y="330" width="4" height="5"/><rect x="1262" y="340" width="4" height="5"/>
@@ -209,6 +212,7 @@ export const roomScene = (_prefix = 'of', { day = false } = {}) => {
           <path fill="#151418" d="M1058 296 h22 v4 h-22z"/>
           <path fill="none" stroke="#151418" stroke-width="1.2" d="M1078 300 V318"/>
           <path fill="#100f13" d="M1054 312 h16 v26 h-16z M1054 352 h16 v26 h-16z"/>
+          <!--day:windows-near-->
           <g class="night-only" fill="#d9a050" opacity=".7"><rect x="1400" y="330" width="7" height="9"/><rect x="1020" y="404" width="7" height="9"/><rect x="1112" y="394" width="6" height="8"/>
             <rect x="1312" y="410" width="7" height="9"/><rect x="1410" y="408" width="6" height="8"/></g>
         </g>
@@ -216,7 +220,9 @@ export const roomScene = (_prefix = 'of', { day = false } = {}) => {
         <!-- The nearest roof, its slates shining wet, a chimney stack, and a cat sitting out the rain on the ridge. -->
         <path fill="#0f0f12" d="M948 484 V452 L1190 424 L1432 446 V484Z"/>
         <path fill="none" stroke="#3a3a42" stroke-width="1" opacity=".5" d="M948 462 L1190 434 L1432 456 M948 472 L1190 444 L1432 466"/>
+        <!--day:roof-->
         <path fill="#0b0b0d" d="M1300 440 V210 h56 v230Z M1296 210 h64 v-8 h-64z M1304 202 v-22 h11 v22z M1321 202 v-30 h12 v30z M1339 202 v-20 h11 v20z"/>
+        <!--day:stack-->
         <g class="plume plume-near" fill="url(#ro-puff-near)">
           <ellipse cx="1327" cy="170" rx="9" ry="6" style="--delay: 0s"/><ellipse cx="1327" cy="170" rx="9" ry="6" style="--delay: -0.6s"/>
           <ellipse cx="1327" cy="170" rx="9" ry="6" style="--delay: -1.2s"/><ellipse cx="1327" cy="170" rx="9" ry="6" style="--delay: -1.8s"/>
@@ -333,7 +339,8 @@ export const roomScene = (_prefix = 'of', { day = false } = {}) => {
     </g>
   </svg>`;
   if (!day) return svg;
-  return withDayParts(inDaylight(svg, ROOM_KEEP), roomDay({ coin, pile }));
+  const look = ROOM_TOWNS[town] ?? ROOM_TOWNS[ROOM_TOWN];
+  return withDayParts(inDaylight(svg, { ...ROOM_KEEP, ...look.colors }), roomDay({ coin, pile, look }));
 };
 
 // Colours kept as they are by day, or given their own: a clear sky in the window, a cream and sage
@@ -351,7 +358,7 @@ const ROOM_KEEP = {
 
 
 // The room's day details. `coin` and `pile` are the slide's own coin drawings.
-function roomDay({ coin, pile }) {
+function roomDay({ coin, pile, look }) {
   const GOLD = ['#e3b448', '#8a6418', '#a87c28', '#fff2b8'];
   const SILVER = ['#dcd4c0', '#8a8272', '#a39a86', '#ffffff'];
   // A Bank of England note of 1903: white paper, black copperplate, the sum written out.
@@ -363,7 +370,52 @@ function roomDay({ coin, pile }) {
       <path stroke="#1e1a16" stroke-width=".6" opacity=".6" d="M10 19 H86 M10 23 H70 M10 41 H80 M10 46 H60"/>
       <circle cx="80" cy="34" r="7" fill="none" stroke="#1e1a16" stroke-width=".6" opacity=".6"/>
     </g>`;
+  // A little mountain of gold sovereigns: a mound, coins lying all over it in rows that narrow to
+  // the top, and a few slid off down its sides.
+  const heap = (metal) => {
+    const cx = 900;
+    const base = 712;
+    const rows = 7;
+    let coins = '';
+    for (let row = 0; row < rows; row++) {
+      const y = base - row * 9;
+      const half = 78 * (1 - row / rows);
+      const n = Math.max(1, Math.round(half / 12));
+      for (let k = 0; k < n; k++) {
+        const x = cx - half + (2 * half * (k + 0.5)) / n + ((row * 7 + k * 5) % 9) - 4;
+        coins += coin(x, y + ((k * 3) % 4), 11 + ((row + k) % 3), metal);
+      }
+    }
+    return `<ellipse cx="${cx}" cy="${base + 8}" rx="96" ry="14" fill="#000" opacity=".25" filter="url(#ro-shadow)"/>
+      <path fill="#a87c28" d="M${cx - 92} ${base + 6} C${cx - 70} ${base - 30} ${cx - 30} ${base - 66} ${cx} ${base - 70} C${cx + 30} ${base - 66} ${cx + 70} ${base - 30} ${cx + 92} ${base + 6} Q${cx} ${base + 20} ${cx - 92} ${base + 6}Z"/>
+      ${coins}${coin(cx - 104, base + 14, 11, metal)}${coin(cx + 108, base + 10, 12, metal)}${coin(cx + 82, base + 24, 10, metal)}`;
+  };
+  // The town in the window, as the look has it: its little windows in the sun, the near roof's
+  // tiles or slates, and brick on the chimney stack.
+  const glass = (list) => list.map(([x, y, w, h]) => `<rect x="${x - 1}" y="${y - 1}" width="${w + 2}" height="${h + 2}" fill="${look.frame}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${look.glass}"/>`).join('');
+  const town = {
+    'windows-far': glass([[962, 366, 3, 4], [1046, 360, 3, 4], [1154, 356, 3, 4], [1226, 362, 3, 4], [1352, 370, 3, 4], [1240, 374, 3, 4],
+      [980, 372, 3, 4], [1070, 366, 3, 4], [1180, 360, 3, 4], [1300, 366, 3, 4], [1400, 362, 3, 4]]),
+    'windows-back': glass([[1024, 308, 3, 4], [1228, 304, 3, 4], [1366, 306, 3, 4], [1100, 312, 3, 4], [1160, 318, 3, 4], [1020, 330, 3, 4], [1370, 330, 3, 4]]),
+    'windows-between': glass([[986, 334, 4, 5], [1140, 344, 4, 5], [1206, 330, 4, 5], [1262, 340, 4, 5], [1000, 356, 4, 5], [1186, 352, 4, 5], [1280, 362, 4, 5]]),
+    'windows-near': glass([[1400, 330, 7, 9], [1020, 404, 7, 9], [1112, 394, 6, 8], [1312, 410, 7, 9], [1410, 408, 6, 8],
+      [960, 410, 7, 9], [1060, 420, 7, 9], [1150, 410, 6, 8], [1260, 416, 7, 9], [1350, 420, 7, 9], [1408, 360, 7, 9]]),
+    roof: `<defs><pattern id="ro-roof" width="${look.roofW}" height="${look.roofH}" patternUnits="userSpaceOnUse" patternTransform="skewY(-6.5)">
+        <rect width="${look.roofW}" height="${look.roofH}" fill="${look.roof[0]}"/>
+        <path fill="none" stroke="${look.roof[1]}" stroke-width="1.2" d="M0 ${look.roofH - 0.6} H${look.roofW} M${look.roofW / 2} 0 V${look.roofH}"/>
+        <rect x="1" y="1" width="${look.roofW / 2 - 2}" height="${look.roofH / 2}" fill="${look.roof[2]}" opacity=".4"/>
+      </pattern></defs>
+      <path fill="url(#ro-roof)" d="M948 484 V452 L1190 424 L1432 446 V484Z"/>
+      <path fill="none" stroke="${look.roof[1]}" stroke-width="3" d="M948 452 L1190 424 L1432 446"/>`,
+    stack: `<defs><pattern id="ro-stack" width="16" height="8" patternUnits="userSpaceOnUse">
+        <rect width="16" height="8" fill="${look.stack[0]}"/><path fill="none" stroke="${look.stack[1]}" stroke-width="1" d="M0 .5 H16 M0 4.5 H16 M.5 0 V4 M8.5 4 V8"/>
+      </pattern></defs>
+      <path fill="url(#ro-stack)" d="M1300 440 V210 h56 v230Z"/>
+      <path fill="${look.cap}" d="M1296 210 h64 v-8 h-64z"/>
+      <g fill="${look.pots}"><path d="M1304 202 v-22 h11 v22z M1321 202 v-30 h12 v30z M1339 202 v-20 h11 v20z"/></g>`,
+  };
   return {
+    ...town,
     // A gilt mirror on the papered wall, catching the window.
     wall: `<g transform="translate(150 70)">
         <rect x="-6" y="-6" width="312" height="392" rx="8" fill="#000" opacity=".18" filter="url(#ro-shadow)"/>
@@ -395,6 +447,7 @@ function roomDay({ coin, pile }) {
         </g>
         ${[0, 1, 2, 3, 4, 5].map((k) => note(560 + k * 2, 690 - k * 3, -8 + k * 0.6)).join('')}
         ${note(640, 700, 6)}${note(660, 718, -14)}${note(708, 690, 11)}
+        ${heap(GOLD)}
         ${pile(810, 692, 18, 8, GOLD)}${pile(846, 708, 18, 6, GOLD)}
         ${pile(890, 704, 15, 5, SILVER)}${pile(952, 684, 18, 7, GOLD)}
         ${coin(860, 734, 11, SILVER)}${coin(930, 736, 18, GOLD)}${coin(990, 726, 18, GOLD)}${coin(1012, 742, 11, SILVER)}
@@ -408,3 +461,27 @@ function roomDay({ coin, pile }) {
       </g>`,
   };
 }
+
+// The town in the window by day, in a few looks. `colors` replace the night's town colours; the rest
+// draws the windows, the near roof and the chimney stack.
+export const ROOM_TOWNS = {
+  // Warm stone far off, brick and red clay tiles near.
+  stone: {
+    colors: { '#2c2421': '#d6c6b0', '#3e3128': '#e2d2ba', '#241e1c': '#c6ae94', '#342922': '#d0b89c', '#1c1819': '#b4927a', '#2a221f': '#bea088', '#151418': '#9a6e56', '#0f0f12': '#a85a3c' },
+    glass: '#a9c6e0', frame: '#f4ead6', roof: ['#b25a3a', '#7a3622', '#d8805a'], roofW: 14, roofH: 8,
+    stack: ['#a8644c', '#d2ab92'], cap: '#e6d8b8', pots: '#b5653e',
+  },
+  // Red brick terraces under blue-grey slates.
+  slate: {
+    colors: { '#2c2421': '#c4b0a6', '#3e3128': '#cfbcb0', '#241e1c': '#b07a66', '#342922': '#ba8670', '#1c1819': '#9a5e4a', '#2a221f': '#a66852', '#151418': '#8c4e3c', '#0f0f12': '#6a7486' },
+    glass: '#b4cee4', frame: '#ffffff', roof: ['#6a7486', '#4a5262', '#8a94a6'], roofW: 18, roofH: 7,
+    stack: ['#9a5a44', '#c8a08a'], cap: '#d8d0c0', pots: '#a85a38',
+  },
+  // A bright, painted town: cream, butter yellow and rose fronts, terracotta roofs.
+  painted: {
+    colors: { '#2c2421': '#e8dcc4', '#3e3128': '#efe4cc', '#241e1c': '#ecd68e', '#342922': '#f2e0a2', '#1c1819': '#e2a69a', '#2a221f': '#eab4a8', '#151418': '#b8c89a', '#0f0f12': '#c0643c' },
+    glass: '#9cc0e4', frame: '#ffffff', roof: ['#c0643c', '#8a3e22', '#e48a5c'], roofW: 12, roofH: 8,
+    stack: ['#c07a5a', '#ecc8b0'], cap: '#f2ead8', pots: '#c06a40',
+  },
+};
+export const ROOM_TOWN = 'stone';
