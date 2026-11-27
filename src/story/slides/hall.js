@@ -87,12 +87,14 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
 
       <!-- Next door, left and right: plain terraces, dark. -->
       <path fill="#15110e" d="M-20 730 V150 H120 V118 h14 v-10 h40 v10 h14 V150 H336 V730Z"/>
+      <!--day:bricks-left-->
       <g fill="#0c0a08">
         <rect x="40" y="200" width="56" height="88"/><rect x="190" y="200" width="56" height="88"/>
         <rect x="40" y="350" width="56" height="88"/><rect x="190" y="350" width="56" height="88"/>
         <rect x="30" y="540" width="120" height="140"/>
       </g>
       <path fill="#14100d" d="M1264 730 V176 H1440 V150 h12 v-8 h36 v8 h12 V176 H1620 V730Z"/>
+      <!--day:bricks-right-->
       <g fill="#0c0a08">
         <rect x="1330" y="226" width="56" height="86"/><rect x="1490" y="226" width="56" height="86"/>
         <rect x="1330" y="372" width="56" height="86"/><rect x="1490" y="372" width="56" height="86"/>
@@ -259,7 +261,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
         M60 774 V796 M180 774 V796 M300 774 V796 M420 774 V796 M540 774 V796 M660 774 V796 M780 774 V796 M900 774 V796 M1020 774 V796 M1140 774 V796 M1260 774 V796 M1380 774 V796 M1500 774 V796"/>
       <ellipse cx="800" cy="732" rx="120" ry="6" fill="url(#ha-contact)" opacity=".7"/>
       <!-- A puddle on the flags, holding the lamp. -->
-      <ellipse cx="420" cy="772" rx="110" ry="8" fill="#3a3229" opacity=".9"/>
+      <ellipse class="night-only" cx="420" cy="772" rx="110" ry="8" fill="#3a3229" opacity=".9"/>
       <rect x="-20" y="796" width="1640" height="8" fill="#4a4034"/>
       <rect x="-20" y="804" width="1640" height="96" fill="url(#ha-road)"/>
       <rect x="-20" y="804" width="1640" height="96" fill="url(#ha-setts)"/>
@@ -277,6 +279,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
       </g>
       <g class="hall-light night-only"><rect x="972" y="808" width="26" height="70" fill="url(#ha-streak)" opacity=".5"/></g>
 
+      <!--day:carriage-->
       <!-- The canopy's columns, out at the kerb. -->
       <g fill="#100d0b">
         <rect x="656" y="542" width="7" height="256"/><rect x="937" y="542" width="7" height="256"/>
@@ -293,6 +296,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
         <path d="M208 472 h48 v6 h-48z M214 420 h36 l-6 -10 h-24z M228 410 l4 -10 l4 10z"/>
         <path fill="none" stroke="#0e0b09" stroke-width="2.2" d="M212 470 L218 420 M252 470 L246 420 M232 420 V470"/>
       </g>
+      <!--day:lamp-glass-->
       <g class="gaslight night-only">
         <ellipse cx="232" cy="450" rx="9" ry="14" fill="url(#ha-flame)"/>
         <rect width="1600" height="900" fill="url(#ha-gaslight)"/>
@@ -300,6 +304,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
       <ellipse cx="232" cy="802" rx="40" ry="5" fill="url(#ha-contact)"/>
 
       <ellipse class="fog night-only" cx="800" cy="760" rx="1000" ry="26" fill="#6a5c4a" opacity=".22" filter="url(#ln-blur)"/>
+      <!--day:sunbeams-->
       <rect class="night-only" width="1600" height="900" fill="url(#ha-dark)"/>
     </g>
     <!-- Rain, and brighter where it falls through the lamplight. -->
@@ -357,6 +362,63 @@ const HALL_DAY = {
       <path fill="#f6eedc" stroke="#c9b48a" stroke-width="1" d="M${x - 9} 240 h18 l-4 14 h-10z"/>`).join('')}
     ${[362, 1238].map((x) => `<path stroke="#5a4a36" stroke-width="2.5" d="M${x} 126 V84"/>
       <path fill="#b8332a" d="M${x + 1} 85 h30 l-7 7 l7 7 h-30z"/><circle cx="${x}" cy="83" r="2.5" fill="#c39a3e"/>`).join('')}`,
+  // Brick for the houses either side: courses of stretchers, the joints a little paler.
+  'bricks-left': `<defs><pattern id="ha-brick" width="36" height="16" patternUnits="userSpaceOnUse">
+      <rect width="36" height="16" fill="#a86e56"/>
+      <path fill="none" stroke="#d2ab92" stroke-width="1.6" d="M0 .8 H36 M0 8.8 H36 M.8 0 V8 M18.8 8 V16"/>
+      <rect x="3" y="2.5" width="12" height="4" fill="#b87a60" opacity=".5"/><rect x="22" y="10.5" width="10" height="4" fill="#94604a" opacity=".5"/>
+    </pattern></defs>
+    <path fill="url(#ha-brick)" d="M-20 730 V150 H120 V118 h14 v-10 h40 v10 h14 V150 H336 V730Z"/>`,
+  'bricks-right': `<path fill="url(#ha-brick)" d="M1264 730 V176 H1440 V150 h12 v-8 h36 v8 h12 V176 H1620 V730Z"/>`,
+  // The street lamp's glass by day: pale panes in the frame, not see-through.
+  'lamp-glass': `<path fill="#e3ebef" opacity=".9" d="M214.5 468 L219.5 422 H244.5 L249.5 468Z"/>
+    <path fill="#ffffff" opacity=".55" d="M218 464 L222 426 h5 L224 464Z"/>
+    <path fill="none" stroke="#5a4a3c" stroke-width="2.2" d="M212 470 L218 420 M252 470 L246 420 M232 420 V470"/>`,
+  // A carriage waiting at the kerb: a brougham, its horse standing, the coachman up on the box.
+  carriage: `<g transform="translate(1010 -38)">
+      <ellipse cx="150" cy="880" rx="200" ry="9" fill="#000" opacity=".18"/>
+      <g fill="#6a4226">
+        <path d="M250 812 C252 798 268 792 290 794 C316 796 330 800 334 812 C336 824 330 832 318 834 L262 834 C252 832 248 824 250 812Z"/>
+        <path d="M326 806 C334 792 340 776 352 766 L366 760 C372 760 376 766 374 772 L362 786 C356 794 350 806 344 816Z"/>
+        <path d="M366 760 l6 -10 l3 9z"/>
+        <rect x="262" y="830" width="7" height="44"/><rect x="276" y="830" width="7" height="42"/>
+        <rect x="312" y="830" width="7" height="44"/><rect x="324" y="828" width="7" height="44"/>
+      </g>
+      <path fill="#4a2c18" d="M344 772 C336 784 330 798 326 808 L320 806 C326 792 334 778 344 768Z"/>
+      <path fill="none" stroke="#4a2c18" stroke-width="4" stroke-linecap="round" d="M252 810 C240 816 236 830 240 846"/>
+      <g fill="#2a1a10"><rect x="260" y="872" width="10" height="5"/><rect x="274" y="870" width="10" height="5"/><rect x="310" y="872" width="10" height="5"/><rect x="322" y="870" width="10" height="5"/></g>
+      <path fill="none" stroke="#2a1e16" stroke-width="2.5" d="M150 836 L300 822 M290 806 C300 812 316 812 326 804"/>
+      <path fill="none" stroke="#c39a3e" stroke-width="1.5" d="M300 812 h10"/>
+      <path fill="#2d3e5a" d="M30 760 H170 Q182 760 184 772 L190 830 H36 Q26 830 26 818 V772 Q26 760 30 760Z"/>
+      <path fill="#22304a" d="M20 830 H196 V842 H20Z"/>
+      <rect x="40" y="772" width="56" height="34" rx="3" fill="#a9c6e0"/>
+      <rect x="108" y="770" width="58" height="52" rx="3" fill="none" stroke="#c39a3e" stroke-width="1.6"/>
+      <rect x="114" y="776" width="46" height="24" rx="2" fill="#a9c6e0"/>
+      <path fill="#fbf5e8" opacity=".6" d="M44 776 h10 l-6 26 h-4z M118 780 h8 l-5 18 h-3z"/>
+      <circle cx="152" cy="808" r="2.4" fill="#c39a3e"/>
+      <path fill="#22304a" d="M168 760 L200 744 H220 L212 760Z"/>
+      <path fill="#3a2a20" d="M196 744 q-2 -22 8 -30 h12 q8 8 6 30z"/>
+      <circle cx="210" cy="706" r="8" fill="#e2b48e"/>
+      <rect x="201" y="684" width="18" height="18" fill="#1c1410"/><rect x="197" y="700" width="26" height="3" fill="#1c1410"/>
+      <path fill="none" stroke="#2a1e16" stroke-width="1.5" d="M220 730 C250 740 290 760 340 778"/>
+      ${[[60, 852, 26], [168, 846, 32]].map(([cx, cy, rad]) => `<g>
+        <circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="#1c1410" stroke-width="5"/>
+        <circle cx="${cx}" cy="${cy}" r="${rad - 3}" fill="none" stroke="#c9a23c" stroke-width="2"/>
+        ${Array.from({ length: 6 }, (_, k) => {
+          const dx = (Math.cos((k * Math.PI) / 6) * (rad - 4)).toFixed(1);
+          const dy = (Math.sin((k * Math.PI) / 6) * (rad - 4)).toFixed(1);
+          return `<path stroke="#c9a23c" stroke-width="2.4" d="M${cx} ${cy} l${dx} ${dy} M${cx} ${cy} l${-dx} ${-dy}"/>`;
+        }).join('')}
+        <circle cx="${cx}" cy="${cy}" r="5" fill="#1c1410"/></g>`).join('')}
+    </g>`,
+  // Sunlight slanting in from the top right corner, in broad soft beams.
+  sunbeams: `<defs><linearGradient id="ha-beam" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4d2" stop-opacity=".5"/><stop offset=".6" stop-color="#fff0c8" stop-opacity=".12"/><stop offset="1" stop-color="#fff0c8" stop-opacity="0"/></linearGradient></defs>
+    <g style="mix-blend-mode: screen">
+      <path fill="url(#ha-beam)" d="M1640 -20 L1500 -20 L700 900 L980 900Z"/>
+      <path fill="url(#ha-beam)" opacity=".7" d="M1640 60 L1640 -20 L1160 900 L1360 900Z"/>
+      <path fill="url(#ha-beam)" opacity=".55" d="M1420 -20 L1330 -20 L360 900 L520 900Z"/>
+    </g>`,
   // A striped awning over the canopy, scalloped at its edge.
   awning: `<defs><pattern id="ha-stripes" width="32" height="40" patternUnits="userSpaceOnUse">
       <rect width="16" height="40" fill="#b8332a"/><rect x="16" width="16" height="40" fill="#f6eedc"/></pattern></defs>
