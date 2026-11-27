@@ -10,6 +10,7 @@ Status: requirements.md drafted, not approved. design.md and tasks.md not starte
 - [ ] Build the game, one task at a time
 - [x] Receiving: ignore typed letters until the current letter's signal has played once, so the player can't guess ahead from the word
 - [ ] Crow sound: iterate a few more times until it sounds right
+- [ ] Wall clock: its hands do not always match the time shown in the top bar; find out why and make them agree
 - [ ] Game over: "THE LINE IS DEAD" should appear where it stays once the statistics are shown, not be pushed up when the notice comes in
 - [ ] Package it as a Kiro Crew app (newly created in the Submission Period)
 - [ ] Check it runs on the device you show in the video (computer, and phone if you claim it)
