@@ -88,6 +88,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
       <!-- Next door, left and right: plain terraces, dark. -->
       <path fill="#15110e" d="M-20 730 V150 H120 V118 h14 v-10 h40 v10 h14 V150 H336 V730Z"/>
       <!--day:bricks-left-->
+      <!--day:chimney-left-->
       <g fill="#0c0a08">
         <rect x="40" y="200" width="56" height="88"/><rect x="190" y="200" width="56" height="88"/>
         <rect x="40" y="350" width="56" height="88"/><rect x="190" y="350" width="56" height="88"/>
@@ -375,6 +376,26 @@ function hallGlare(shape, x, y, w, h, seed) {
   return `<defs><clipPath id="ha-glare-${seed}">${shape}</clipPath></defs><g clip-path="url(#ha-glare-${seed})" fill="#ffffff">${glare}</g>`;
 }
 
+// A chimney stack by day: brick, a stone cap, a row of clay pots, and a little smoke from one.
+function hallChimney(x, y, w, h, pots) {
+  const gap = w / pots;
+  const potsSvg = Array.from({ length: pots }, (_, k) => {
+    const px = x + gap * k + gap / 2;
+    return `<path fill="#b5653e" d="M${px - 5} ${y - 4} L${px - 4} ${y - 20} H${px + 4} L${px + 5} ${y - 4}Z"/>
+      <rect x="${px - 6}" y="${y - 23}" width="12" height="4" fill="#c97a52"/><rect x="${px - 5}" y="${y - 6}" width="10" height="3" fill="#8e4a2c"/>`;
+  }).join('');
+  const px = x + gap / 2;
+  return `<g>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#ha-brick)"/>
+    <rect x="${x - 4}" y="${y - 5}" width="${w + 8}" height="7" fill="#e6d8b8"/>
+    <rect x="${x - 4}" y="${y + 2}" width="${w + 8}" height="2" fill="#9a8a6a" opacity=".5"/>
+    ${potsSvg}
+    <g class="smoke" fill="#f2ede4" opacity=".55" filter="url(#ln-blur)">
+      <ellipse cx="${px}" cy="${y - 34}" rx="8" ry="6"/><ellipse cx="${px + 14}" cy="${y - 52}" rx="14" ry="8" opacity=".7"/><ellipse cx="${px + 36}" cy="${y - 66}" rx="20" ry="9" opacity=".45"/>
+    </g>
+  </g>`;
+}
+
 // A sash window in a brick wall by day: stone lintel and sill, white frame, glazing bars, sky in
 // the glass with two streaks of glare (as in the hall's windows).
 function hallSash(x, y, w, h, seed) {
@@ -441,7 +462,9 @@ const HALL_DAY = {
       <rect x="3" y="2.5" width="12" height="4" fill="#b87a60" opacity=".5"/><rect x="22" y="10.5" width="10" height="4" fill="#94604a" opacity=".5"/>
     </pattern></defs>
     <path fill="url(#ha-brick)" d="M-20 730 V150 H120 V118 h14 v-10 h40 v10 h14 V150 H336 V730Z"/>`,
-  'bricks-right': `<path fill="url(#ha-brick)" d="M1264 730 V176 H1440 V150 h12 v-8 h36 v8 h12 V176 H1620 V730Z"/>`,
+  'bricks-right': `<path fill="url(#ha-brick)" d="M1264 730 V176 H1440 V150 h12 v-8 h36 v8 h12 V176 H1620 V730Z"/>`
+    + hallChimney(1440, 132, 60, 44, 3) + hallChimney(1286, 150, 34, 26, 2),
+  'chimney-left': hallChimney(116, 92, 76, 58, 4) + hallChimney(286, 128, 36, 22, 2),
   // The brick houses' windows: white sash frames, a stone lintel and sill, glazing bars, and the
   // same glare as the hall's glass. The right-hand house's door is panelled wood.
   'terrace-left': [[40, 200, 56, 88], [190, 200, 56, 88], [40, 350, 56, 88], [190, 350, 56, 88], [30, 540, 120, 140]]
