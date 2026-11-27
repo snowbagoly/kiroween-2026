@@ -27,6 +27,7 @@ const g = 'window.__deadAir.game';
 const SHOTS = [
   { name: '01-start', wait: 1500, judge: false },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `02-story-slide-${n}`, query: `&story=${n}`, wait: 4500 })),
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `16-day-story-slide-${n}`, query: `&mode=day&story=${n}`, wait: 4500 })),
   { name: '03-office-day1', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })`, wait: 2000 },
   { name: '04-office-late', query: '&dread=0.9', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3, mode: 'night' })`, wait: 3000 },
   {

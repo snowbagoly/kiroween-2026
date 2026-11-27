@@ -474,3 +474,9 @@
 /* A window's sky only lightens where something sets --dawn (the room, toward morning). */
 .intro .window-dawn { opacity: var(--dawn, 0); }
 .intro .window-morning { opacity: 0; transition: opacity 6s ease-in-out; }
+
+/* ---- The slides by day (Day Shift) [R19] ---- */
+/* The same drawings in daylight colours (slides/day.js); the night's own details are not drawn. */
+.slide.by-day .night-only { display: none; }
+.slide.by-day .hall-light { animation: none; }
+.slide.by-day .clouds { opacity: .55; }

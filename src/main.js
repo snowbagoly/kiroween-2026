@@ -825,6 +825,7 @@ function renderStory() {
   storyFrom = 0;
   story = playStory(document.body, sound, {
     from,
+    day: st().mode === 'day', // Day Shift has its own, happy story [R19]
     onDone: () => { story = null; if (st().screen === 'story') game.dispatch({ type: 'STORY_DONE' }); },
   });
 }
@@ -1095,7 +1096,9 @@ if (judge) {
     get speed() { return judgeUi?.speed ?? 1; },
   }, { welcome: !query.has('story') && !query.has('dawn') });
   // Dev query strings for checks, Judge mode only [design 13]: `?story=5` the story from slide 5,
-  // `?dawn` the dawn of Day 1, `?dread=0.9` the late-night room at once.
+  // `?dawn` the dawn of Day 1, `?dread=0.9` the late-night room at once, `?mode=day` Day Shift first
+  // (with `?story=N`, the Day Shift story).
+  if (query.get('mode') === 'day') game.dispatch({ type: 'JUDGE_SET_MODE', mode: 'day' });
   if (query.has('dread')) judgeSetScare(Number(query.get('dread')) || 0);
   if (query.has('story')) judgeStory(Math.max(0, (Number(query.get('story')) || 1) - 1));
   else if (query.has('dawn')) judgeDawn();

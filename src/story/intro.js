@@ -68,17 +68,59 @@ export const STORY_SLIDES = [
   },
 ];
 
+// The Day Shift story [R19]: the same six scenes by day. Every concert sold out, more money than
+// he knows what to do with, a little bored; a day operator wanted; his own records for the quiet.
+// No rain, no crows. On the last slide his own record goes on.
+export const DAY_STORY_SLIDES = [
+  {
+    scene: 'hall', music: true, wind: 0.1,
+    sounds: [[400, 'cabPassing'], [3200, 'cartPassing']],
+    lines: ['Dearest Ada,', 'every night at the Excelsior Rooms has sold out again.'],
+  },
+  {
+    scene: 'room', music: true, indoors: true, wind: 0.05, ticking: 1,
+    sounds: [[1800, 'distantClock'], [5000, 'cabBelow']],
+    lines: ['I have more money than I know what to do with,', 'and I confess I am a little bored.'],
+  },
+  {
+    scene: 'advert', music: true, indoors: true, wind: 0.05,
+    sounds: [[300, 'paperRustle'], [2500, 'pencilScratch'], [3500, 'cartPassing'], [8500, 'newsboy']],
+    lines: ['Then in Tuesday’s paper I saw it.', 'A day operator wanted, and they will teach me the key.'],
+  },
+  {
+    scene: 'train', music: true, indoors: true, wind: 0.1, train: 1,
+    sounds: [[1500, 'whistle'], [6500, 'bridge']],
+    lines: ['The line runs out past the last town and across the marshes,', 'and the sun came with me all the way.'],
+  },
+  {
+    scene: 'station', music: true, wind: 0.3, wires: 0.6,
+    sounds: [[4200, 'curlew'], [11000, 'curlew']],
+    lines: ['The station stands quite alone, with only the birds for company.'],
+  },
+  {
+    scene: 'office', roomTone: true, indoors: true, wind: 0.1, wires: 0.3,
+    lines: [
+      'It is a dear little office, but very quiet.',
+      'So I brought some of my own records.',
+      'I set the needle down, Ada.',
+      'Now the work can begin.',
+    ],
+    needleAt: 3,
+  },
+];
+
 // How long a slide takes from coming up to the next one (or the break-off), in ms.
-export function slideMs(slide) {
+export function slideMs(slide, slides = STORY_SLIDES) {
   const writing = slide.lines.reduce((t, line) => t + line.length * WRITE_MS_PER_CHAR + LINE_PAUSE_MS, 1200) - LINE_PAUSE_MS;
-  return writing + (slide === STORY_SLIDES.at(-1) ? 0 : SLIDE_HOLD_MS);
+  return writing + (slide === slides.at(-1) ? 0 : SLIDE_HOLD_MS);
 }
 
 // The whole show in ms, without skipping, to the office [R17.5: about 60 to 90 seconds].
-export const storyMs = () => STORY_SLIDES.reduce((t, s, i) => t + slideMs(s) + (i ? SLIDE_FADE_OUT_MS + SLIDE_DARK_MS : 0), 0) + BREAK_OFF_MS;
+export const storyMs = (slides = STORY_SLIDES) => slides.reduce((t, s, i) => t + slideMs(s, slides) + (i ? SLIDE_FADE_OUT_MS + SLIDE_DARK_MS : 0), 0) + BREAK_OFF_MS;
 
-export function storyHtml() {
-  const slides = STORY_SLIDES.map((s) => SCENE_ART[s.scene]('of')).join('');
+// `day`: the Day Shift story, the same slides by day [R19].
+export function storyHtml({ day = false } = {}) {
+  const slides = (day ? DAY_STORY_SLIDES : STORY_SLIDES).map((s) => SCENE_ART[s.scene]('of', { day })).join('');
   return `<section class="intro active started" aria-label="The story">
   ${PAINTS}
   <div class="lantern">
@@ -95,9 +137,10 @@ export function storyHtml() {
 }
 
 // Plays the show in `parent` with the sounder from story-sound.js. `onDone()` runs once, at the end or on Esc.
-export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
-  from = Math.min(STORY_SLIDES.length - 1, Math.max(0, Math.floor(Number(from)) || 0));
-  parent.insertAdjacentHTML('beforeend', storyHtml());
+export function playStory(parent, sound, { onDone = () => {}, from = 0, day = false } = {}) {
+  const SLIDES = day ? DAY_STORY_SLIDES : STORY_SLIDES;
+  from = Math.min(SLIDES.length - 1, Math.max(0, Math.floor(Number(from)) || 0));
+  parent.insertAdjacentHTML('beforeend', storyHtml({ day }));
   const root = parent.lastElementChild;
   growScenery(root);
   const letterEl = root.querySelector('.intro-letter');
@@ -123,7 +166,7 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
     ambience.fadeOut(SLIDE_FADE_OUT_MS / 1000);
     sound.setWind(0, SLIDE_FADE_OUT_MS / 3000);
     sound.setRoomTone(0, SLIDE_FADE_OUT_MS / 3000);
-    if (!STORY_SLIDES[i].music) sound.piano.stop(SLIDE_FADE_OUT_MS / 1000);
+    if (!SLIDES[i].music) sound.piano.stop(SLIDE_FADE_OUT_MS / 1000);
     later(SLIDE_FADE_OUT_MS + SLIDE_DARK_MS, () => play(i, { fromDark: true }));
   }
 
@@ -131,7 +174,7 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
     clear();
     index = i;
     root.classList.remove('between');
-    const slide = STORY_SLIDES[i];
+    const slide = SLIDES[i];
     if (!slide.music) sound.piano.stop(SLIDE_FADE_OUT_MS / 1000);
     for (const el of root.querySelectorAll('.slide')) el.classList.toggle('shown', el.dataset.scene === slide.scene);
     const fadeIn = fromDark ? SLIDE_FADE_IN_MS / 1000 : 0.5;
@@ -162,7 +205,7 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
       });
       t += line.length * WRITE_MS_PER_CHAR + LINE_PAUSE_MS;
     });
-    if (i < STORY_SLIDES.length - 1) later(t - LINE_PAUSE_MS + SLIDE_HOLD_MS, () => changeSlide(i + 1));
+    if (i < SLIDES.length - 1) later(t - LINE_PAUSE_MS + SLIDE_HOLD_MS, () => changeSlide(i + 1));
     else later(t - LINE_PAUSE_MS, breakOff);
   }
 
@@ -195,14 +238,14 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
   let breaking = false;
   const next = () => {
     if (done) return;
-    if (index < STORY_SLIDES.length - 1) play(index + 1);
+    if (index < SLIDES.length - 1) play(index + 1);
     else if (!breaking) { breaking = true; clear(); breakOff(); }
   };
   window.addEventListener('keydown', onKey, true);
   root.addEventListener('click', next);
 
   sound.setRoomTone(0, 0.01); // the show does not start in the office
-  if (STORY_SLIDES[from].music) sound.piano.play();
+  if (SLIDES[from].music) sound.piano.play();
   void root.offsetWidth; // so the first slide comes up out of the dark
   play(from, { fromDark: true });
   return { get index() { return index; }, next, skip: finish, root };
