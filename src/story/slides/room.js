@@ -347,6 +347,8 @@ const ROOM_KEEP = {
   '#2c231b': '#e9dec4', '#30261d': '#dfe3cc', '#372b20': '#c9b48a',
   '#3a2614': '#7a4a2a', '#4a3018': '#8a5632', '#22160b': '#5a341c', '#1e130a': '#5e3820', '#120b06': '#4a2c18',
   '#2a2a3a': '#2a2a3a', '#3a3448': '#3a3448', '#3a2a18': '#3a2a18',
+  // The staff lines on the music stay ruled in brown ink.
+  '#7a6a50': '#8a7458',
   // The town outside in the sun: warm stone far off, brick and slate nearer, the cat still on the ridge.
   '#2c2421': '#cdbca8', '#3e3128': '#d9c8b2', '#241e1c': '#bba692', '#342922': '#c6b09a',
   '#1c1819': '#a98f7a', '#2a221f': '#b39a84', '#151418': '#8c6c58', '#100f13': '#6a4e3e',
