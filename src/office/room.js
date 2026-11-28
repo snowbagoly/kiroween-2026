@@ -2,7 +2,7 @@
 // (window, codebook, lamp), a centre (the work, the calendar, the key and the sounder on the desk) and a
 // right wall (wall clock, galvanometer). Laid out at a 900 px design height and scaled as a whole;
 // below NARROW_SCREEN it is one scrolling column without the window, clock, calendar and lamp.
-import { PAINTS, mountDrawings, drawCalendar } from './drawings.js';
+import { PAINTS, mountDrawings, drawCalendar, wallpaperCss, WALLPAPER } from './drawings.js';
 import { growScenery } from './scenery.js';
 import { mountOfficeGauge } from './galvanometer.js';
 
@@ -108,7 +108,8 @@ export function clockAngles(minutes) {
 }
 
 export function officeHtml({ max = 10, daylight = false } = {}) {
-  return `<div class="office${daylight ? ' daylight' : ''}">
+  // The wall is papered as in story slide 6 (css/office.css darkens it away from the lamp).
+  return `<div class="office${daylight ? ' daylight' : ''}" style="--wallpaper: ${wallpaperCss(daylight ? WALLPAPER.day : WALLPAPER.night)}">
   ${PAINTS}
   <div class="lamp-glow" aria-hidden="true"></div>
   <!-- By day: sunlight through the panes, a patch on the desk with dust in the beam. -->

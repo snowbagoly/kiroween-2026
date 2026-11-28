@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame } from '../src/core/game.js';
+import { createGame, FAULT_GRACE_MS } from '../src/core/game.js';
 import { runDemo, DEMO_STEPS, DEMO_MS, panelHtml, welcomeHtml, EFFECT_BUTTONS, OMEN_BUTTONS } from '../src/judge/judge.js';
 import { OMENS } from '../src/director/faults.js';
 import { EFFECTS } from '../src/director/horror.js';
@@ -37,13 +37,13 @@ test('judge: lives cheats, and infinite lives never show game over [R13.3d]', ()
   g.dispatch({ type: 'JUDGE_LIVES', op: '+1' });
   assert.equal(g.state.lives, 10);
   g.dispatch({ type: 'JUDGE_INFINITE', on: true });
-  for (let i = 0; i < 30; i++) g.dispatch({ type: 'LETTER', letter: '?' });
+  for (let i = 0; i < 30; i++) g.dispatch({ type: 'LETTER', letter: '?', t: i * FAULT_GRACE_MS }); // apart, so each costs [R5.4a]
   assert.equal(g.state.screen, 'playing');
   assert.equal(g.state.lives, 1);
   g.dispatch({ type: 'JUDGE_LIVES', op: 'full' });
   assert.equal(g.state.lives, 10);
   g.dispatch({ type: 'JUDGE_INFINITE', on: false });
-  for (let i = 0; i < 10; i++) g.dispatch({ type: 'LETTER', letter: '?' });
+  for (let i = 0; i < 10; i++) g.dispatch({ type: 'LETTER', letter: '?', t: (40 + i) * FAULT_GRACE_MS });
   assert.equal(g.state.screen, 'gameOver');
 });
 

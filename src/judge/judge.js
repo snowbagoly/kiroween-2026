@@ -5,7 +5,7 @@
 // The panel only sends normal game events plus JUDGE_* events; it never changes the rules itself.
 
 export const EFFECT_BUTTONS = [
-  ['thunder', 'Thunder'], ['crow', 'Crow'], ['scream', 'Scream'], ['knock', 'Knocking'],
+  ['thunder', 'Thunder'], ['owl', 'Owl'], ['scream', 'Scream'], ['knock', 'Knocking'],
   ['static', 'Static burst'], ['flicker', 'Flicker'], ['strange', 'Strange message'],
 ];
 // The omens and the last warning [R13.4c, R6.4a, R6.4b]. They go through ctx.effect() too.
@@ -27,7 +27,7 @@ export const DEMO_STEPS = [
     c.setScare(0.75);
   } },
   { at: 11000, name: 'thunder', run: (c) => c.effect('thunder') },
-  { at: 13500, name: 'a crow', run: (c) => c.effect('crow') },
+  { at: 13500, name: 'an owl', run: (c) => c.effect('owl') },
   { at: 16000, name: 'a strange message and a thought', run: (c) => {
     c.dispatch({ type: 'JUDGE_SET_MESSAGE', text: 'IT IS IN THE WIRES', role: 'send', strange: true });
     c.showThought();

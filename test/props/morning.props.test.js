@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
-import { createGame, SCREENS } from '../../src/core/game.js';
+import { createGame, SCREENS, FAULT_GRACE_MS } from '../../src/core/game.js';
 import { createMorning, cleanAnswer } from '../../src/core/morning.js';
 import { MORNINGS } from '../../src/story/arc.js';
 import { defaultData } from '../../src/core/settings.js';
@@ -70,7 +70,7 @@ test('R20.6 to R20.8, R20.13: any morning ends only after its cutscene, on Night
       assert.equal(g.state.day, 2);
       // Out of lives, then "Restart this day": the same night again, never the morning [R20.13].
       g.dispatch({ type: 'CONTINUE' });
-      for (let i = 0; i < 10; i++) g.dispatch({ type: 'LETTER', letter: '?', t: i });
+      for (let i = 0; i < 10; i++) g.dispatch({ type: 'LETTER', letter: '?', t: i * FAULT_GRACE_MS }); // apart, so each costs [R5.4a]
       g.dispatch({ type: 'RESTART_DAY' });
       assert.equal(g.state.screen, 'dayIntro');
       assert.equal(g.state.day, 2);

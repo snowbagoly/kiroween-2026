@@ -90,3 +90,35 @@ test('screen reader parts are in place [R5.7, R10]', async () => {
   assert.match(g, /setAttribute\('aria-label', livesLabel/);
   assert.match(optionsHtml(), /role="dialog" aria-modal="true"/);
 });
+
+// The office's wall text (the header, "your hand") on story slide 6's wallpaper [R10.4, R11.4]: against
+// the lightest colour of the tile, darkened only by the least the room darkens it (--wall-shade).
+test('contrast: the office wall text on its wallpaper is at least 4.5:1, at night and by day [R10.4]', async () => {
+  const { WALLPAPER } = await import('../src/office/drawings.js');
+  const css = readFileSync(resolve(root, 'src/css/office.css'), 'utf8');
+  const block = (sel) => css.match(new RegExp(`\\n${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`))[1];
+  for (const [mode, sel] of [['night', '.office'], ['day', '.office.daylight']]) {
+    const b = block(sel);
+    const shade = Number(b.match(/--wall-shade: ([\d.]+)/)[1]);
+    assert.match(b, /var\(--wallpaper/, `${mode}: the wall is papered`);
+    const brightest = Object.values(WALLPAPER[mode]).map(parse).sort((x, y) => luminance(y) - luminance(x))[0];
+    const wall = over([0, 0, 0, shade], brightest);
+    for (const name of ['--o-text', '--o-dim']) {
+      const fg = (b.match(new RegExp(`${name}: (#[0-9a-f]{6})`)) ?? block('.office').match(new RegExp(`${name}: (#[0-9a-f]{6})`)))[1];
+      const ratio = contrast(parse(fg), wall);
+      assert.ok(ratio >= 4.5, `${mode} ${name} ${fg}: ${ratio.toFixed(2)}`);
+    }
+  }
+});
+
+test('the office in play and story slide 6 share one wallpaper [R11.4]', async () => {
+  const { WALLPAPER, wallpaperTile } = await import('../src/office/drawings.js');
+  const { officeScene } = await import('../src/story/slides/office.js');
+  const { officeHtml } = await import('../src/office/room.js');
+  assert.ok(officeScene('t').includes(wallpaperTile(WALLPAPER.night)));
+  for (const daylight of [false, true]) {
+    const html = officeHtml({ daylight });
+    const url = html.match(/--wallpaper: url\('data:image\/svg\+xml,([^']+)'\)/)[1];
+    assert.ok(decodeURIComponent(url).includes(wallpaperTile(daylight ? WALLPAPER.day : WALLPAPER.night)));
+  }
+});

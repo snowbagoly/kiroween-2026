@@ -13,6 +13,9 @@ import { morningAfter } from '../story/arc.js';
 
 // `waiting`: the desk is empty, the next telegram has not been handed in yet, or the day's work is done
 // and the clock runs on to 06:00 [R9.7].
+// After a mistake that costs a life, faults in a row within this time are free [R5.4a, design 7].
+export const FAULT_GRACE_MS = 3000;
+
 export const SCREENS = ['start', 'storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'dayStats', 'morning', 'gameOver', 'closing'];
 export const MODES = ['night', 'day'];
 export const LAST_DAY = 3;
@@ -54,6 +57,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   let saved = data;
   const s = {
     screen: 'start', mode: null, day: 0, messages: [], msgIndex: 0, pos: 0, msgMistakes: 0,
+    graceUntil: -Infinity, // faults in a row before this time cost nothing [R5.4a]
     lives: null, stats: null, days: [], checkpoint: null, judge, clock: null, drain: null, done: 0, arrivals: [],
     morning: null, // { n, rules } between two nights [R20.6]
   };
@@ -84,6 +88,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     s.msgIndex = 0;
     s.pos = 0;
     s.msgMistakes = 0;
+    s.graceUntil = -Infinity;
     s.lives.reset();
     s.stats = createStats();
     s.done = 0;
@@ -126,11 +131,17 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     const expected = m.letters[s.pos];
     if (e.letter.toUpperCase() === expected) {
       s.stats.letterOk(t);
+      s.graceUntil = -Infinity; // a right letter ends a run of faults
       s.pos += 1; // move on first, so listeners see the new position
       emit('LETTER_OK', { index: s.pos - 1, next: s.pos, letter: expected });
       if (s.pos >= m.letters.length) finishMessage();
       return;
     }
+    // Faults in a row are forgiven for a moment [R5.4a]: within FAULT_GRACE_MS of a mistake that cost a
+    // life, and with no right letter between, a fault still shows (and a received letter plays again),
+    // but costs nothing and is not counted again. After that the next fault costs, and starts a new grace.
+    if (t < s.graceUntil) { emit('LETTER_WRONG', { index: s.pos, expected, got: e.letter, free: true }); return; }
+    s.graceUntil = t + FAULT_GRACE_MS;
     s.stats.mistake(t);
     s.msgMistakes += 1;
     const { lives, dead } = s.lives.loseLife();
@@ -161,6 +172,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     s.heard = -1;
     s.pos = 0;
     s.msgMistakes = 0;
+    s.graceUntil = -Infinity;
     if (s.clock) {
       // The next telegram is on the spike, or not handed in yet, or the work is done [R9.7c].
       if (s.msgIndex < s.clock.arrived) { emit('MESSAGE_STARTED', { index: s.msgIndex, message: message() }); go('playing'); }
@@ -266,6 +278,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     s.heard = -1;
     s.pos = 0;
     s.msgMistakes = 0;
+    s.graceUntil = -Infinity;
     emit('MESSAGE_STARTED', { index: s.msgIndex, message: message() });
     go('playing');
   }

@@ -108,7 +108,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Done when: property test on random text passes (count, length, trigger fits); a long message shows "Phew, that must be a rich guy!"; a cryptic message shows the savings reaction. [R12.1 to R12.4a, R12.6]
 
 - [x] **T22. Horror one-shot sounds** (first cut)
-  Needs: T3, T19. Build thunder, crow, scream, knocking, static voices and the captions.
+  Needs: T3, T19. Build thunder, crow (an owl since T54), scream, knocking, static voices and the captions.
   Done when: each sound plays from the Judge test button or a console call; caption text shows when "Captions" is on. [R6.1, R10.3]
 
 - [x] **T23. Day Shift music** (second cut)
@@ -193,6 +193,10 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Needs: T40, T43. Add `DAY_STORY_SLIDES` to `story/intro.js` and a `{ day }` version of each slide drawing: the hall sold out in the sun, the fine rooms with money on the table, the advert for a day operator, the train in sunshine, the station on a clear morning, the office by day with money and records. Day sounds and a bright piano piece under the show; the Day Shift waltz starts on the last slide. Day Shift passes `day` to the story. In the Day Shift office, draw the money and the records on the desk, and add the rainbow to the window, now and then.
   Done when: tests for the day slide data (six slides, same scenes and order, one or two lines each, the day picked only in Day Shift) and for the rainbow's timing (never with reduced motion) pass; the story plays through in Chrome with sound off; screenshots of each day slide and of the office with the rainbow. [R19]
 
+- [x] **T54. Fairer faults, the owl, and the wallpaper in play**
+  Needs: T8, T19, T32. A run of mistakes costs one life at a time: after a costly mistake, faults in a row within 3 s are free (`FAULT_GRACE_MS` in `core/game.js`, design 7). The night's crow becomes a barn owl (`playOwl`, design 9), in the director, the captions, the Judge panel and the dev page. The office in play is papered with story slide 6's wallpaper, one tile for both (`WALLPAPER` in `office/drawings.js`, design 8), by night and by day. The window is larger and the codebook card a little smaller, clear of the lamp.
+  Done when: unit and property tests pass (a fault costs a life exactly outside the grace, free faults are not counted, every horror effect has a sound, the wall text at 4.5:1 on the wallpaper, slide and office share the tile); screenshots of the office at night, by day and at 360 px. [R5.4a, R6.1, R10.4, R11.4, R13.3]
+
 ## Phase 8. The story across the three nights (28.11 to 30.11)
 
 - [ ] **T47. The story's telegrams**
@@ -249,15 +253,15 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 | R2 | T16, T33 |
 | R3 | T5, T6, T12, T33, T34 |
 | R4 | T13, T14, T34 |
-| R5 | T8, T10, T13, T34, T38 |
-| R6 | T17, T18, T19, T20, T22, T36, T37, T47 |
+| R5 | T8, T10, T13, T34, T38, T54 |
+| R6 | T17, T18, T19, T20, T22, T36, T37, T47, T54 |
 | R7 | T2, T8, T10, T13, T18, T23, T32, T43 |
 | R8 | T9, T13, T38, T51 |
 | R9 | T7, T10, T15, T35, T38, T41, T45, T48 |
-| R10 | T11, T22, T25, T36, T39, T47, T52 |
-| R11 | T1, T28, T32, T39 |
+| R10 | T11, T22, T25, T36, T39, T47, T52, T54 |
+| R11 | T1, T28, T32, T39, T54 |
 | R12 | T7, T20, T21, T41 |
-| R13 | T24, T42, T48 |
+| R13 | T24, T42, T48, T54 |
 | R14 | T1, T30, T31 |
 | R15 | T27 |
 | R16 | (Dropped) |
