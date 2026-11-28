@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMorning, cleanAnswer, wrongThought } from '../src/core/morning.js';
 import { MORNINGS, ARC_SLIDES, VANE_NOTES, morningAfter } from '../src/story/arc.js';
-import { createGame } from '../src/core/game.js';
+import { createGame, FAULT_GRACE_MS } from '../src/core/game.js';
 import { defaultData } from '../src/core/settings.js';
 
 const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
@@ -141,7 +141,7 @@ test('game: no morning after Night 2 until Morning 2 is built, and "Restart this
   // Out of lives on Night 2, then restart: straight back to the Day 2 intro.
   g.dispatch({ type: 'CONTINUE' });
   g.dispatch({ type: 'INPUT', t: 0 });
-  for (let i = 0; i < 10; i++) g.dispatch({ type: 'LETTER', letter: '?', t: i });
+  for (let i = 0; i < 10; i++) g.dispatch({ type: 'LETTER', letter: '?', t: i * FAULT_GRACE_MS }); // apart, so each costs [R5.4a]
   assert.equal(g.state.screen, 'gameOver');
   g.dispatch({ type: 'RESTART_DAY' });
   assert.equal(g.state.screen, 'dayIntro');

@@ -1,4 +1,4 @@
-// Night Shift one-shot sounds [design 9 Voices, R6.1]: thunder, a crow, a distant scream and knocking.
+// Night Shift one-shot sounds [design 9 Voices, R6.1]: thunder, a barn owl, a distant scream and knocking.
 // All synthesized. Each is one voice of the engine (so the 8-voice budget holds) and frees its nodes.
 
 function noise(ctx, seconds, shape = () => 1) {
@@ -37,36 +37,80 @@ export function playThunder(engine, { level = 0.55, seconds = 5 } = {}) {
   });
 }
 
-// Crow: 2 or 3 harsh caws, a sawtooth gliding down through a nasal band-pass, a little far away.
-export function playCrow(engine, { level = 0.22, caws = 2 + Math.round(Math.random()) } = {}) {
+// Barn owl: a long, hissing screech from out over the marsh, the night bird of the reed beds (crows roost
+// and keep quiet after dark). It is mostly breath: noise through three formant bands that rise a little
+// and then droop, with a rough flutter in it, a faint voiced edge, and the open marsh's echo. One or two.
+export function playOwl(engine, { level = 0.16, calls = 1 + Math.round(Math.random() * 0.7) } = {}) {
   return engine.voice((ctx, out) => {
     const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 1500;
-    bp.Q.value = 2.5;
-    const lp = ctx.createBiquadFilter(); // distance
-    lp.type = 'lowpass';
-    lp.frequency.value = 3200;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, t);
-    let at = t + 0.02;
-    for (let i = 0; i < caws; i++) {
-      const f = 620 + Math.random() * 80;
-      osc.frequency.setValueAtTime(f, at);
-      osc.frequency.linearRampToValueAtTime(f * 0.72, at + 0.26);
-      g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(level, at + 0.03);
-      g.gain.setValueAtTime(level, at + 0.18);
-      g.gain.linearRampToValueAtTime(0, at + 0.28);
-      at += 0.42 + Math.random() * 0.12;
+    const sr = ctx.sampleRate;
+    const length = 1.1 + Math.random() * 0.4; // one screech
+    const gap = 1.6 + Math.random() * 0.8;
+    const starts = Array.from({ length: calls }, (_, i) => i * gap);
+    const flutter = 28 + Math.random() * 10; // the rasp, in Hz
+    const span = starts.at(-1) + length;
+    // The breath of each screech: a quick swell, a long hold that thins, a falling tail, all fluttering.
+    const env = (s) => {
+      const at = starts.find((x) => s >= x && s < x + length);
+      if (at === undefined) return 0;
+      const x = (s - at) / length;
+      const shape = x < 0.07 ? x / 0.07 : x < 0.6 ? 1 - (x - 0.07) * 0.35 : 0.81 * (1 - (x - 0.6) / 0.4) ** 1.6;
+      return shape * (0.62 + 0.38 * Math.sin(2 * Math.PI * flutter * s));
+    };
+    const src = ctx.createBufferSource();
+    src.buffer = noise(ctx, span + 1.8, (_, i) => env(i / sr)); // and silence for the echo to die in
+    const mix = ctx.createGain();
+    const bands = [[2900, 3.2, 1], [4800, 4, 0.45], [1700, 3, 0.4]].map(([f, q, gain]) => {
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = q;
+      for (const at of starts) {
+        bp.frequency.setValueAtTime(f * 0.94, t + at);
+        bp.frequency.linearRampToValueAtTime(f * 1.06, t + at + length * 0.2);
+        bp.frequency.linearRampToValueAtTime(f * 0.8, t + at + length);
+      }
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      src.connect(bp); bp.connect(g); g.connect(mix);
+      return [bp, g];
+    }).flat();
+    // The voiced edge: a faint saw through the first band's pitch, drooping with it.
+    const edge = ctx.createOscillator();
+    edge.type = 'sawtooth';
+    const edgeBand = ctx.createBiquadFilter();
+    edgeBand.type = 'bandpass';
+    edgeBand.frequency.value = 2900;
+    edgeBand.Q.value = 2;
+    const edgeGain = ctx.createGain();
+    edgeGain.gain.setValueAtTime(0, t);
+    for (const at of starts) {
+      edge.frequency.setValueAtTime(980, t + at);
+      edge.frequency.linearRampToValueAtTime(1060, t + at + length * 0.2);
+      edge.frequency.linearRampToValueAtTime(760, t + at + length);
+      edgeGain.gain.setValueAtTime(0, t + at);
+      edgeGain.gain.linearRampToValueAtTime(0.12, t + at + 0.08);
+      edgeGain.gain.linearRampToValueAtTime(0.06, t + at + length * 0.6);
+      edgeGain.gain.linearRampToValueAtTime(0, t + at + length);
     }
-    osc.connect(bp); bp.connect(lp); lp.connect(g); g.connect(out);
-    osc.start(t);
-    osc.stop(at + 0.05);
-    return { source: osc, nodes: [bp, lp, g] };
+    edge.connect(edgeBand); edgeBand.connect(edgeGain); edgeGain.connect(mix);
+    // Far off: the top dulled, and the marsh sending it back.
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 4200;
+    const g = ctx.createGain();
+    g.gain.value = level;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.36;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.3;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.45;
+    mix.connect(lp); lp.connect(g); g.connect(out);
+    g.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(out);
+    src.start(t);
+    edge.start(t);
+    edge.stop(t + span + 0.05);
+    return { source: src, nodes: [...bands, mix, edge, edgeBand, edgeGain, lp, g, delay, fb, wet] };
   });
 }
 
@@ -149,4 +193,4 @@ export function playKnock(engine, { level = 0.6, knocks = 2 + Math.round(Math.ra
   });
 }
 
-export const HORROR_SOUNDS = { thunder: playThunder, crow: playCrow, scream: playScream, knock: playKnock };
+export const HORROR_SOUNDS = { thunder: playThunder, owl: playOwl, scream: playScream, knock: playKnock };

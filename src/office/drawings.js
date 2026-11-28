@@ -449,6 +449,18 @@ export function drawSounder() {
 }
 
 // The paints shared by every drawing, defined once on the page.
+// The office's wallpaper [design 8, R11.4]: a dark ground, a broad stripe a shade lighter, and a small
+// leaf twice up the narrow band, on an 80 px tile. Story slide 6 papers its wall with it, and so does the
+// office in play (office/room.js, css/office.css), at night and, in its own colours, by day.
+export const WALLPAPER = {
+  night: { ground: '#2a2018', stripe: '#2e231a', leaf: '#33271d' },
+  day: { ground: '#5e5040', stripe: '#625444', leaf: '#685948' },
+};
+export const wallpaperTile = ({ ground, stripe, leaf }) => `<rect width="80" height="80" fill="${ground}"/><rect width="34" height="80" fill="${stripe}"/>
+        <path d="M57 18 q6 8 0 16 q-6 -8 0 -16z M57 58 q6 8 0 16 q-6 -8 0 -16z" fill="${leaf}"/>`;
+// As a CSS image, for a background. The quotes inside are encoded, so it fits in a style attribute.
+export const wallpaperCss = (colours) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">${wallpaperTile(colours)}</svg>`)}')`;
+
 export const PAINTS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a22"/><stop offset="1" stop-color="#22130a"/></linearGradient>
   <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6c47c"/><stop offset=".5" stop-color="#a47a31"/><stop offset="1" stop-color="#4f3811"/></linearGradient>

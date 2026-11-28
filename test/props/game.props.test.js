@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
-import { createGame, SCREENS } from '../../src/core/game.js';
+import { createGame, SCREENS, FAULT_GRACE_MS } from '../../src/core/game.js';
 import { defaultData } from '../../src/core/settings.js';
 import { RUNS, seed } from './arbitraries.js';
 
@@ -60,7 +60,8 @@ test('R5.6a: restore gives full lives, zero stats for that day, earlier days unc
       g.dispatch({ type: 'LETTER', letter: ok ? g.state.message.letters[g.state.pos] : '?' });
     }
     if (g.state.screen === 'messageDone') g.dispatch({ type: 'NEXT_MESSAGE' });
-    while (g.state.screen === 'playing') g.dispatch({ type: 'LETTER', letter: '?' });
+    // Wrong letters far enough apart that each costs a life [R5.4a].
+    for (let t = FAULT_GRACE_MS; g.state.screen === 'playing'; t += FAULT_GRACE_MS) g.dispatch({ type: 'LETTER', letter: '?', t });
     if (g.state.screen !== 'gameOver') return; // the day ended first, nothing to restore
     g.dispatch({ type: 'RESTART_DAY' });
     const st = g.state;

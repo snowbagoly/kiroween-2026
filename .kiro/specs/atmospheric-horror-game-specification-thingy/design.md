@@ -43,7 +43,7 @@ src/
     voices.js           telegraph tone, sounder, tick, tock, static, bells, stamp, rustle
     office-sound.js     room tone, rain, wind, wires, hum; the phonograph's waltz as the night music
     fault-sound.js      the line spitting, the snap, knocks, phantom clicks, the figure, robin
-    horror-voices.js    one-shots: thunder, crow, scream, knocking                [R6.1]
+    horror-voices.js    one-shots: thunder, barn owl, scream, knocking            [R6.1]
     phonograph.js       period record sound: needle, warp, crackle, reverb, sticking
     piano.js            plain piano for the story's nocturne and the Day Shift waltz
     scores.js           the waltz and the nocturne as note data
@@ -259,6 +259,8 @@ One localStorage key `nightshift.v1`. Saves under the game's old key are not rea
 
 `core/lives.js` and `core/stats.js` are unchanged (max 10, refill after 3 clean messages, wpm, rank).
 
+**A run of mistakes** [R5.4a]: `game.js` keeps `graceUntil`. A wrong letter at time `t` (the `t` of its `LETTER` event) with `t < graceUntil` emits `LETTER_WRONG { free: true }` and nothing else: no life, no stats mistake, no faults (they run on `LIFE_LOST`), and the message stays clean or not as it was. Otherwise it costs a life as before and sets `graceUntil = t + FAULT_GRACE_MS` (3000). A right letter, a new message and a new day set it back to `-Infinity`. In sending, a misread burst is one fault; in receiving, typing through the alphabet still costs a life every 3 s. `drainLife` (idling, the late drain) ignores it.
+
 **Game clock** (`core/day-clock.js`, pure: it gets `tick(realMs)` calls and returns events) [R9.7]:
 
 ```
@@ -287,7 +289,7 @@ Laid out at a 900 px design height and scaled as a whole with one CSS `transform
 
 | Area | What is there |
 |---|---|
-| Left wall | the window (rain, the marsh, the pole the wires run to, a bare tree; clinging drops as an HTML layer), the codebook card below it |
+| Left wall | the window (rain, the marsh, the pole the wires run to, a bare tree; clinging drops as an HTML layer), 290 px tall, a little larger than the wall clock (235 px), and the codebook card below it, 260 px wide so it clears the lamp (enlarged, it is as large as before: zoom 1.85) |
 | Centre | the calendar, the paper tape, the hold meter, the key on the desk |
 | Right wall | the wall clock (regulator, swinging pendulum), the galvanometer, the telegram form and the spike on the desk |
 | Front left | the oil lamp, the largest thing in the room; the room's light comes from it |
@@ -309,6 +311,8 @@ Below 1050 px wide the room becomes one scrolling column without the window, clo
 **Window sky**: from 60% of the night (the game clock from 22:00 to 06:00 as 0 to 1) it lightens toward dawn [R9.9].
 
 **Room hidden**: while the start card or the story covers the office, `body.room-hidden` stops drawing it and pauses its animations [R11.6].
+
+**The wall** [R11.4]: papered as in story slide 6, with one wallpaper for both (`WALLPAPER` and `wallpaperTile` in `office/drawings.js`): a dark ground, a broad stripe a shade lighter and a small leaf twice up the narrow band, on an 80 px tile. The office gets it as `--wallpaper` (a data URI, `wallpaperCss`), the night or the day colours, and `css/office.css` lays it under the lamp's glow and a dark that deepens down the wall, from `--wall-shade` at the top (0.15 at night, 0.1 by day). The header and "your hand" stay at 4.5:1 on its lightest colour [R10.4].
 
 ### The start card [R1.1]
 
@@ -334,7 +338,7 @@ phonograph, piano, music -> musicBus+
 
 Every sound module takes `{ ctx, sfxBus, musicBus }` from `engine.js`, so one volume, one mute and one "Music" switch rule everything [R6.8].
 
-**Office voices**: `audio/office-sound.js` (`createNightSound`) keeps the room going: rain, room tone (rumble and mains hum), wind gusts, singing wires, the sour drone, and the phonograph. `audio/fault-sound.js` has the one-offs of a failing line: the line spitting (crackle on the sounder, a dull "tock", a low sour swell on E♭ with a tritone), the line repeating a wrong letter, the snap (crack, thump, jammed tone), knocks, phantom clicks, the figure, the robin, and the last warning's swell and glassy cluster. `audio/voices.js` has the counter bell, the church bell striking six, the stamp and the rustle of a new form.
+**Office voices**: `audio/office-sound.js` (`createNightSound`) keeps the room going: rain, room tone (rumble and mains hum), wind gusts, singing wires, the sour drone, and the phonograph. `audio/fault-sound.js` has the one-offs of a failing line: the line spitting (crackle on the sounder, a dull "tock", a low sour swell on E♭ with a tritone), the line repeating a wrong letter, the snap (crack, thump, jammed tone), knocks, phantom clicks, the figure, the robin, and the last warning's swell and glassy cluster. `audio/voices.js` has the counter bell, the church bell striking six, the stamp and the rustle of a new form. `audio/horror-voices.js` has the horror one-shots [R6.1]: thunder, knocking, a distant scream, and a barn owl (`playOwl`, in place of a crow, which roosts and keeps quiet after dark): one or two long hissing screeches from out on the marsh, noise through three formant bands (about 1.7, 2.9 and 4.8 kHz) that rise a little and then droop, with a rough flutter (about 30 Hz) and a faint voiced edge, dulled by distance, with the marsh's echo.
 
 **Music** [R6.2]:
 
@@ -352,7 +356,7 @@ Every sound module takes `{ ctx, sfxBus, musicBus }` from `engine.js`, so one vo
 
 ## 10. Directors [R6]
 
-**Horror** (`director/horror.js`): unchanged. `intensity` from day and lives; random one-shots (thunder, crow, scream, knocking) at least 8 s apart (4 s on Day 3), never while a key is down or a letter is being keyed.
+**Horror** (`director/horror.js`): unchanged. `intensity` from day and lives; random one-shots (thunder, owl, scream, knocking) at least 8 s apart (4 s on Day 3), never while a key is down or a letter is being keyed.
 
 **Dread** (`director/dread.js`) [R6.7]: effects fade in at set points of the night (the game clock as 0 to 1) and grow until dawn. Day 1 uses the points below, Day 2 starts each effect at 70% of them, and Day 3 has every effect at full strength from 22:00.
 
@@ -490,7 +494,7 @@ If late, cut in this order:
 1. Story slides 1 to 5 (keep slide 6, the office, as a short opening) [R17].
 1a. The story across the nights [R20], in this order: the mile nine slide (the letter tells it over the score slide); the looking around in the mornings (each morning is only its cutscene); the epilogue's slides (the end of the letter is written on the closing notice). Never cut the story's telegrams, Vane's notes or the order (R18): they carry the story at little cost.
 2. Dread's second hum, record wobble and phantom clicks [R6.7]; the light's stutter stays.
-3. Horror one-shot sounds (crow, scream, knocking, thunder) [R6.1].
+3. Horror one-shot sounds (owl, scream, knocking, thunder) [R6.1].
 4. Day Shift music [R7.3].
 5. Phone support [R15].
 

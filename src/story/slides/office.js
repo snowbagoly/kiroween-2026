@@ -1,5 +1,5 @@
 // Slide 6 of the story [R17.1].
-import { drawCalendar, drawClock, drawGalvanometer, drawKey, drawLamp, drawWindow, svgOf } from '../../office/drawings.js';
+import { drawCalendar, drawClock, drawGalvanometer, drawKey, drawLamp, drawWindow, svgOf, wallpaperTile, WALLPAPER } from '../../office/drawings.js';
 
 // 6. The office as he left it: coat on the hook, chair pushed back, tea still warm, a record on the
 // phonograph. The camera ends close on the desk and the phonograph. It also stands behind the menu,
@@ -7,9 +7,9 @@ import { drawCalendar, drawClock, drawGalvanometer, drawKey, drawLamp, drawWindo
 export const officeScene = (p = 'of') => `
   <svg class="slide" data-scene="office" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 800px 540px; --zoom: 1.32">
     <defs>
+      <!-- The office's wallpaper, the same as in play (office/drawings.js). -->
       <pattern id="${p}-paper" width="80" height="80" patternUnits="userSpaceOnUse">
-        <rect width="80" height="80" fill="#2a2018"/><rect width="34" height="80" fill="#2e231a"/>
-        <path d="M57 18 q6 8 0 16 q-6 -8 0 -16z M57 58 q6 8 0 16 q-6 -8 0 -16z" fill="#33271d"/>
+        ${wallpaperTile(WALLPAPER.night)}
       </pattern>
       <linearGradient id="${p}-floor" x1="0" y1="720" x2="0" y2="900" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="#1c130c"/><stop offset="1" stop-color="#0c0806"/>
