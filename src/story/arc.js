@@ -71,8 +71,8 @@ export const MORNINGS = {
           // A second look: behind the winding card, the photograph the letter speaks of [R20.9].
           behind: {
             action: 'Look behind the card', kind: 'photo', title: 'Behind the card, a photograph',
-            back: ['M.', '14. XI.'],
-            thought: ['She is laughing at whoever held the camera.', 'On the back, fourteen. And XI, the eleventh month.'],
+            back: ['M.,', 'her birthday,', '14. XI. 1901'],
+            thought: ['Her birthday, two years ago. A cake with the candles lit, and she is laughing at whoever held the camera.', 'On the back, fourteen. And XI, the eleventh month.'],
           },
         },
       },
@@ -143,6 +143,7 @@ export const MORNINGS = {
       '2710': 'Not the day he stopped. The day he never forgot.',
       '0111': 'That is only when he wound the clock.',
       '1114': 'Month first? He would not have written it that way.',
+      '1901': 'That is the year. The lock wants the day.',
     },
     cutscene: ['logbook', 'label'],
   },

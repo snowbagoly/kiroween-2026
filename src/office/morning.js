@@ -67,21 +67,51 @@ const POLE = { viewBox: '0 0 220 200', body: `
   <path fill="none" stroke="#2a2420" stroke-width="1.6" d="M58 46 Q110 64 162 46"/>
   <ellipse cx="110" cy="198" rx="40" ry="4" fill="#000" opacity=".25"/>` };
 
-// A cabinet photograph in sepia: a young woman, her hair up, a high collar, laughing a little.
-const PORTRAIT = { viewBox: '0 0 160 210', body: `
-  <defs><radialGradient id="cu-sepia" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="#d9c29a"/><stop offset=".7" stop-color="#a88a5e"/><stop offset="1" stop-color="#6e5434"/></radialGradient></defs>
-  <rect width="160" height="210" rx="4" fill="#efe6cf"/>
-  <rect x="10" y="10" width="140" height="176" fill="url(#cu-sepia)"/>
-  <path fill="#4a3620" d="M30 186 C34 150 54 136 80 134 C106 136 126 150 130 186Z"/>
-  <path fill="#5a4228" d="M70 120 h20 v18 c-6 4 -14 4 -20 0z"/>
-  <path fill="#e9dcc0" opacity=".9" d="M66 136 q14 10 28 0 l-2 10 q-12 6 -24 0z"/>
-  <ellipse cx="80" cy="96" rx="22" ry="28" fill="#c9ad82"/>
-  <path fill="#3a2a18" d="M56 92 C54 62 68 50 80 50 C94 50 108 60 104 92 C100 74 92 68 80 68 C68 68 60 76 56 92Z"/>
-  <ellipse cx="80" cy="50" rx="16" ry="11" fill="#3a2a18"/>
-  <g fill="#3a2a18" opacity=".8"><ellipse cx="72" cy="95" rx="2.4" ry="1.6"/><ellipse cx="88" cy="95" rx="2.4" ry="1.6"/></g>
-  <path fill="none" stroke="#6e4a30" stroke-width="1.6" stroke-linecap="round" d="M73 110 q7 5 14 0"/>
-  <rect x="10" y="10" width="140" height="176" fill="none" stroke="#8a7350" stroke-width="1"/>
-  <text x="80" y="201" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="9" fill="#6a5a3e">Hollis &amp; Son, Kingsport</text>` };
+// A cabinet photograph in sepia, taken on her birthday: Vane standing, his hand on her shoulder, M. seated
+// and laughing, a cake with its candles lit on the table before them, a studio drape behind.
+const PORTRAIT = { viewBox: '0 0 240 184', body: `
+  <defs>
+    <radialGradient id="cu-sepia" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#dcc6a0"/><stop offset=".65" stop-color="#ab8d60"/><stop offset="1" stop-color="#6a5032"/></radialGradient>
+    <radialGradient id="cu-candle" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff4d8"/><stop offset="1" stop-color="#fff4d8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="240" height="184" rx="4" fill="#efe6cf"/>
+  <rect x="10" y="10" width="220" height="150" fill="url(#cu-sepia)"/>
+  <!-- The studio drape, its folds. -->
+  <path fill="#8a6c46" opacity=".35" d="M10 10 h40 q-8 70 6 150 h-46z M198 10 h32 v150 h-40 q14 -80 8 -150z"/>
+  <path fill="none" stroke="#6a5032" stroke-width="1" opacity=".35" d="M24 10 q-4 75 6 150 M38 10 q-6 75 4 150 M208 10 q6 75 -2 150 M218 10 q4 75 -2 150"/>
+  <!-- Vane, standing behind her: dark suit, high collar, a moustache, smiling. -->
+  <path fill="#3e2c1a" d="M46 160 C48 118 60 96 86 92 C110 96 120 116 122 160Z"/>
+  <path fill="#e9dcc0" d="M78 94 l8 10 l8 -10 l-3 -4 h-10z"/>
+  <path fill="#2a1c10" d="M84 100 h4 l1 14 h-6z"/>
+  <ellipse cx="86" cy="70" rx="14" ry="18" fill="#c4a67a"/>
+  <path fill="#33241a" d="M72 66 C72 50 80 46 86 46 C94 46 101 50 100 66 C98 56 92 54 86 54 C79 54 74 58 72 66Z"/>
+  <path fill="#4a3420" d="M78 77 q8 -4 16 0 q-4 4 -8 2 q-4 2 -8 -2z"/>
+  <path fill="none" stroke="#5a3e28" stroke-width="1.2" stroke-linecap="round" d="M81 82 q5 3 10 0"/>
+  <g fill="#3a2a18"><ellipse cx="81" cy="68" rx="1.8" ry="1.2"/><ellipse cx="91" cy="68" rx="1.8" ry="1.2"/></g>
+  <!-- M., seated, laughing: her hair up, a high lace collar, a light blouse. -->
+  <path fill="#cbb48a" d="M118 160 C120 126 134 108 154 106 C174 108 188 126 190 160Z"/>
+  <path fill="#efe4c8" d="M146 106 q8 8 16 0 l-1 -8 h-14z"/>
+  <path fill="none" stroke="#a88a5e" stroke-width=".8" d="M147 103 q7 5 14 0 M148 99 q6 4 12 0"/>
+  <ellipse cx="154" cy="84" rx="13" ry="16" fill="#cfb388"/>
+  <path fill="#3a2a18" d="M140 84 C138 62 148 56 154 56 C162 56 172 62 168 84 C165 70 160 66 154 66 C147 66 142 72 140 84Z"/>
+  <ellipse cx="154" cy="55" rx="11" ry="8" fill="#3a2a18"/>
+  <g fill="#3a2a18"><path d="M147 82 q2.5 -2 5 0" stroke="#3a2a18" stroke-width="1.2" fill="none"/><path d="M156 82 q2.5 -2 5 0" stroke="#3a2a18" stroke-width="1.2" fill="none"/></g>
+  <path fill="#6e4a30" d="M148 90 q6 7 12 0 q-6 3 -12 0z"/>
+  <!-- His hand on her shoulder. -->
+  <path fill="#3e2c1a" d="M112 120 q14 -10 30 -6 l-2 6 q-14 -2 -26 6z"/>
+  <ellipse cx="141" cy="115" rx="6" ry="4" fill="#c4a67a"/>
+  <!-- The table and the cake, its candles lit. -->
+  <path fill="#e6d8b8" d="M10 160 L28 132 H212 L230 160Z"/>
+  <path fill="none" stroke="#b49c74" stroke-width=".8" d="M40 138 H200 M24 150 H216"/>
+  <ellipse cx="120" cy="140" rx="34" ry="5" fill="#b49c74"/>
+  <path fill="#f2e8d0" d="M94 140 V122 h52 V140 q-26 6 -52 0z"/>
+  <path fill="#f6eedc" d="M102 122 V110 h36 V122 q-18 4 -36 0z"/>
+  <path fill="none" stroke="#c8b08a" stroke-width="1.2" d="M94 128 q6 4 13 0 t13 0 t13 0 t13 0 M102 115 q6 3 12 0 t12 0 t12 0"/>
+  <g fill="#e0cfa8">${[108, 116, 124, 132].map((x) => `<rect x="${x - 1.2}" y="101" width="2.4" height="9"/>`).join('')}</g>
+  <g fill="url(#cu-candle)">${[108, 116, 124, 132].map((x) => `<circle cx="${x}" cy="98" r="5"/>`).join('')}</g>
+  <g fill="#fff8e4">${[108, 116, 124, 132].map((x) => `<ellipse cx="${x}" cy="98.5" rx="1.2" ry="2.4"/>`).join('')}</g>
+  <rect x="10" y="10" width="220" height="150" fill="none" stroke="#8a7350" stroke-width="1"/>
+  <text x="120" y="175" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="9" fill="#6a5a3e">Hollis &amp; Son, Kingsport</text>` };
 
 // The picture on a handbook page; the key and the sounder tap out an A (dot, dash) in morning.css.
 const FACT_PICTURES = {
@@ -113,7 +143,7 @@ export function closeUpHtml(closeUp) {
         ${thought}</div>`;
     }
     // The photograph behind the clock's card: its face, and its back in his hand [R20.9].
-    case 'photo': return `${title}<div class="cu-photo"><div class="photo-front">${svgOf(PORTRAIT, 'aria-label="A photograph of a young woman, laughing"')}</div>
+    case 'photo': return `${title}<div class="cu-photo"><div class="photo-front">${svgOf(PORTRAIT, 'role="img" aria-label="A photograph: a young woman laughing, a man beside her, a birthday cake on the table"')}</div>
       <div class="photo-back" aria-label="On the back">${cardLines(closeUp.back ?? [])}</div></div>${thought}`;
     case 'notes': return `${title}<div class="cu-notes">${cardLines(closeUp.lines)}</div>${thought}`;
     case 'lock': return `${title}<div class="cu-lock" role="group" aria-label="The lock's four wheels">

@@ -69,7 +69,7 @@ test('morning 1: the desk, its things, the lock in the drawer and the notes insi
   // The clue chain: the log says it is a date he never forgets, the letter whose and where, the photo when.
   assert.match(thing('logbook').closeUp.lines.at(-1), /the one day I never forget/);
   assert.ok(thing('coat').closeUp.lines.some((l) => /birthday/.test(l) && /photograph/.test(l)));
-  assert.deepEqual(thing('clock').closeUp.behind.back, ['M.', '14. XI.']);
+  assert.deepEqual(thing('clock').closeUp.behind.back, ['M.,', 'her birthday,', '14. XI. 1901']);
   assert.equal(thing('clock').closeUp.behind.kind, 'photo');
   // Her name is never written on anything in the room, only "M." [R20.2].
   assert.ok(!JSON.stringify(d.things).includes('Maud'));
@@ -233,6 +233,7 @@ test('morning 1: the likely wrong guesses get a nudge of their own, the rest the
   assert.match(wrongThought(d, '27 10'), /Not the day he stopped/);
   assert.match(wrongThought(d, '0111'), /wound the clock/);
   assert.match(wrongThought(d, '1114'), /Month first/);
+  assert.match(wrongThought(d, '1901'), /That is the year/);
   assert.equal(wrongThought(d, '9999', 1), d.wrong[0]);
   assert.equal(wrongThought(d, '9999', 2), d.wrong[1]);
   assert.equal(wrongThought(d, '9999', 4), d.wrong[0]);
@@ -243,7 +244,8 @@ test('morning 1: the photograph behind the clock\'s card draws with its back [R2
   const { closeUpHtml } = await import('../src/office/morning.js');
   const html = closeUpHtml(MORNINGS[1].things.find((t) => t.id === 'clock').closeUp.behind);
   assert.match(html, /class="cu-photo"/);
-  assert.match(html, /<p>14\. XI\.<\/p>/);
+  assert.match(html, /<p>14\. XI\. 1901<\/p>/);
+  assert.match(html, /birthday cake/);
   assert.match(html, /class="cu-thought"/);
 });
 
