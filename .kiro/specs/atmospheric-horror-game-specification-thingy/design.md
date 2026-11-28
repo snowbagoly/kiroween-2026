@@ -67,6 +67,7 @@ src/
     daylight.js         the office by day: the bird past the window                 [R7.2a]
     codebook.js         the codebook card                                          [R3.1a]
     vane-notes.js       Vane's notes on the wall from Day 2                        [R20.9]  (T49, not built yet)
+    score.js            the score with its name on the desk from Day 3            [R20.10]  (T50, not built yet)
     morning.js          the office in grey morning light: things to click, close-ups, the riddles  [R20]  (T48, not built yet)
   story/                the magic-lantern show                                    [R17]
     intro.js            slide data (STORY_SLIDES: the letter's lines and sounds), slide player, letter writer, Space / Esc
@@ -225,7 +226,7 @@ The sounder arm and the "click" and "clack" are scheduled from the same list of 
 2. Rules to satisfy: at least one short and one long [R9.2]; lengths not sorted [R9.2]; no long message among the last two [R9.2]; on Day 1 a short first message and every message within two lines of the form (`formLines`, 17 characters a line) [R9.2a]; Night Shift strange counts: Day 1 only the 5th, Day 2 at least 2, Day 3 at least 3 [R6.3, R6.7]; Day 3 at least 2 send and 2 receive [R9.2].
 3. The 5th message of Day 1 in Night Shift is the fixed telegram to "Mr E. Vane, Station 7": `WHY HAVE YOU NOT REPORTED` (it counts as strange and long) [R6.3a]. In Day Shift it is a normal message.
 4. A day may hold one thread, and its parts keep their order [R12.5].
-4a. The story's telegrams (Night Shift only) [R20.3 to R20.5]: Day 2 gets one message from VN (`hand: "vane"`, received) and Mrs M. Vane's "IS HE WITH YOU" (received); Day 3 gets the order (R18), Mrs M. Vane's "A WIRE CAME FROM HIM LAST NIGHT" (received) and one send form with `hand: "operator"` (for example to "Mr E. Vane, Station 7", from "Station 7": "I AM STILL HERE"). They count as strange. The exact words are tuned in T47.
+4a. The story's telegrams (Night Shift only) [R20.3 to R20.5]: Day 2 gets one message from VN (`hand: "vane"`, received), Mrs M. Vane's "IS HE WITH YOU" (received) and the echo: Day 1's last telegram, Head Office's question to Vane (R6.3a), received from "Station 7" with `hand: "operator"` (the player's own hand on the sounder and the ink of the letter to Ada) [R20.4]; Day 3 gets the order (R18), Mrs M. Vane's "A WIRE CAME FROM HIM LAST NIGHT" (received) and one send form with `hand: "operator"` (for example to "Mr E. Vane, Station 7", from "Station 7": "I AM STILL HERE"). They count as strange. The exact words are tuned in T47.
 5. Arrival times: the first at 22:00, the rest spread to 04:00 with a little seeded jitter, in order [R9.7b].
 6. Shuffle with the seeded `rng` and retry (up to 200 times) until all rules hold. A test checks this for 1000 seeds.
 
@@ -435,8 +436,8 @@ As before. New: the story's letter is real text with `aria-live="polite"`, so a 
 - `settings.test.js`: new key; a broken hand resets.
 - `morning.test.js` [R20]: each morning's riddle solves only with its answer (2710; the advert's file copy); looking at a thing marks it; "Go back to bed" goes to the cutscene; `MORNING_DONE` leads to the next `dayIntro`.
 - `game.test.js` (story flow) [R20]: in Night Shift, `NEXT_DAY` after Day 1 and Day 2 goes to `morning`, and after Day 3 to `epilogue`; never in Day Shift, or with "Always skip the story"; "Restart this day" does not go back to the morning.
-- `messages.test.js` (story) [R20.4, R20.5]: for 1000 seeds, Night Shift Day 2 has a VN message and Mrs Vane's, Day 3 has the order, Mrs Vane's and a form in the operator's hand; Day Shift has none of them; the strange counts still hold.
-- `order.test.js` [R18]: the sign comes only when the order and every other message are done, and once; MAUD counts only in the 20 s; a wrong letter starts the word again; kept hands in Vane's last telegram, which costs no life and is not in the stats; broken loses the day.
+- `messages.test.js` (story) [R20.4, R20.5]: for 1000 seeds, Night Shift Day 2 has a VN message, Mrs Vane's and the echo of Day 1's last telegram, Day 3 has the order, Mrs Vane's and a form in the operator's hand; Day Shift has none of them; the strange counts still hold.
+- `order.test.js` [R18]: the sign comes only when the order and every other message are done, and once; MAUD counts only in the 20 s; a wrong letter starts the word again; the thought at 10 s left and the name's light at 5 s left come once; kept hands in Vane's last telegram, which costs no life and is not in the stats; broken loses the day.
 - `setup.test.js` (the build): every page bundles with no top-level name declared twice; no `http://` or `https://` link to another site [R11.2]. (That the fonts are inlined is checked by eye in the shots, not by a test.)
 - The old 299/300 ms and 699/700 ms edge tests are replaced by edges at the hand's threshold and letter gap.
 
@@ -503,10 +504,10 @@ open -> kept (MAUD in time) -> last (Vane's telegram to send) -> idle; the clock
 open -> broken (20 s pass) -> the scare, the newspaper, the game over (reason 'order')
 ```
 
-- `buildDay` gives Day 3 in Night Shift one extra rule: one of its messages is the order, `{ from: "VN", hand: "vane", text: "SEND WHAT IT NEVER HEARD", kind: "receive", strange: true, order: true }`.
+- `buildDay` gives Day 3 in Night Shift one extra rule: one of its messages is the order, `{ from: "VN", hand: "vane", text: "SEND IT A WORD IT NEVER HEARD", kind: "receive", strange: true, order: true }`: the thing's own terms (design 21, the rules).
 - The sign: when the day clock would emit `DAWN` and the order is done, `game.js` emits `ORDER_SIGN` 3 s later instead. `DAWN` comes after Vane's last telegram is sent. If the order is broken, there is no dawn.
 - `game.js` treats the 20 s as held time for the clock, idling and the late drain (like "Line Held"), and routes letters (from the key or the keyboard) to the order while it is open.
-- The 20 s in the office: the form fades to 0, and an `order-card` takes its place: the order in VN's ink at the top, and below it a form in the player's own ink that fills with "NIGHT OPERATOR WANTED RELAY STATION LOWER MARSH" as the sounder taps it in the player's hand (design 9), with the letters of MAUD sent so far. Each right letter makes the sounder skip one beat. A heartbeat (two low thumps, from 50 to 120 beats a minute) plays on the effects bus, and the light layer dims the room around the key, the codebook and Vane's notes.
+- The 20 s in the office: the form fades to 0, and an `order-card` takes its place: the order in VN's ink at the top, and below it a form in the player's own ink that fills with "NIGHT OPERATOR WANTED RELAY STATION LOWER MARSH" as the sounder taps it in the player's hand (design 9), with the letters of MAUD sent so far. Each right letter makes the sounder skip one beat. A heartbeat (two low thumps, from 50 to 120 beats a minute) plays on the effects bus, and the light layer dims the room around the key, the codebook, Vane's notes and the score (`office/score.js`, on the desk from Day 3). At 10 s left the thought line shows "It has had every word I ever sent. Every word but one."; at 5 s left the name at the top of the score catches the light.
 - Kept: the sounder stops mid-letter, the heartbeat slows and stops, the light comes back. Vane's last telegram arrives with the counter bell: `{ to: "Mrs M. Vane", from: "E. Vane", hand: "vane", text: "DO NOT WAIT STOP EVER YOURS", kind: "send", extra: true }`. An `extra` message is not one of the 5, is not counted in the stats, and a wrong letter on it is struck through but costs no life.
 - Broken: the scare and the ending reuse the light (`watched`, `lightsOut`), the window figure drawn close against the glass, and the story's advert slide with a later date and a slow push-in.
 - The old random orders and their signs (knocks at the door, the blue flame, the clock striking thirteen, the wires falling silent) are dropped, and with them the rule that held back the matching omen.
@@ -555,15 +556,38 @@ Something in the wire at mile nine has no hand of its own. It learns an operator
 | Mrs M. (Maud) Vane | his wife, in the city; wires the station asking for him |
 | The thing | never named or explained; the tall figure of the game over |
 
-Vane and Maud danced to the waltz at the Excelsior Rooms. A man from a gramophone company recorded the pianist there one night in June 1899; the record was never sold, and Vane kept the one copy. The thing has Vane, so it knows what he knew: it wanted the pianist's hand, and on 29 October it wired the advertisement to the newspaper in his hand.
+Vane and Maud danced to the waltz at the Excelsior Rooms. A man from a gramophone company recorded the pianist there one night in June 1899; the record was never sold, and Vane kept the one copy.
+
+### The rules: a bargain with the devil
+
+The thing is very strong, but like the devil of the old stories it is bound by rules, and the player beats it by keeping to them better than it does. The rules come from what it is: it is made of what it has heard on the line, so it keeps the operators' own code, as an echo cannot refuse to echo.
+
+1. It must answer every call. It cannot keep silent.
+2. It can only give back what it has heard. It cannot make anything.
+3. It knows only what has come down the wire: what was sent and what was received, never what an operator thinks. (So it never had "Maud": her wires are signed "Mrs M. Vane", his letter begins "Dearest M.", the label says "E. & M.".)
+4. It keeps to its terms, to the letter.
+
+Vane found the rules one by one (his logbook, Morning 1). On 26 October it offered him terms: a word it has never heard, and he goes free; if not, it keeps his hand. He tried gibberish, and it answered "NOT A WORD": gibberish is only letters it has heard. It has heard every word ever sent down the wire, and Vane had none left. The terms hold for whoever sits at Station 7's key: the sign on Day 3 is the thing calling in the wager on the player, and the order is Vane telling them its terms.
+
+The trick: the operator makes a word. On Morning 2 they give their waltz a name, Maud, after the Vanes who loved it, and never say it aloud or send it. The thing has heard the waltz (Vane played the record on the line, and it kept time with it), but it has never heard its name, and it cannot make one, so it never sees it coming. Sent in the 20 s, the name holds it to its own terms: it falters on each letter and stops dead, and what it held goes free.
+
+### The bait: how it sent for the pianist
+
+It did not force anyone. It set bait, and the pianist came.
+
+1. Vane played the waltz on the line, and the thing wanted the hand that made it.
+2. Station 7 is a relay station, so every telegram on the line passes it. On 26 October the Rooms wired the pianist at their lodgings: "ROOMS CLOSE FOR WINTER STOP NO ENGAGEMENT TILL EASTER STOP REGRET". The thing learned who the pianist was, where they lived, and that they were out of work.
+3. On 29 October at 03:12, two days after Vane stopped, it wired the advertisement in his hand to one newspaper only, the one the pianist reads, with a line meant for them: "A musical ear an advantage." The intro's letter answers it without knowing: "My fingers know rhythm, if nothing else."
+
+The player learns the rules in layers: the logbook and the notes (Morning 1, then on the wall), the echo on Day 2, the bait and the name (Morning 2, then the score on the desk), and the light and the thought in the 20 s.
 
 | Part | What the player learns | How |
 |---|---|---|
 | Day 1 | the office was left in a hurry; someone called Vane is missing | the intro (R17), the small-hours telegrams, `WHY HAVE YOU NOT REPORTED` |
-| Morning 1 | Vane's last weeks; the line answers in your own hand; Vane loved your waltz | the desk, the drawer riddle, Vane's notes |
-| Day 2 | the line is reaching for you | VN's messages in his hand, Mrs Vane asking for him |
-| Morning 2 | you were sent for; what happened to Vane; the waltz gets a name | the file copies, mile nine, the score |
-| Day 3 | it is learning your hand; Vane's way out | forms in your own hand, Mrs Vane's wire, the order |
+| Morning 1 | Vane's last weeks; the thing's rules and the terms Vane lost; Vane loved your waltz | the desk, the logbook, the drawer riddle, Vane's notes |
+| Day 2 | the line is reaching for you; it gives back what it hears | VN's messages in his hand, Mrs Vane asking for him, the echo in your own hand |
+| Morning 2 | you were sent for, and how; what happened to Vane; the waltz gets a name it has never heard | the file copies, mile nine, the score |
+| Day 3 | it is learning your hand; the wager is called; Vane's way out | forms in your own hand, Mrs Vane's wire, the score on the desk, the order |
 | The order | kept: Vane is set free and Maud gets his last words; broken: the advert runs again | R18 |
 | Epilogue | spring, the hall, the waltz in print | three slides |
 
@@ -591,34 +615,36 @@ createMorning(data) -> { look(id), answer(value) -> "solved" | "wrong", skip(), 
 
 | Thing | Close-up |
 |---|---|
-| logbook | "14 Oct. Mile nine answered my call. There is no station at mile nine." / "20 Oct. It sends back what I send. Late, and in my own hand." / "24 Oct. Played our waltz for company. It kept time with it." / "27 Oct. It knows my hand better than I do. Locked my notes away. The key is the day I stopped counting." |
+| logbook | "14 Oct. Mile nine answered my call. There is no station at mile nine." (rule 1) / "20 Oct. It sends back what I send. Late, and in my own hand." (rule 2) / "22 Oct. Sent it gibberish. It sent back: NOT A WORD." / "24 Oct. Played our waltz for company. It kept time with it." / "26 Oct. It offered terms. A word it has never heard, and I go free. If not, it keeps my hand." / "27 Oct. Every word I know, it has heard. It knows my hand better than I do. Locked my notes away. The key is the day I stopped counting." |
 | coat | a letter, never sent: "Dearest M., do not come out here. If a wire comes in my name, do not believe it. E." |
 | record | the label in his hand: "Our waltz. E. & M., Excelsior Rooms, June 1899." |
 | calendar | lifting November shows October, crossed off up to the 27th |
-| drawer | the lock (2710); open, it holds his notes (R20.9) |
+| drawer | the lock (2710); open, it holds his notes, the rules: "It must answer every call. It cannot keep silent." / "It can only give back what it has heard. It cannot make anything." / "It keeps to its terms, to the letter. Send it a word it has never heard, and it must let you go." / below, shakier: "It has heard every word ever sent down this wire. I have none left." (R20.9) |
 
 Cutscene: `logbook` (the open logbook and drawer in grey light), `label` (the record held up to the window). Letter lines:
 
 | Slide | Lines |
 |---|---|
-| logbook | The man before me was called Vane. He kept his log until the 27th of October, and then it stops. / On his last page he writes that the line answers him now, in his own hand. |
+| logbook | The man before me was called Vane. He kept his log until the 27th of October, and then it stops. / Something on the line offered him terms: a word it had never heard, and it would let him go. He had none left. |
 | label | His record has a label. Our waltz. E. and M., Excelsior Rooms, June 1899. / I remember them, Ada. They danced every Saturday, and always asked for it. / A man from a gramophone company recorded me one night that summer. I never heard the record. |
 
 **Morning 2, the file copies**:
 
 | Thing | Close-up |
 |---|---|
-| Vane's notes | his three lines (R20.9) |
+| Vane's notes | his rules (R20.9) |
 | window | the poles running out across the marsh, smaller and smaller, to mile nine |
-| spike | six file copies, each stamped with date and time: five routine ones from 19 to 26 October, and the advertisement to the newspaper, 29 October, 03:12, in Vane's hand |
+| spike | six file copies, each stamped with date and time: four routine ones from 19 to 25 October; the Rooms' wire to the pianist at their lodgings, relayed 26 October ("ROOMS CLOSE FOR WINTER STOP NO ENGAGEMENT TILL EASTER STOP REGRET"; thought: "That is my address. It read my wire as it passed."); and the advertisement, 29 October, 03:12, in Vane's hand, wired to one newspaper only (thought: "It was only ever in one paper. Mine.") |
 
 Cutscene: `filecopy` (the file copy close up), `milenine` (the marsh by day at mile nine: the pole, a dyke, a pair of boots at its edge, a watch hanging from the pole's step), `score` (the waltz on the table, as on story slide 2, with the name written at the top). Letter lines:
 
 | Slide | Lines |
 |---|---|
-| filecopy | A copy is kept of every telegram sent from this desk. / The advertisement I answered was sent from here on the 29th. Two days after he stopped, and in his hand. / Ada, I think I was sent for. |
+| filecopy | A copy is kept of every telegram that passes this desk. / The Rooms' wire to me passed here on the 26th. Three days later the advertisement went out from here, to my paper alone, in his hand. / Ada, I was sent for. |
 | milenine | I walked out along the wire to mile nine. / His boots stand at the edge of the dyke. His watch hangs on the pole. It stopped at three. |
-| score | My waltz has never had a name. / Tonight I wrote one at the top, and I have not said it aloud: Maud. |
+| score | My waltz has never had a name. It has heard the waltz. It has never heard its name. / Tonight I wrote one at the top, and I have not said it aloud: Maud. |
+
+From Day 3 the score lies on the desk, the name at its top (`office/score.js`), also when the story was skipped, like Vane's notes on the wall [R20.10, R20.12].
 
 ### The epilogue
 
