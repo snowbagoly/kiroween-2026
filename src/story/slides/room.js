@@ -367,26 +367,39 @@ function roomDay({ coin, pile, look }) {
       <path stroke="#1e1a16" stroke-width=".6" opacity=".6" d="M10 19 H86 M10 23 H70 M10 41 H80 M10 46 H60"/>
       <circle cx="80" cy="34" r="7" fill="none" stroke="#1e1a16" stroke-width=".6" opacity=".6"/>
     </g>`;
-  // A little mountain of gold sovereigns: a mound, coins lying all over it in rows that narrow to
-  // the top, and a few slid off down its sides.
-  const heap = (metal) => {
-    const cx = 900;
-    const base = 712;
-    const rows = 7;
-    let coins = '';
-    for (let row = 0; row < rows; row++) {
-      const y = base - row * 9;
-      const half = 78 * (1 - row / rows);
-      const n = Math.max(1, Math.round(half / 12));
+  // A heap of gold sovereigns: nothing but coins, tipped out in a mound. Each row of coins lies a
+  // little higher and narrower than the one in front of it, drawn from the back row to the front, so
+  // the nearer coins cover the ones behind. Coins tilt a little; a few have rolled off the edges.
+  const heap = (cx, base, metal) => {
+    const rows = 10;
+    const height = 56;
+    const width = 92;
+    let out = '';
+    for (let row = rows - 1; row >= 0; row--) {
+      const t = row / rows;
+      const y = base - t * height;
+      const half = width * Math.sqrt(1 - t) * 0.95;
+      const n = Math.max(1, Math.round((2 * half) / 15));
       for (let k = 0; k < n; k++) {
-        const x = cx - half + (2 * half * (k + 0.5)) / n + ((row * 7 + k * 5) % 9) - 4;
-        coins += coin(x, y + ((k * 3) % 4), 11 + ((row + k) % 3), metal);
+        const jitter = ((row * 13 + k * 7) % 11) - 5;
+        const x = cx - half + (2 * half * (k + 0.5)) / n + jitter * 0.8;
+        const r = 10 + ((row * 3 + k) % 3);
+        const tilt = ((row * 5 + k * 11) % 21) - 10;
+        out += `<g transform="rotate(${tilt} ${x.toFixed(1)} ${(y + 2).toFixed(1)})">${coin(x, y + ((k * 5) % 4), r, metal)}</g>`;
       }
     }
-    return `<ellipse cx="${cx}" cy="${base + 8}" rx="96" ry="14" fill="#000" opacity=".25" filter="url(#ro-shadow)"/>
-      <path fill="#a87c28" d="M${cx - 92} ${base + 6} C${cx - 70} ${base - 30} ${cx - 30} ${base - 66} ${cx} ${base - 70} C${cx + 30} ${base - 66} ${cx + 70} ${base - 30} ${cx + 92} ${base + 6} Q${cx} ${base + 20} ${cx - 92} ${base + 6}Z"/>
-      ${coins}${coin(cx - 104, base + 14, 11, metal)}${coin(cx + 108, base + 10, 12, metal)}${coin(cx + 82, base + 24, 10, metal)}`;
+    return `<ellipse cx="${cx}" cy="${base + 6}" rx="${width + 10}" ry="12" fill="#000" opacity=".28" filter="url(#ro-shadow)"/>
+      <ellipse cx="${cx}" cy="${base - 8}" rx="${width * 0.8}" ry="16" fill="${metal[1]}"/>
+      ${out}`;
   };
+  // A bundle of notes, squared up and held by a paper band, as the bank pays them out.
+  const bundle = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})">
+      <rect x="2" y="4" width="96" height="62" fill="#000" opacity=".2" filter="url(#ro-shadow)"/>
+      ${[8, 6, 4, 2].map((d) => `<rect x="${d / 4}" y="${d}" width="96" height="58" fill="#efeadc" stroke="#d2c8b2" stroke-width=".6"/>`).join('')}
+      ${note(0, 0, 0)}
+      <rect x="38" y="-1" width="20" height="60" fill="#c8a86a"/><rect x="38" y="-1" width="20" height="60" fill="none" stroke="#9a7a42" stroke-width=".6"/>
+      <text x="48" y="32" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="7" fill="#3a2a18" transform="rotate(-90 48 30)">£100</text>
+    </g>`;
   return {
     town: victorianTown(look),
     // A gilt mirror on the papered wall, catching the window.
@@ -413,23 +426,24 @@ function roomDay({ coin, pile, look }) {
         <g fill="#c8323a"><circle cx="-34" cy="-154" r="13"/><circle cx="0" cy="-166" r="14"/><circle cx="36" cy="-150" r="13"/><circle cx="-10" cy="-182" r="11"/></g>
         <g fill="none" stroke="#8a1c24" stroke-width="1.6"><path d="M-40 -156 q6 -8 12 0 q-6 6 -12 0z M-6 -168 q6 -8 12 0 q-6 6 -12 0z M30 -152 q6 -8 12 0 q-6 6 -12 0z M-15 -184 q5 -7 10 0 q-5 5 -10 0z"/></g>
       </g>`,
-    // Plenty: banknotes in a stack and fanned out, gold sovereigns and silver in piles, the purse full.
+    // Plenty: bundles of notes and a few loose ones, a heap of gold in front of the music, two neat
+    // columns of coins beside it, and a leather bag tipped over with more spilling out.
     money: `<g transform="translate(800 760) scale(1.32) translate(-800 -760)">
-        <g fill="#000" opacity=".3" filter="url(#ro-shadow)">
-          <ellipse cx="826" cy="694" rx="40" ry="9"/><ellipse cx="904" cy="706" rx="30" ry="7"/><ellipse cx="966" cy="684" rx="30" ry="7"/><ellipse cx="1110" cy="712" rx="74" ry="15"/>
-        </g>
-        ${[0, 1, 2, 3, 4, 5].map((k) => note(560 + k * 2, 690 - k * 3, -8 + k * 0.6)).join('')}
-        ${note(640, 700, 6)}${note(660, 718, -14)}${note(708, 690, 11)}
-        ${heap(GOLD)}
-        ${pile(810, 692, 18, 8, GOLD)}${pile(846, 708, 18, 6, GOLD)}
-        ${pile(890, 704, 15, 5, SILVER)}${pile(952, 684, 18, 7, GOLD)}
-        ${coin(860, 734, 11, SILVER)}${coin(930, 736, 18, GOLD)}${coin(990, 726, 18, GOLD)}${coin(1012, 742, 11, SILVER)}
-        <g transform="translate(1100 700)">
-          <path fill="#5a3420" d="M-58 -6 C-62 14 -40 26 0 26 C40 26 62 14 58 -6 C30 4 -30 4 -58 -6Z"/>
-          <path fill="none" stroke="#c39a3e" stroke-width="3" d="M-56 -7 C-30 0 30 0 56 -7 M-52 -12 C-34 -40 34 -40 52 -12"/>
-          ${pile(-20, -6, 14, 3, GOLD)}${pile(10, -8, 14, 4, GOLD)}${coin(32, -2, 12, SILVER)}
-          <g fill="#c49a4a"><circle cx="-6" cy="-36" r="4"/><circle cx="6" cy="-36" r="4"/></g>
-          ${coin(-70, 22, 14, GOLD)}${coin(-46, 32, 12, GOLD)}
+        ${bundle(556, 694, -7)}${bundle(566, 680, -4)}
+        ${note(650, 706, 9)}${note(672, 724, -12)}
+        ${heap(880, 726, GOLD)}
+        <ellipse cx="996" cy="716" rx="22" ry="6" fill="#000" opacity=".25" filter="url(#ro-shadow)"/>
+        ${pile(990, 714, 12, 7, GOLD)}${pile(1016, 722, 12, 4, SILVER)}
+        ${coin(796, 742, 11, GOLD)}${coin(978, 744, 11, GOLD)}${coin(1024, 742, 8, SILVER)}
+        <g transform="translate(1110 712)">
+          <ellipse cx="0" cy="16" rx="66" ry="12" fill="#000" opacity=".25" filter="url(#ro-shadow)"/>
+          <!-- The bag, lying on its side, its mouth toward us. -->
+          <path fill="#6a3e22" d="M14 -26 C44 -34 66 -14 62 6 C58 22 30 24 8 18 C-6 14 -8 -18 14 -26Z"/>
+          <path fill="none" stroke="#4a2a16" stroke-width="2" d="M30 -26 C38 -10 40 6 34 20 M48 -22 C54 -8 54 6 48 18"/>
+          <ellipse cx="6" cy="-4" rx="10" ry="20" fill="#3a2010"/>
+          <path fill="none" stroke="#c39a3e" stroke-width="2" d="M6 -24 C16 -18 18 10 8 16"/>
+          <path fill="none" stroke="#c8a86a" stroke-width="1.6" d="M2 -22 C-14 -30 -22 -18 -16 -10"/>
+          ${coin(-6, 8, 11, GOLD)}${coin(-26, 14, 11, GOLD)}${coin(-14, 22, 10, GOLD)}${coin(-44, 18, 11, GOLD)}${coin(-34, 28, 9, SILVER)}${coin(-60, 26, 10, GOLD)}
         </g>
       </g>`,
   };
