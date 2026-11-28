@@ -166,8 +166,7 @@ export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}
             <ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: 0s"/><ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: -3.5s"/>
             <ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: -7s"/><ellipse cx="1121" cy="226" rx="9" ry="6" style="--delay: -10.5s"/>
           </g>
-          <!--day:windows-far-->
-          <g class="night-only" fill="#c07a40" opacity=".4">
+                    <g class="night-only" fill="#c07a40" opacity=".4">
             <rect x="962" y="366" width="3" height="4"/><rect x="1046" y="360" width="3" height="4"/><rect x="1154" y="356" width="3" height="4"/>
             <rect x="1226" y="362" width="3" height="4"/><rect x="1352" y="370" width="3" height="4"/><rect x="1240" y="374" width="3" height="4"/>
           </g>
@@ -183,8 +182,7 @@ export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}
           <path d="M1150 500 V306 h30 l24 -20 l24 20 V500Z M1212 500 V282 l18 -26 l18 26 V500Z"/>
           <path d="M1350 500 V300 l20 -14 l20 14 V500Z"/>
         </g>
-        <!--day:windows-back-->
-        <g class="night-only" fill="#c8844a" opacity=".45">
+                <g class="night-only" fill="#c8844a" opacity=".45">
           <rect x="1024" y="308" width="3" height="4"/><rect x="1228" y="304" width="3" height="4"/><rect x="1366" y="306" width="3" height="4"/>
         </g>
         <ellipse class="fog night-only" cx="1190" cy="330" rx="320" ry="12" fill="#6a5440" opacity=".15" filter="url(#ln-blur)"/>
@@ -194,8 +192,7 @@ export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}
             <path d="M1104 500 V330 l28 -20 l28 20 h8 V316 h48 V500Z M1176 316 v-14 h8 v14z M1196 316 v-10 h7 v10z"/>
             <path d="M1234 500 V324 l34 -18 l34 18 V500Z M1244 318 v-12 h7 v12z"/>
           </g>
-          <!--day:windows-between-->
-          <g class="night-only" fill="#d9a050" opacity=".55">
+                    <g class="night-only" fill="#d9a050" opacity=".55">
             <rect x="986" y="334" width="4" height="5"/><rect x="1140" y="344" width="4" height="5"/>
             <rect x="1206" y="330" width="4" height="5"/><rect x="1262" y="340" width="4" height="5"/>
           </g>
@@ -212,8 +209,8 @@ export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}
           <path fill="#151418" d="M1058 296 h22 v4 h-22z"/>
           <path fill="none" stroke="#151418" stroke-width="1.2" d="M1078 300 V318"/>
           <path fill="#100f13" d="M1054 312 h16 v26 h-16z M1054 352 h16 v26 h-16z"/>
-          <!--day:windows-near-->
-          <g class="night-only" fill="#d9a050" opacity=".7"><rect x="1400" y="330" width="7" height="9"/><rect x="1020" y="404" width="7" height="9"/><rect x="1112" y="394" width="6" height="8"/>
+          <!--day:doors-->
+                    <g class="night-only" fill="#d9a050" opacity=".7"><rect x="1400" y="330" width="7" height="9"/><rect x="1020" y="404" width="7" height="9"/><rect x="1112" y="394" width="6" height="8"/>
             <rect x="1312" y="410" width="7" height="9"/><rect x="1410" y="408" width="6" height="8"/></g>
         </g>
         <ellipse class="fog night-only" cx="1190" cy="404" rx="320" ry="14" fill="#6a5440" opacity=".22" filter="url(#ln-blur)"/>
@@ -390,16 +387,11 @@ function roomDay({ coin, pile, look }) {
       <path fill="#a87c28" d="M${cx - 92} ${base + 6} C${cx - 70} ${base - 30} ${cx - 30} ${base - 66} ${cx} ${base - 70} C${cx + 30} ${base - 66} ${cx + 70} ${base - 30} ${cx + 92} ${base + 6} Q${cx} ${base + 20} ${cx - 92} ${base + 6}Z"/>
       ${coins}${coin(cx - 104, base + 14, 11, metal)}${coin(cx + 108, base + 10, 12, metal)}${coin(cx + 82, base + 24, 10, metal)}`;
   };
-  // The town in the window, as the look has it: its little windows in the sun, the near roof's
-  // tiles or slates, and brick on the chimney stack.
-  const glass = (list) => list.map(([x, y, w, h]) => `<rect x="${x - 1}" y="${y - 1}" width="${w + 2}" height="${h + 2}" fill="${look.frame}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${look.glass}"/>`).join('');
+  // The town in the window, as the look has it: a frame round the warehouse's loading doors, the
+  // near roof's tiles or slates, and brick on the chimney stack.
   const town = {
-    'windows-far': glass([[962, 366, 3, 4], [1046, 360, 3, 4], [1154, 356, 3, 4], [1226, 362, 3, 4], [1352, 370, 3, 4], [1240, 374, 3, 4],
-      [980, 372, 3, 4], [1070, 366, 3, 4], [1180, 360, 3, 4], [1300, 366, 3, 4], [1400, 362, 3, 4]]),
-    'windows-back': glass([[1024, 308, 3, 4], [1228, 304, 3, 4], [1366, 306, 3, 4], [1100, 312, 3, 4], [1160, 318, 3, 4], [1020, 330, 3, 4], [1370, 330, 3, 4]]),
-    'windows-between': glass([[986, 334, 4, 5], [1140, 344, 4, 5], [1206, 330, 4, 5], [1262, 340, 4, 5], [1000, 356, 4, 5], [1186, 352, 4, 5], [1280, 362, 4, 5]]),
-    'windows-near': glass([[1400, 330, 7, 9], [1020, 404, 7, 9], [1112, 394, 6, 8], [1312, 410, 7, 9], [1410, 408, 6, 8],
-      [960, 410, 7, 9], [1060, 420, 7, 9], [1150, 410, 6, 8], [1260, 416, 7, 9], [1350, 420, 7, 9], [1408, 360, 7, 9]]),
+    doors: [312, 352].map((y) => `<rect x="1053" y="${y - 1}" width="18" height="28" fill="none" stroke="${look.frame}" stroke-width="1.6"/>
+      <path stroke="${look.frame}" stroke-width="1" d="M1062 ${y} V${y + 26}"/><rect x="1051" y="${y + 26}" width="22" height="3" fill="${look.frame}"/>`).join(''),
     roof: `<defs><pattern id="ro-roof" width="${look.roofW}" height="${look.roofH}" patternUnits="userSpaceOnUse" patternTransform="skewY(-6.5)">
         <rect width="${look.roofW}" height="${look.roofH}" fill="${look.roof[0]}"/>
         <path fill="none" stroke="${look.roof[1]}" stroke-width="1.2" d="M0 ${look.roofH - 0.6} H${look.roofW} M${look.roofW / 2} 0 V${look.roofH}"/>
