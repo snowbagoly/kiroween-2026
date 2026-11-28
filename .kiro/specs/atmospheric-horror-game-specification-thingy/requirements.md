@@ -2,7 +2,7 @@
 
 ## Introduction
 
-"Night Shift" is a single-page browser game. The year is 1903. The player is a pianist whose dance hall has closed for the winter, and who has taken the night post at Station 7 of the Marsh & Western Telegraph Co., a lone relay station on an autumn marsh. They tap the space bar to send Morse code, and later decode Morse they receive. The game has two modes: Night Shift (default) and Day Shift. It also has a Kiroween Judge mode (R13) for quick demos. All visuals are SVG/CSS and all audio is synthesized with the Web Audio API. The game loads nothing from other sites (R11).
+"Night Shift" is a single-page browser game. The year is 1903. The player is a pianist whose dance hall has closed for the winter, and who has taken the night post at Station 7 of the Marsh & Western Telegraph Co., a lone relay station on an autumn marsh. They tap the space bar to send Morse code, and later decode Morse they receive. The game has two modes: Night Shift (default) and Day Shift. Over the three nights of Night Shift the player finds out what happened to the operator before them, and why they were brought here (R20). It also has a Kiroween Judge mode (R13) for quick demos. All visuals are SVG/CSS and all audio is synthesized with the Web Audio API. The game loads nothing from other sites (R11).
 
 ## Glossary
 
@@ -13,12 +13,15 @@
 - **Office**: The telegraph office at night, where the game is played (R18). It has a left wall, a centre and a right wall.
 - **Codebook**: The Morse chart (A to Z with the dots and dashes of each letter), pinned up on the office's left wall.
 - **HUD** (heads-up display): The information that stays on screen during play: the galvanometer for lives, the mode label, the codebook, and the Options button.
-- **Life**: One unit of the player's health. In the regular modes the player starts each day with 10 lives (maximum 10). In Dead Air (R16) the player has 5 lives (maximum 5).
+- **Life**: One unit of the player's health. The player starts each day with 10 lives (maximum 10).
 - **Night Shift / Day Shift**: The two game modes. Night Shift has scares and strange messages. Day Shift is calm, with no scares.
 - **Horror effects**: Scary sounds, strange message text, the light stuttering, the dark closing in, omens, and the figure.
 - **Company notice**: A printed Marsh & Western form, used for the end of a day, the game over and the closing screen.
 - **Game clock**: The office's time, from 22:00. It runs in real time while the player works (R9.7). The day always ends at 06:00.
 - **Spike**: The spike on the desk where telegrams that arrive while the player is busy wait, shown as forms stacked under the current one.
+- **Vane**: Mr E. Vane, the operator before the player, who is missing. His wife is Mrs M. (Maud) Vane. On the line he signs "VN".
+- **Morning**: The scene between two nights in Night Shift, in the office by grey daylight, where the player looks around and solves one small riddle (R20.6).
+- **The operator's own hand**: Their handwriting, the same as in the letter to Ada (R17.1), and, on the sounder, their learned hand (R3.3).
 
 ## Requirements
 
@@ -27,7 +30,7 @@
 
 Acceptance criteria:
 1. WHEN the game loads THEN the system SHALL show the start screen: a printed company card over the empty office (lamp lit, rain on the window, the coat on the hook, the chair pushed back, the clock at one minute to ten, the record still), dimmed and drifting slowly from side to side. The card SHALL show "Marsh & Western Telegraph Co.", the game's name ("Night Shift"), "Station 7" and a duty roster with one row per day, the current day marked in pencil. It SHALL be there from the first paint, with no fade in.
-1a. The card SHALL hold the "Night Shift" and "Day Shift" buttons, each with a short line under it ("scares and strange messages" and "calm, no scares"), and the "Dead Air" (R16) and "Kiroween Judge" (R13) buttons. The system SHALL also show a small Options button in the upper right corner. The Options button SHALL stay in the upper right corner on every screen, including during play, and opens the one Options menu.
+1a. The card SHALL hold the "Night Shift" and "Day Shift" buttons, each with a short line under it ("scares and strange messages" and "calm, no scares"), and the "Kiroween Judge" (R13) button. The system SHALL also show a small Options button in the upper right corner. The Options button SHALL stay in the upper right corner on every screen, including during play, and opens the one Options menu.
 2. WHEN the player picks a mode THEN the system SHALL remember it for the rest of the session and show it on the HUD.
 3. WHEN the start screen is shown THEN the system SHALL NOT play any sound until the player clicks or presses a key (browser audio rules). After that it SHALL play the office's sounds (muffled wind and rain, the wires singing, the room tone). The record SHALL stay silent until the operator sits down at the desk.
 4. The system SHALL offer an "End game" button in the Options menu. WHEN the player clicks it THEN the system SHALL ask "End your game? Your current run will be lost." and, on confirm, stop all sound, discard the current run, and return to the start screen, where the player can choose Night Shift or Day Shift again.
@@ -56,7 +59,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 1. WHEN a message is given THEN the system SHALL show it as a handwritten telegram form from the Marsh & Western Telegraph Co., lying on the desk, and highlight the letter to send next. Words on the form SHALL NOT break across lines. The system SHALL NOT show the Morse pattern of the letter beneath the text.
-1a. The system SHALL show the codebook on the office's left wall at all times during play, in Night Shift and Day Shift. It is the player's only help for finding a pattern. Clicking it SHALL enlarge it, and clicking again SHALL put it back. Dead Air (R16) SHALL NOT show it.
+1a. The system SHALL show the codebook on the office's left wall at all times during play, in Night Shift and Day Shift. It is the player's only help for finding a pattern. Clicking it SHALL enlarge it, and clicking again SHALL put it back.
 2. WHEN the player holds Space THEN the system SHALL play a telegraph tone for as long as the key is down and animate the telegraph key, whose silver contacts spark faintly on each press.
 3. WHEN a press ends THEN the system SHALL classify it as dot or dash with the threshold of the player's hand. The system SHALL learn the hand from the player's last 20 presses: it splits them into a short and a long group at the point that separates them best, and takes each group's median as the typical dot and dash. WHEN the two groups are less than 1.8 times apart THEN it SHALL treat the presses as one kind and update only the symbol they resemble.
 3a. The system SHALL save the learned hand in localStorage, so it carries over between visits. The Options menu SHALL offer "Forget my hand", which goes back to a new player's hand.
@@ -86,10 +89,10 @@ Acceptance criteria:
 **User story:** As a player, I want to see how many chances I have left and earn them back.
 
 Acceptance criteria:
-1. The system SHALL start each day with 10 lives and show them on the HUD at all times as one galvanometer on the office's right wall: a wooden board with a knot in the grain, a brass bezel with screws, a yellowed enamel dial behind glass, a thin black needle with a shadow, and 10 marked steps. The needle at the top step means 10 lives, and at the bottom step means 1 life. In Dead Air the dial SHALL have 5 marked steps. The dial's lower end is a red zone. A needle that falls out of the last step means 0 lives.
+1. The system SHALL start each day with 10 lives and show them on the HUD at all times as one galvanometer on the office's right wall: a wooden board with a knot in the grain, a brass bezel with screws, a yellowed enamel dial behind glass, a thin black needle with a shadow, and 10 marked steps. The needle at the top step means 10 lives, and at the bottom step means 1 life. The dial's lower end is a red zone. A needle that falls out of the last step means 0 lives.
 2. WHEN a life is lost THEN the system SHALL swing the needle down by one step with a springy animation and a dull "tock" as it jolts in its case. The needle SHALL tremble more as it gets closer to the red zone.
 3. WHEN a life is refilled THEN the system SHALL swing the needle up by one step with a short animation.
-4. WHEN the player finishes 3 messages in a row with no mistakes THEN the system SHALL refill one life, up to the maximum of the mode (10, or 5 in Dead Air).
+4. WHEN the player finishes 3 messages in a row with no mistakes THEN the system SHALL refill one life, up to the maximum of 10.
 5. WHEN lives reach 0 in Night Shift mode THEN the line SHALL snap (about 2 seconds): a loud electrical crack and a low thump with a white flash, the room jolts, the needle is flung against its zero stop with a hard "tock", the sounder jams into one long tone, and the light stutters, each dip darker and quicker. In the last flash a tall, thin figure SHALL stand in the room in front of the key. Then the system SHALL cut all sound and light at once. In the dark and silence, the sounder SHALL tap out "THE LINE IS DEAD" in the player's own hand, each letter appearing on screen as it is tapped. Then it SHALL show a dismissal telegram (a company notice) with the day's results and two buttons: "Restart this day" and "Main menu". A key press or click during the tapping SHALL skip to the telegram.
 6. WHEN lives reach 0 in Day Shift mode THEN the system SHALL show a company telegram, calm: no snap, no flash, no figure and no dark. The operator is not dismissed but sent on a rest: the title is "A rest is ordered" and it reads "TOO MANY ERRORS ON THE LINE AT <time> STOP / TAKE A WEEK AT THE SEASIDE STOP / STATION 7 WILL KEEP". When 18:00 comes with telegrams left it reads "RELIEF OPERATOR ARRIVED 18:00 STOP / YOU LOOK TIRED STOP / TAKE A FEW DAYS BY THE SEA". The buttons are the same as R5.5.
 6a. Each day start is a checkpoint. WHEN the player picks "Restart this day" THEN the system SHALL start the same day again from its first message with 10 lives and that day's statistics reset. Earlier days and their statistics SHALL stay as they were. WHEN the player picks "Main menu" THEN the system SHALL return to the start screen.
@@ -104,9 +107,9 @@ Acceptance criteria:
 1. WHILE in Night Shift mode THEN the system SHALL play the office's sounds (rain against the window, wind, the wires singing, the room tone of rumble and mains hum), plus random one-shot sounds: thunder, a crow, distant screaming, and knocking.
 2. WHILE in Night Shift mode THEN the music SHALL be the station's phonograph, heard from the next room, playing a waltz in E♭ minor on piano and reed organ through a period phonograph sound (needle noise, crackle, warp). It is the waltz the operator wrote years ago (R17). The key's tone SHALL be tuned to the music's key.
 3. WHILE in Night Shift mode THEN some messages SHALL contain strange text (for example "IT IS IN THE WIRES", "DO NOT ANSWER") mixed with normal work messages. Day 1 SHALL have normal messages only, except the last (5th) message, which SHALL be strange. Day 2 SHALL have at least 2 strange messages out of 5.
-3a. The last message of Day 1 SHALL be a fixed telegram from Head Office to "Mr E. Vane, Station 7": "WHY HAVE YOU NOT REPORTED". Vane is the missing operator. The strange messages MAY also include his wife ("HAS MY HUSBAND BEEN MOVED") and telegrams in his hand (for example "DO NOT ANSWER IT", "IT LEARNS YOUR HAND").
-4. WHEN a mistake happens THEN the line SHALL spit (a stutter of crackle on the sounder, the needle jolting, and a low sour swell), the light SHALL stutter, and the rest of the room SHALL dim for a moment, leaving the galvanometer lit. All of it SHALL get stronger the fewer lives are left. Below 7 lives a sour drone and the dark closing in from the corners SHALL join, for as long as lives stay that low. Below 5 lives the line SHALL repeat the wrong letter back faintly, in the operator's own hand. Below 3 lives the light SHALL go out after the stutter, and something SHALL knock three times on the wall behind the operator. (In Dead Air the marks scale to 5 lives: below 4, 3 and 2.)
-4a. WHEN lives first fall to 7, 5 and 3 in a day (in Dead Air: 4, 3 and 2) THEN the system SHALL play one omen not yet seen that day, a few seconds later and in a quiet moment: the lamp's flame sinks and burns blue, the air goes heavy (sounds sink away as if under water, the record drags flat), or the record sticks in its groove. The order SHALL be random.
+3a. The last message of Day 1 SHALL be a fixed telegram from Head Office to "Mr E. Vane, Station 7": "WHY HAVE YOU NOT REPORTED". Vane is the missing operator. The strange messages MAY also include his wife ("HAS MY HUSBAND BEEN MOVED") and telegrams in his hand (for example "DO NOT ANSWER IT", "IT LEARNS YOUR HAND"). The story's telegrams on Day 2 and Day 3 are set out in R20.
+4. WHEN a mistake happens THEN the line SHALL spit (a stutter of crackle on the sounder, the needle jolting, and a low sour swell), the light SHALL stutter, and the rest of the room SHALL dim for a moment, leaving the galvanometer lit. All of it SHALL get stronger the fewer lives are left. Below 7 lives a sour drone and the dark closing in from the corners SHALL join, for as long as lives stay that low. Below 5 lives the line SHALL repeat the wrong letter back faintly, in the operator's own hand. Below 3 lives the light SHALL go out after the stutter, and something SHALL knock three times on the wall behind the operator.
+4a. WHEN lives first fall to 7, 5 and 3 in a day THEN the system SHALL play one omen not yet seen that day, a few seconds later and in a quiet moment: the lamp's flame sinks and burns blue, the air goes heavy (sounds sink away as if under water, the record drags flat), or the record sticks in its groove. The order SHALL be random.
 4b. WHEN lives fall to 1 THEN the system SHALL play the last warning: the galvanometer's glass cracks while the room is dim around it, the light stutters out, something knocks three times behind the operator, and as the light snaps back the tall figure is reflected in the window's dark glass, standing behind the operator's chair. It is gone in the next stutter. The crack SHALL stay until the day ends.
 4c. Nothing that happens on a mistake SHALL change the key, the tape, the codebook or the form, so it never misleads the player about the work.
 5. The system SHALL fire a random effect no more often than once every 8 seconds, and never while the player is holding Space or keying a letter.
@@ -131,7 +134,7 @@ Acceptance criteria:
 Acceptance criteria:
 1. WHEN a day ends (both modes) THEN the system SHALL show, on a company notice ("SHIFT ENDED 06:00 STOP / RELIEF OPERATOR ARRIVED / REPORT AGAIN 22:00 TOMORROW"): messages completed, letters correct, mistakes, accuracy %, average speed in words per minute, lives left, and longest streak without a mistake.
 2. The system SHALL give a rank of "Apprentice", "Operator", or "Master" based on both accuracy and speed. The system SHALL work out an accuracy rank (below 70% Apprentice, 70% to 94% Operator, 95% or more Master) and a speed rank (below 3 words per minute Apprentice, 3 to 5.9 Operator, 6 or more Master), and the final rank SHALL be the lower of the two.
-3. WHEN the player clicks "Next day" THEN the system SHALL start the next day; after Day 3 it SHALL show a closing screen, also as a company notice.
+3. WHEN the player clicks "Next day" THEN the system SHALL start the next day (in Night Shift, after the morning, R20.6); after Day 3 it SHALL show a closing screen, also as a company notice (in Night Shift, after the epilogue, R20.11).
 4. The system SHALL save the best stats per mode in localStorage.
 
 ### R9. Days and progression
@@ -139,19 +142,19 @@ Acceptance criteria:
 1. The game SHALL have 3 days: Day 1 is sending only, Day 2 is receiving only, Day 3 mixes sending and receiving.
 2. Each day SHALL have 5 messages in a mixed order of length: short and long messages SHALL NOT be sorted, so the player may get a long message first, then a short one, then a longer one. Each day SHALL include at least one short message (up to 10 letters) and at least one long message (20 letters or more). The last two messages of a day SHALL NOT be long, so the long work comes early and the last minutes before 06:00 stay fair.
 2a. On Day 1 the first message SHALL be short, and no message SHALL take more than two lines on the telegram form. On Day 3 the messages SHALL be a random mix of "send" and "receive", with at least 2 of each.
-3. WHEN a day ends without game over THEN the system SHALL start the next day after the player clicks "Next day".
+3. WHEN a day ends without game over THEN the system SHALL start the next day after the player clicks "Next day". In Night Shift the morning (R20.6) SHALL come between the two.
 4. The system SHALL always start a new game at Day 1 and SHALL NOT offer a day picker in normal play. After game over, the player can only restart the current day (R5.6a) or go to the main menu.
 5. WHEN Day 3 starts THEN the system SHALL show a short intro explaining that the player now both sends and receives.
-6. Lives SHALL reset to the mode maximum (10, or 5 in Dead Air) at the start of each day.
+6. Lives SHALL reset to 10 at the start of each day.
 7. Each day SHALL run from 22:00 on the game clock, which runs in real time. The wall clock's hands SHALL show it.
 7a. The clock SHALL start with the player's first press of the key (or first typed letter) of the day, and SHALL stop while the game is held (R10.1b).
 7b. Each day SHALL have its own real length at normal clock speed (to start with: Day 1 10 minutes, Day 2 16 minutes, Day 3 16 minutes; tuned in playtesting). Its 5 messages SHALL be handed in at set times between 22:00 and 04:00, each with a ring of the counter bell.
 7c. WHEN a message is handed in while the player is busy THEN it SHALL wait on the spike. WHEN a message is done and one is waiting THEN the next SHALL slide in at once.
 7d. WHILE no message is waiting THEN the clock SHALL run 4 times faster. WHEN all 5 messages are done THEN it SHALL run 6 times faster to 06:00, leaving a last quiet stretch of about 10 to 15 seconds before dawn.
 7e. The day SHALL always end at 06:00 on the game clock. WHEN all 5 messages are done before 06:00 THEN the clock SHALL run on to 06:00 and the day SHALL end with the dawn (R9.9) and the end-of-day notice (R8.1).
-7f. In Night Shift and Dead Air, WHILE a message to send is in hand and the player has not pressed the key for 6 seconds THEN the system SHALL remove one life, and one more every 17 seconds after that, until the player acts. The idle time SHALL only count once the player has started the day. Day Shift SHALL NOT remove lives for idling, and received messages SHALL NOT count as idling, since the player has to wait for each signal.
-7g. WHEN the clock reaches 06:00 and a message is still in hand or on the spike THEN the player SHALL lose the day, the same as losing all lives: in Night Shift and Dead Air the game over of R5.5 plays; in Day Shift the calm game over of R5.6 shows. The dismissal telegram SHALL say why ("RELIEF OPERATOR ARRIVED / TELEGRAMS NOT SENT STOP") and SHALL offer the same buttons as R5.5, R5.6 and R16.6.
-7h. In Night Shift and Dead Air, WHILE the clock is past 04:00 and a message is still not done THEN the system SHALL remove one life every 20 seconds of real time, even with no mistakes. From 05:00 it SHALL be every 10 seconds. Each loss SHALL play like a mistake (R6.4). Day Shift SHALL NOT do this.
+7f. In Night Shift, WHILE a message to send is in hand and the player has not pressed the key for 6 seconds THEN the system SHALL remove one life, and one more every 17 seconds after that, until the player acts. The idle time SHALL only count once the player has started the day. Day Shift SHALL NOT remove lives for idling, and received messages SHALL NOT count as idling, since the player has to wait for each signal.
+7g. WHEN the clock reaches 06:00 and a message is still in hand or on the spike THEN the player SHALL lose the day, the same as losing all lives: in Night Shift the game over of R5.5 plays; in Day Shift the calm game over of R5.6 shows. The dismissal telegram SHALL say why ("RELIEF OPERATOR ARRIVED / TELEGRAMS NOT SENT STOP") and SHALL offer the same buttons as R5.5 and R5.6.
+7h. In Night Shift, WHILE the clock is past 04:00 and a message is still not done THEN the system SHALL remove one life every 20 seconds of real time, even with no mistakes. From 05:00 it SHALL be every 10 seconds. Each loss SHALL play like a mistake (R6.4). Day Shift SHALL NOT do this.
 8. WHEN each day starts THEN the system SHALL show a title card with the day and its date in November 1903 (for example "Day 1 · Wednesday, 4 November 1903"). The calendar on the office wall SHALL be crossed off up to that date.
 9. WHEN the last message of a day is done in Night Shift mode THEN the system SHALL play the dawn: the window's sky turns pale, a soft shaft of light slants across the room with dust in it, the window's panes fall as a patch of light on the desk, the oil lamp gutters out and smokes, the music fades, a church bell strikes six, and a robin sings. Then it SHALL show the end-of-day notice (R8.1). The window's sky SHALL already start to lighten from 60% of the day.
 
@@ -191,7 +194,7 @@ Acceptance criteria:
 1. The start screen SHALL show a "Kiroween Judge" button. The system SHALL also open Judge mode when the page URL contains `?judge=1`.
 2. WHEN Judge mode is on THEN the system SHALL show a small, always-visible "Judge panel" that can be collapsed, and a "JUDGE" badge on the HUD. The panel SHALL be used with the mouse. It has no shortcut keys, because the letter keys are needed for typing received letters.
 3. The Judge panel SHALL provide these cheats:
-   a. **Jump to day**: buttons for Day 1, Day 2, Day 3, the dawn, and the closing screen. All days are reachable at once.
+   a. **Jump to day**: buttons for Day 1, Day 2, Day 3, the dawn, Morning 1, Morning 2, the epilogue (R20), and the closing screen. All days are reachable at once. In a morning, "Type it correctly" (b) SHALL solve the riddle.
    b. **Auto-solve**: "Type it correctly" completes the current letter, or the whole message, as if the player had done it perfectly. It SHALL play the sent or received tones, so the audio still shows.
    c. **Skip message**: go straight to the next message.
    d. **Lives**: buttons for "+1 life", "Full galvanometer", "-1 life", and an "Infinite lives" switch. WHEN lives are infinite THEN the system SHALL never show game over.
@@ -207,7 +210,7 @@ Acceptance criteria:
    f. **Speed**: x1 / x2 / x4 for the demo and auto-play.
    g. **Captions on**: a button that turns on sound captions (R10.3) so a muted judge still sees "[thunder]", "[crow]".
    h. **Show a thought**: a button that shows the next character thought (R12) at once, in any mode and day.
-5. WHILE Judge mode is on THEN the system SHALL NOT save progress, best stats, the learned hand, or the "Start with tutorial" setting to localStorage, and SHALL skip the story and the tutorial.
+5. WHILE Judge mode is on THEN the system SHALL NOT save progress, best stats, the learned hand, or the "Start with tutorial" setting to localStorage, and SHALL skip the story, the mornings, the epilogue and the tutorial unless the judge jumps to them.
 6. WHEN a judge opens the page with `?judge=1` THEN the system SHALL show a one-screen welcome card that explains the panel and has a "Start demo" button and an "Explore" button. The card SHALL need no more than one click to reach any day.
 7. The system SHALL work with sound off, since browsers block sound until a click. WHILE no click has happened yet THEN the Judge panel SHALL show "Click anywhere to enable sound".
 8. Judge mode SHALL be a separate switch from Night Shift and Day Shift and SHALL NOT change the rules of normal play. The system SHALL leave Judge mode through an "Exit Kiroween Judge" button that returns to the start screen.
@@ -233,25 +236,14 @@ Acceptance criteria:
 6. The system SHALL be tested by hand on one iPhone-sized and one Android-sized screen (for example with the browser's device mode), covering Day 1, Day 2 and Day 3 in both modes.
 7. The Options button and all dialogs SHALL be usable by touch, with targets at least 44 px tall.
 
-### R16. Dead Air (hard mode)
-**User story:** As a player who finished the game, I want a harder run with no safety net, so I can prove I know Morse.
-
-Acceptance criteria:
-1. "Dead Air" is the hard version of Night Shift only. There SHALL be no hard version of Day Shift, and finishing Day Shift SHALL NOT unlock Dead Air. It SHALL use the Night Shift atmosphere (R6) at full strength from Day 1, and the same 3 days and message types.
-2. The start screen SHALL show a "Dead Air" button (with a short line "hard: 5 lives, no codebook, no second chance") next to "Night Shift" and "Day Shift". WHILE it is locked THEN the button SHALL be visible but disabled, with the line "Finish Night Shift to unlock".
-3. WHEN the player finishes Day 3 in Night Shift THEN the system SHALL unlock Dead Air and save this in localStorage.
-4. In Dead Air the player SHALL have 5 lives, shown on the galvanometer with 5 steps (R5.1). Lives SHALL refill with the same rule as R5.4, up to 5.
-5. In Dead Air the system SHALL NOT show the codebook (R3.1a), neither during play nor in the tutorial. Its place on the wall SHALL be bare, with the pin marks left.
-6. WHEN lives reach 0 in Dead Air THEN the system SHALL play the Night Shift game over (R5.5) and end on a dismissal telegram with only a "Main menu" button. There SHALL be no "Restart this day" and no checkpoint. Starting Dead Air again SHALL begin at Day 1.
-7. Dead Air SHALL keep its own best stats, shown with a "Dead Air" label.
-8. The system SHALL NOT offer the story (R17) or the tutorial dialog (R2) when Dead Air starts.
-9. WHEN Judge mode is on THEN Dead Air SHALL be unlocked, and Judge mode SHALL NOT save the unlock.
+### R16. (Dropped)
+The hard mode was dropped on 27.11.2026. The number is kept so later numbers stay the same.
 
 ### R17. The story
 **User story:** As a player, I want to know who I am and why I am at this station, so the night means something.
 
 Acceptance criteria:
-1. The story SHALL be told as a magic-lantern show of six painted slides, with a letter the operator writes to their sister shown in handwriting under each slide, a line at a time. The slides are: (1) the dance hall shut for the season, (2) a rented room with the last coins counted out, (3) the newspaper advertisement for a night operator, circled in pencil, (4) the train crossing the autumn marsh, (5) the station from outside, alone on the marsh, (6) inside the office: the coat on the hook, the chair pushed back, the record on the phonograph.
+1. The story SHALL be told as a magic-lantern show of six painted slides, with a letter the operator writes to their sister shown in handwriting under each slide, a line at a time. The slides are: (1) the dance hall shut for the season, (2) a rented room with the last coins counted out, (3) the newspaper advertisement for a night operator, which ends "A musical ear an advantage", circled in pencil, (4) the train crossing the autumn marsh, (5) the station from outside, alone on the marsh, (6) inside the office: the coat on the hook, the chair pushed back, the record on the phonograph.
 2. The mood SHALL be dark, gloomy autumn: slightly eerie, nothing heavy. The story SHALL only hint that the previous operator has disappeared. The operator does not know it.
 3. Each slide SHALL fade in and out as the plates are changed, push in slowly, flicker with the lantern, and have small moving details (rain, fog, smoke). Each slide SHALL have its own sounds, muffled on the slides indoors.
 4. A slow piano nocturne in E♭ minor SHALL play under the story, from the hall to the station, and fade out as the office slide comes up. The record SHALL stay silent until the letter says the needle is set down.
@@ -259,25 +251,20 @@ Acceptance criteria:
 6. WHEN the player picks Night Shift or Day Shift and "Always skip the story" is off THEN the system SHALL offer the story first ("Read the letter" or "Go straight to the desk", with an "Always go straight to the desk" tick box). The story SHALL lead straight into Day 1 (or the tutorial dialog, R2.1a).
 7. The story SHALL have no horror effects. Day Shift tells its own, happy story instead (R19).
 
-### R18. The order (Day 3, Night Shift and Dead Air)
-**User story:** As a player, I want the last night to give me an order I must carry out, so I feel the station testing me.
+### R18. The order (Day 3, Night Shift)
+**User story:** As a player, I want the last night to end the story with a test I must pass, so the ending is mine.
+
+The order is the end of the story (R20). It used to be one of five random orders with a random sign; it is now one fixed order, and its sign is the thing on the line sending in the player's own hand. The order is Vane telling the player the thing's own terms (R20.2); the sign is the thing calling in its wager on them.
 
 Acceptance criteria:
-1. WHEN Day 3 runs in Night Shift or Dead Air THEN one of its messages SHALL be the order: a received message (R4) from "VN", shown as a strange message in a different ink, saying what to do when a sign comes. It counts as one of the day's messages. The system SHALL pick one order per run at random from:
-   | Order | Sign | Word to send |
-   |---|---|---|
-   | WHEN THEY KNOCK THREE TIMES SEND VANE | three heavy knocks on the office door | VANE |
-   | IF THE FLAME BURNS BLUE SEND ADA | the lamp's flame sinks and burns blue | ADA |
-   | WHEN THE SOUNDER SPEAKS ALONE SEND STOP | the sounder clicks by itself three times | STOP |
-   | WHEN THE CLOCK STRIKES THIRTEEN SEND HOME | the wall clock strikes thirteen | HOME |
-   | IF THE WIRES FALL SILENT SEND SEVEN | the rain and the singing wires stop dead | SEVEN |
-2. WHEN the order has been received, later the same day and before 05:00, THEN the sign SHALL come, once. On that day the sign SHALL NOT happen at any other time (the matching omen and dread event are held back).
-3. WHEN the sign has come THEN the player SHALL have 20 seconds. During them the form SHALL fade out and the order SHALL show again in VN's ink in its place; a heartbeat SHALL start slowly and speed up as the time runs out; the room SHALL dim except the key and the codebook; nothing else SHALL sound. The game clock, idling and the late drain SHALL stop, and nothing keyed or typed SHALL count as a mistake or cost a life.
-4. The player carries out the order by sending the word: keyed in Morse on the key, or typed letter by letter on the keyboard. Each right letter SHALL appear in place, and a wrong one SHALL start the word again.
-5. Sending the word SHALL only count in the 20 seconds after the sign. Before the order has arrived, or between the order and the sign, it SHALL do nothing.
-6. WHEN the word is sent in time THEN the heartbeat SHALL slow and stop, the room's light and sounds SHALL come back, the form SHALL fade back in, and the day SHALL go on where it was.
-7. WHEN the 20 seconds pass without the word THEN the heartbeat SHALL stop dead, the figure SHALL press against the window glass, and the light SHALL go out. Then the story's newspaper slide (R17.1, slide 3) SHALL come up with a later date, the same advertisement for a night operator at Station 7, and the picture SHALL push in slowly until the advertisement fills the screen. Then the game over notice SHALL repeat the advertisement as a company telegram: "NIGHT OPERATOR WANTED / RELAY STATION LOWER MARSH / APPLY MARSH AND WESTERN TELEGRAPH CO", with the usual buttons (R5.5, R16.6). It SHALL count as losing the day.
-8. The order SHALL happen at most once per run, on Day 3 only, never in Day Shift. "Reduce flashing" SHALL soften its light as in R6.6, and captions SHALL name its sounds ("[three knocks at the door]", "[a heartbeat]").
+1. WHEN Day 3 runs in Night Shift THEN one of its messages SHALL be the order: a received message (R4) from "VN", in Vane's hand and ink (R20.5a): "SEND IT A WORD IT NEVER HEARD". It counts as one of the day's messages.
+2. WHEN the order and every other message of the day are done THEN, a few seconds later and in place of the run to dawn, the sign SHALL come: the sounder starts sending by itself, in the player's own hand (R3.3), the advertisement for a night operator. The sign SHALL come once.
+3. WHEN the sign has come THEN the player SHALL have 20 seconds. During them the form SHALL fade out, and a form in the player's own handwriting SHALL take its place and fill with the advertisement, letter by letter, as the sounder taps it. The order SHALL show above it in VN's ink. A heartbeat SHALL start slowly and speed up as the time runs out, and the room SHALL dim except the key, the codebook, Vane's notes (R20.9) and the score on the desk (R20.10). WHEN 10 seconds are left THEN the operator SHALL think "It has had every word I ever sent. Every word but one.", and WHEN 5 seconds are left THEN the name at the top of the score SHALL catch the light. The game clock, idling and the late drain SHALL stop, and nothing keyed or typed SHALL count as a mistake or cost a life.
+4. The player carries out the order by sending the name of their waltz, MAUD (R20.10): keyed in Morse on the key, or typed letter by letter on the keyboard. It is the one word no wire has ever carried: the operator made it on Morning 2 and never sent it, and the thing cannot make anything (R20.2). Each right letter SHALL appear in place and make the sounder falter (a missed beat). A wrong letter SHALL start the word again.
+5. Sending the word SHALL only count in the 20 seconds after the sign. Before that it SHALL do nothing.
+6. WHEN the word is sent in time THEN the sounder SHALL stop dead in the middle of a letter, the heartbeat SHALL slow and stop, and the room's light and sounds SHALL come back. Then one last form SHALL be handed in, in Vane's ink, for the player to send: to "Mrs M. Vane", from "E. Vane": "DO NOT WAIT STOP EVER YOURS". It is not one of the day's 5 messages, it does not count in the stats, and a mistake on it SHALL cost no life. WHEN it is sent THEN the clock SHALL run on to 06:00, and the dawn (R9.9) and the epilogue (R20.11) SHALL follow.
+7. WHEN the 20 seconds pass without the word THEN the heartbeat SHALL stop dead, the figure SHALL press against the window glass, and the light SHALL go out. Then the story's newspaper slide (R17.1, slide 3) SHALL come up with a later date, the same advertisement for a night operator at Station 7, and the picture SHALL push in slowly until the advertisement fills the screen. Then the game over notice SHALL repeat the advertisement as a company telegram: "NIGHT OPERATOR WANTED / RELAY STATION LOWER MARSH / APPLY MARSH AND WESTERN TELEGRAPH CO", with the usual buttons (R5.5). It SHALL count as losing the day.
+8. The order SHALL happen at most once per run, on Day 3 only, never in Day Shift. "Reduce flashing" SHALL soften its light as in R6.6, and captions SHALL name its sounds ("[the sounder taps by itself]", "[a heartbeat]").
 9. In Judge mode the panel SHALL offer "The order: receive it", "The order: the sign" and "The order: fail", so a judge can see the order, the 20 seconds and the ending at once.
 
 ### R19. The Day Shift story
@@ -289,12 +276,51 @@ Acceptance criteria:
 3. The slides SHALL be: (1) the Excelsior Rooms in sunshine, "SOLD OUT" pasted across the bill; (2) the pianist's fine rooms, banknotes and coins in piles on the table; (3) the same newspaper page, the advertisement now for a DAY operator, circled in pencil; (4) the train crossing the marsh in autumn sunshine; (5) the station on a clear morning, birds on the wires; (6) the office by day: the sun through the window, a pile of money on the desk, and a stack of the pianist's own records by the phonograph.
 4. The letter SHALL be cheerful and short, one or two lines per slide, in the same hand, and true to 1903. On the last slide the pianist SHALL put on one of their own records, and its music SHALL be the Day Shift waltz (R7.3).
 5. The sounds SHALL be the day's: birdsong instead of crows, no rain, the train in the sun, a busy street outside the hall. A bright piano piece SHALL play under the story instead of the nocturne.
-6. Everything else SHALL be as R17: the fades and slow push-ins, Space and Esc, about 60 to 90 seconds, offered the same way (R17.6), and skipped in Dead Air and Judge mode.
+6. Everything else SHALL be as R17: the fades and slow push-ins, Space and Esc, about 60 to 90 seconds, offered the same way (R17.6), and skipped in Judge mode.
 7. In the Day Shift office (R7.2a) a pile of money SHALL lie on the desk, and the pianist's records by the phonograph, as on the last slide.
 8. Now and then a rainbow SHALL shine in the window of the Day Shift office: it fades in over the marsh, stays for a while and fades away. Never with reduced motion.
+
+### R20. The story across the three nights (Night Shift)
+**User story:** As a player, I want the three nights to tell one story with an ending, so I find out what happened at Station 7 and why I was brought here.
+
+Acceptance criteria:
+1. Night Shift SHALL tell one story over its three days: through the telegrams (R20.3 to R20.5a), a morning between each two nights (R20.6 to R20.10), the order on Day 3 (R18) and an epilogue (R20.11). Day Shift SHALL tell none of it (R7.1).
+2. The story SHALL be this. Something in the wire at mile nine has no hand of its own. It learns an operator's hand until it can send as them, and then it has them. It is very strong, but like the devil of the old stories it is bound by rules:
+   - It is made of what it has heard on the line, so it keeps the operators' own code: it must answer every call.
+   - It can only give back what it has heard. It cannot make anything.
+   - It knows only what has come down the wire, never what an operator thinks.
+   - It keeps to its terms, to the letter.
+   Vane found these rules one by one, and on 26 October the thing offered him terms: send it a word it has never heard, and he goes free; if not, it keeps his hand. It has heard every word ever sent down the wire, and Vane had none left. He lost, and now he is only a hand on the line. The terms hold for whoever sits at Station 7's key.
+   Vane and his wife Maud used to dance to the operator's waltz at the Excelsior Rooms. A man from a gramophone company recorded it there one night in 1899, and Vane kept the one copy: the record on the phonograph. Vane played it on the line, and the thing wanted the hand that made it. Station 7 is a relay station, so every telegram on the line passes it: on 26 October the Rooms wired the pianist at their lodgings that they would close for the winter, and the thing learned who the pianist was, where they lived, and that they were out of work. Two days after Vane stopped, it wired the advertisement, in his hand, to the one newspaper the pianist reads, with a line meant for them: "A musical ear an advantage." It did not force them. It set bait, and they came.
+   The operator wins with the one thing it cannot make: a new word. On Morning 2 they give their waltz a name, MAUD, and never say it aloud or send it. The thing SHALL never be named or explained.
+3. Day 1 SHALL only hint: routine work, the small-hours telegrams, and Head Office asking Vane why he has not reported (R6.3a).
+4. Day 2 SHALL bring the line closer. It SHALL have at least one received message from "VN" (for example "DO NOT ANSWER IT" or "IT LEARNS YOUR HAND"), and a telegram from Mrs M. Vane to the night operator, Station 7: "IS HE WITH YOU". One received message SHALL be the echo: the last telegram the player sent on Day 1, coming back from "Station 7", late, in the player's own hand, so the player sees that it gives back what it has heard.
+5. Day 3 SHALL bring it into the room. Mrs M. Vane SHALL write to the night operator that a wire came from her husband last night, and at least one form to send SHALL be written in the operator's own hand, though they never wrote it. The order (R18) ends the night and the story.
+5a. VN's messages SHALL sound in Vane's own hand on the sounder: slower and heavier than the other stations, with longer dashes and gaps. Their forms SHALL be written in a darker ink, and the forms in the operator's own hand in the ink of the letter to Ada.
+6. WHEN Day 1 or Day 2 ends in Night Shift and the player clicks "Next day" THEN the system SHALL show the morning before the next night: a title card with the date (for example "Thursday, 5 November 1903, morning"), then the office in grey morning light: low cloud, a little rain on the glass, the lamp out. No game clock, lives, horror effects or music run in the morning.
+7. In the morning the player SHALL look around the office by clicking things in it, or with Tab and Enter. Each thing SHALL open a close-up (a page, a label, a letter) with what the operator finds there. Esc or a click SHALL put it back. Things already looked at SHALL stay marked.
+8. Each morning SHALL hold one small riddle. WHEN it is solved THEN the system SHALL play a short cutscene of two or three lantern slides, in the style of the story (R17.3), with the letter to Ada going on under them, and then show the next day's intro card. A "Go back to bed" button SHALL skip the riddle and play the cutscene at once. Space and Esc SHALL work in the cutscene as in the story (R17.5).
+9. Morning 1, Vane's desk, SHALL have these things to look at:
+   - the logbook, in which Vane finds the rules one by one: mile nine answers his call; it sends back what he sends; it returns his gibberish as "NOT A WORD"; it keeps time with their waltz; it offers him terms; the entries stop on 27 October;
+   - the coat, with an unsent letter to Maud in its pocket ("If a wire comes in my name, do not believe it");
+   - the record, with a label in Vane's hand ("Our waltz. E. & M., Excelsior Rooms, June 1899");
+   - the calendar, whose October sheet, under November's, is crossed off up to the 27th;
+   - Vane's locked drawer.
+   The riddle: the drawer's lock has four number wheels, and the logbook says the key is "the day I stopped counting": 2710. In the drawer are Vane's notes. From Day 2 on they SHALL hang on the office wall beside the codebook, in his hand:
+   - "It must answer every call. It cannot keep silent."
+   - "It can only give back what it has heard. It cannot make anything."
+   - "It keeps to its terms, to the letter. Send it a word it has never heard, and it must let you go."
+   - and below them, in a shakier hand: "It has heard every word ever sent down this wire. I have none left."
+   The cutscene: Vane's last page and the terms he lost; the operator remembering the Vanes dancing to their waltz, and the night it was recorded.
+10. Morning 2, the file copies, SHALL have Vane's notes, the window with the poles running out to mile nine, and the spike of file copies: the forms that passed this desk, each with its date and time. Among the routine ones is the Rooms' wire to the pianist at their lodgings, relayed on 26 October ("ROOMS CLOSE FOR WINTER STOP NO ENGAGEMENT TILL EASTER STOP REGRET"), and the operator thinks "That is my address. It read my wire as it passed." The riddle: find the one sent after he stopped on 27 October. It is the advertisement for a night operator, wired on 29 October at 03:12, in Vane's hand, to one newspaper only, the operator's own ("It was only ever in one paper. Mine."). The cutscene: the operator understanding that they were sent for; walking out along the wire to mile nine, where Vane's boots stand at the edge of a dyke and his watch, stopped at three, hangs on the pole; and the operator writing a name at the top of their waltz at last, a name never yet said aloud or sent down a wire: MAUD. ("It has heard my waltz. It has never heard its name.") From Day 3 the score SHALL lie on the desk, the name at its top.
+11. WHEN Day 3 ends at dawn in Night Shift THEN the system SHALL play the epilogue before the closing notice (R8.3): three lantern slides with the end of the letter to Ada. The line has been quiet since that night. The Excelsior Rooms open again at Easter 1904, and the operator plays there. The waltz is printed at last, "Valse: Maud. For E. and M. Vane", and the first copy goes to Mrs Vane.
+12. "Always skip the story" SHALL skip the mornings and the epilogue too. What the mornings leave behind SHALL stay: Vane's notes hang on the wall from Day 2, and the score with its name lies on the desk from Day 3.
+13. "Restart this day" SHALL restart the night and SHALL NOT play the morning before it again.
+14. The mornings and the epilogue SHALL fit 1903 and stay a slow burn: unsettling, never gory. The operator is always "they".
 
 ## Out of scope
 - Online play or a real second player (the other operator is scripted).
 - More than 3 days.
+- More than one ending to the story besides the order kept or broken (R18.6, R18.7).
 - Saving mid-day progress.
 - For now: the other three devices (push button, bare wires, signal lamp), the call-up ritual, the sound workbench, and recorded sound samples.

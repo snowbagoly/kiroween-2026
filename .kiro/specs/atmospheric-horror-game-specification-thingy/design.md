@@ -1,6 +1,6 @@
 # Design: Night Shift -- 1903 (Telegraph Operator Game)
 
-This document explains how the requirements in `requirements.md` are built. Requirement numbers (R1 to R17) are written in brackets.
+This document explains how the requirements in `requirements.md` are built. Requirement numbers (R1 to R20) are written in brackets.
 
 ## 1. Overview
 
@@ -32,6 +32,7 @@ src/
     stats.js            counters, wpm, rank
     game.js             state machine (screens and day flow)
     tutorial.js         instruction sheets
+    morning.js          a morning's things, looked-at marks and riddle            [R20]  (T48, not built yet)
     settings.js         settings and saved data
     rng.js              seeded random numbers
   input/
@@ -55,7 +56,7 @@ src/
     faults.js           what a mistake does, by lives left; omens; last warning   [R6.4]
     thoughts.js         character thoughts and fact picking
     thoughts-data.js    the thoughts and facts as data                            [R12]
-    order.js            the order on Day 3                                        [R18]  (T44, not built yet)
+    order.js            the order on Day 3, the end of the story                  [R18]  (T44, not built yet)
   office/               the one room, at night and by day                         [R6, R11.4]
     drawings.js         calendar, clock, window, lamp, galvanometer, key, figure (drawn once)
     scenery.js          grass, reeds, trees, raindrops grown from a seed
@@ -65,11 +66,16 @@ src/
     light.js            lamp light, stutter, dim-around-the-needle, dark corners, dawn light
     daylight.js         the office by day: the bird past the window                 [R7.2a]
     codebook.js         the codebook card                                          [R3.1a]
+    vane-notes.js       Vane's notes on the wall from Day 2                        [R20.9]  (T49, not built yet)
+    score.js            the score with its name on the desk from Day 3            [R20.10]  (T50, not built yet)
+    morning.js          the office in grey morning light: things to click, close-ups, the riddles  [R20]  (T48, not built yet)
   story/                the magic-lantern show                                    [R17]
     intro.js            slide data (STORY_SLIDES: the letter's lines and sounds), slide player, letter writer, Space / Esc
     ambience.js         every story sound's settings in one place
     story-sound.js      each slide's sound picture
     slides/             hall.js, room.js, advert.js, train.js, station.js, office.js
+    arc.js              MORNINGS (things, close-ups, riddles), the cutscenes' and the epilogue's slides  [R20]  (T48 to T51, not built yet)
+    slides/ (to come)   logbook.js, label.js (T49); filecopy.js, milenine.js, score.js (T50); printed.js (T51)
   ui/
     screens.js          start card, story offer, tutorial dialog and sheets, day intro card, notices
     options.js          Options menu and "Line Held"
@@ -102,7 +108,7 @@ tools/shots.mjs         headless Chrome screenshots (always --mute-audio)
 - **One office, night and day.** Every mode is played in the office (`office/room.js`). Day Shift mounts it with `daylight: true`: the `.office.daylight` class shows the day sky, clouds, sunlight and bird (`.day-only`) and hides the lamp's flame, the rain and the drops. The lamp light, the faults, the dread, the dying line and the dawn are only mounted at night.
 - **One scope.** The bundler puts all modules in one scope, so top-level names must be unique across modules (the build checks this). The office's galvanometer class is `OfficeGalvanometer` and its sound class is `OfficeSound`, so they do not clash with the Day Shift ones.
 
-## 4. Screens and flow [R1, R2, R5, R8, R9, R16, R17]
+## 4. Screens and flow [R1, R2, R5, R8, R9, R17, R20]
 
 The screens are `SCREENS` in `core/game.js`. Each `go(screen)` emits a `SCREEN` event, and `main.js` draws it.
 
@@ -111,6 +117,8 @@ boot -> start -> (storyOffer) -> (story) -> (tutorialDialog) -> (tutorial) -> da
 playing -> messageDone -> playing (next form on the spike) | waiting (desk empty, or all done)
 waiting -> playing (ARRIVED) | dayStats (DAWN: all 5 done, clock at 06:00)
 dayStats -> dayIntro (next day) | closing (after Day 3)
+dayStats -> morning (Night Shift, after Day 1 and Day 2) -> dayIntro (next day)
+dayStats -> epilogue (Night Shift, after Day 3) -> closing
 playing / messageDone / waiting (0 lives, or TIME_UP at 06:00 with work left) -> gameOver
 gameOver -> dayIntro ("Restart this day") | start ("Main menu")
 closing -> start
@@ -130,19 +138,21 @@ Options "End game" (during a run) -> confirm -> start
 | `waiting` | the office with an empty desk, the clock running at 4x or 6x | a form arrives, or `DAWN` |
 | `dayStats` | "SHIFT ENDED 06:00" company notice with stats and rank, "Next day" | "Next day" (`NEXT_DAY`) |
 | `gameOver` | snap, dark, "THE LINE IS DEAD", dismissal telegram with buttons (Day Shift: the calm "A rest is ordered" telegram, R5.6) | a button (`RESTART_DAY`, `MAIN_MENU`) |
+| `morning` | the date card, then the office in grey morning light: things to click, close-ups, the riddle, "Go back to bed"; then the cutscene | the cutscene ends, or Esc in it (`MORNING_DONE`) |
+| `epilogue` | the epilogue's lantern slides and the end of the letter | last slide ends, or Esc (`STORY_DONE`) |
 | `closing` | closing company notice and best stats | `CONTINUE` |
 
 The game clock ticks (`TICK`) in `playing`, `messageDone` and `waiting` (`CLOCK_SCREENS`).
 
-**The dawn** is not a screen of its own. On `DAWN` the game goes to `dayStats` at once, and `main.js` (Night Shift and Dead Air only) plays the dawn in the office: the `at-dawn` class, the lamp out, the bell striking six. It shows the notice 6 s later, while the bell is still striking, and a robin sings at 10.5 s and 14 s. In Day Shift the notice comes straight away.
+**The dawn** is not a screen of its own. On `DAWN` the game goes to `dayStats` at once, and `main.js` (Night Shift only) plays the dawn in the office: the `at-dawn` class, the lamp out, the bell striking six. It shows the notice 6 s later, while the bell is still striking, and a robin sings at 10.5 s and 14 s. In Day Shift the notice comes straight away.
 
 **Game over** is played by `main.js`: the snap, the figure, the dark and "THE LINE IS DEAD" in the player's hand, then the notice from `ui/screens.js`.
 
-Skipping rules: `storyOffer` and `story` are skipped when "Always skip the story" is on, in Dead Air, and in Judge mode [R16.8, R13.5]. `tutorialDialog` is skipped in Dead Air, in Judge mode and when the tutorial setting is "Never".
+Skipping rules: `storyOffer` and `story` are skipped when "Always skip the story" is on, and in Judge mode [R13.5]. `morning` and `epilogue` follow the same rules, and only come in Night Shift [R20.1, R20.12]; Judge mode reaches them by Jump to day. `tutorialDialog` is skipped in Judge mode and when the tutorial setting is "Never".
 
 Day dates: Day 1 is Wednesday, 4 November 1903 (the newspaper on slide 3 is dated Tuesday, 3 November). Day 2 and Day 3 follow. The calendar on the wall is crossed off up to the day before (`crossedTo(day)` in `office/room.js`) [R9.8]. The roster on the start card shows the dates. The `dayIntro` card does not show the date yet (see T45).
 
-Checkpoint [R5.6a]: when a day starts, `game.js` keeps `checkpoint = { day, days, messages, arrivals }` in memory only: copies of the earlier days' stats, and that day's messages and arrival times. "Restart this day" restores it with full lives, zeroed stats for that day and a fresh clock at 22:00, so the same telegrams arrive at the same times. Dead Air has no restart. Nothing is written for it, so a reload drops the run [R5.6b]. The learned hand is not part of the checkpoint; it keeps learning.
+Checkpoint [R5.6a]: when a day starts, `game.js` keeps `checkpoint = { day, days, messages, arrivals }` in memory only: copies of the earlier days' stats, and that day's messages and arrival times. "Restart this day" restores it with full lives, zeroed stats for that day and a fresh clock at 22:00, so the same telegrams arrive at the same times. Nothing is written for it, so a reload drops the run [R5.6b]. The learned hand is not part of the checkpoint; it keeps learning. The checkpoint is taken at `dayIntro`, after the morning, so "Restart this day" never plays the morning again [R20.13]. Vane's notes hang on the wall from Day 2 in Night Shift whether or not Morning 1 was played [R20.12].
 
 ## 5. Morse engine [R3]
 
@@ -203,7 +213,9 @@ The sounder arm and the "click" and "clack" are scheduled from the same list of 
 { id: "d1-03", to: "J. Pell, Harbour Office", from: "Capt. Wren",
   text: "ARRIVING TUESDAY TRAIN STOP", day: 1 | 2 | 3,
   kind: "send" | "receive" | "either",
-  strange: false, abbreviations: false, thread: null | { id: "ship", part: 1 } }
+  strange: false, abbreviations: false, thread: null | { id: "ship", part: 1 },
+  hand: null | "vane" | "operator",   // whose hand: VN's (ink and timing) or the operator's own [R20.5a]
+  order: false, extra: false }         // the order on Day 3, and Vane's last telegram after it [R18]
 ```
 
 `to` and `from` are written on the form; only `text` is keyed. Derived: `letters` (spaces removed), `length` class: `short` (up to 10 letters), `long` (20 or more), else `medium`.
@@ -211,9 +223,10 @@ The sounder arm and the "click" and "clack" are scheduled from the same list of 
 **Day builder** `buildDay(day, mode, rng)` picks 5 messages and their arrival times:
 
 1. Choose from the pool of that day and mode (Day Shift uses `strange: false` only [R7.2]).
-2. Rules to satisfy: at least one short and one long [R9.2]; lengths not sorted [R9.2]; no long message among the last two [R9.2]; on Day 1 a short first message and every message within two lines of the form (`formLines`, 17 characters a line) [R9.2a]; Night Shift strange counts: Day 1 only the 5th, Day 2 at least 2, Day 3 at least 3 [R6.3, R6.7]; Day 3 at least 2 send and 2 receive [R9.2]; Dead Air uses Day 3 strange counts on all days [R16.1].
-3. The 5th message of Day 1 in Night Shift and Dead Air is the fixed telegram to "Mr E. Vane, Station 7": `WHY HAVE YOU NOT REPORTED` (it counts as strange and long) [R6.3a]. In Day Shift it is a normal message.
+2. Rules to satisfy: at least one short and one long [R9.2]; lengths not sorted [R9.2]; no long message among the last two [R9.2]; on Day 1 a short first message and every message within two lines of the form (`formLines`, 17 characters a line) [R9.2a]; Night Shift strange counts: Day 1 only the 5th, Day 2 at least 2, Day 3 at least 3 [R6.3, R6.7]; Day 3 at least 2 send and 2 receive [R9.2].
+3. The 5th message of Day 1 in Night Shift is the fixed telegram to "Mr E. Vane, Station 7": `WHY HAVE YOU NOT REPORTED` (it counts as strange and long) [R6.3a]. In Day Shift it is a normal message.
 4. A day may hold one thread, and its parts keep their order [R12.5].
+4a. The story's telegrams (Night Shift only) [R20.3 to R20.5]: Day 2 gets one message from VN (`hand: "vane"`, received), Mrs M. Vane's "IS HE WITH YOU" (received) and the echo: Day 1's last telegram, Head Office's question to Vane (R6.3a), received from "Station 7" with `hand: "operator"` (the player's own hand on the sounder and the ink of the letter to Ada) [R20.4]; Day 3 gets the order (R18), Mrs M. Vane's "A WIRE CAME FROM HIM LAST NIGHT" (received) and one send form with `hand: "operator"` (for example to "Mr E. Vane, Station 7", from "Station 7": "I AM STILL HERE"). They count as strange. The exact words are tuned in T47.
 5. Arrival times: the first at 22:00, the rest spread to 04:00 with a little seeded jitter, in order [R9.7b].
 6. Shuffle with the seeded `rng` and retry (up to 200 times) until all rules hold. A test checks this for 1000 seeds.
 
@@ -225,26 +238,25 @@ As before, plus: every fact is checked to be true for 1903 (some lines were writ
 
 ### Story [R17]
 
-`STORY_SLIDES` in `story/intro.js` holds the six slides as data: `{ scene, lines[], sounds: [[atMs, name, repeatMs?]], music, wind, rain, drips, indoors, … }`. The sounds are the one-off moments of a slide's sound picture (a bill flapping, a cab passing), and their settings are in `story/ambience.js`. Moments that are seen (the shade at the window, the crow) are timed in `story.css`. `story/slides/*.js` each export a function that returns the slide's SVG.
+`STORY_SLIDES` in `story/intro.js` holds the six slides as data (the mornings' and the epilogue's slides are in `story/arc.js`, design 21): `{ scene, lines[], sounds: [[atMs, name, repeatMs?]], music, wind, rain, drips, indoors, … }`. The sounds are the one-off moments of a slide's sound picture (a bill flapping, a cab passing), and their settings are in `story/ambience.js`. Moments that are seen (the shade at the window, the crow) are timed in `story.css`. `story/slides/*.js` each export a function that returns the slide's SVG.
 
-### Saved data [R8.4, R2, R16.3, R3.3a]
+### Saved data [R8.4, R2, R3.3a]
 
-One localStorage key `nightshift.v1`. Old `deadair.v1` saves are not read.
+One localStorage key `nightshift.v1`. Saves under the game's old key are not read.
 
 ```js
 { version: 1,
   settings: { musicVol, sfxVol, mute, music: true, reduceFlashing, captions,
               showLivesNumber, skipStory: false, tutorial: "ask" | "never" },
   hand: { dot: 120, dash: 360 },
-  best: { night: Stats|null, day: Stats|null, deadair: Stats|null },
-  deadAirUnlocked: false }
+  best: { night: Stats|null, day: Stats|null } }
 ```
 
 `settings.js` wraps storage in `load()` and `save()`. In Judge mode `save()` does nothing [R13.5]. If localStorage is blocked or full, the game keeps working with defaults in memory.
 
 ## 7. Lives, stats, rank, game clock, idling [R5, R8, R9.7]
 
-`core/lives.js` and `core/stats.js` are unchanged (max 10 or 5, refill after 3 clean messages, wpm, rank).
+`core/lives.js` and `core/stats.js` are unchanged (max 10, refill after 3 clean messages, wpm, rank).
 
 **Game clock** (`core/day-clock.js`, pure: it gets `tick(realMs)` calls and returns events) [R9.7]:
 
@@ -268,7 +280,7 @@ The clock starts on the first key press or typed letter of the day, and stops wh
 
 ## 8. Visuals [R1, R3, R4, R5, R7, R9, R11.4]
 
-### The office (Night Shift and Dead Air) [R11.4]
+### The office (Night Shift) [R11.4]
 
 Laid out at a 900 px design height and scaled as a whole with one CSS `transform: scale()` (`fitRoom()`, on load and resize). Design width is from the screen's aspect, up to 1700 px.
 
@@ -281,11 +293,15 @@ Laid out at a 900 px design height and scaled as a whole with one CSS `transform
 
 Below 1050 px wide the room becomes one scrolling column without the window, clock, calendar and lamp. This is also the phone layout [R15.3]. There the game clock is shown as text.
 
-**Codebook** (`office/codebook.js`): a printed card, 2 columns (A to M, N to Z) [R3.1a]. Click enlarges it to the middle of the screen; click again or Esc puts it back. No letter shortcut. In Dead Air it is not drawn; the wall shows two pin marks [R16.5].
+**Codebook** (`office/codebook.js`): a printed card, 2 columns (A to M, N to Z) [R3.1a]. Click enlarges it to the middle of the screen; click again or Esc puts it back. No letter shortcut.
+
+**Vane's notes** (`office/vane-notes.js`) [R20.9]: from Day 2 in Night Shift, a torn logbook page pinned beside the codebook, with his three lines in Caveat in a dark ink. Click enlarges it like the codebook. In the one-column layout it sits under the codebook.
+
+**Inks** [R20.5a]: the form writes `hand: "vane"` messages in a dark, heavy ink (`--ink-vane`) and `hand: "operator"` messages in the ink of the letter to Ada (`--ink-letter`). Both are checked for 4.5:1 on the form [R10.4].
 
 **Telegram form**: a Marsh & Western form in IM Fell English SC, with `to`, `from` and the text in Caveat handwriting. Words never break across lines. The next letter is underlined in pencil; sent letters fade; a wrong letter gets a red tally mark. A finished form gets a red SENT or RECEIVED stamp with the time and slides off; the next waiting form slides in [R3.1, R3.7, R4.5b, R9.7c]. Waiting forms show as a stack on the spike.
 
-**Galvanometer** (`office/galvanometer.js`): a springy needle driven by `lives / max`. The dial has 10 marked steps (5 in Dead Air) and a red zone. The needle trembles more near the red zone. Each step down jolts it with a "tock"; 0 lives flings it against the zero stop [R5.1-5.3]. Its glass can carry the crack [R6.4b].
+**Galvanometer** (`office/galvanometer.js`): a springy needle driven by `lives / max`. The dial has 10 marked steps and a red zone. The needle trembles more near the red zone. Each step down jolts it with a "tock"; 0 lives flings it against the zero stop [R5.1-5.3]. Its glass can carry the crack [R6.4b].
 
 **Light** (`office/light.js`): the lamplight is a gradient layer. It can stutter, dim the room except the galvanometer (a cut-out around it), close the dark in from the corners, go out, and at dawn give way to the window's light shaft. With "Reduce flashing" every stutter is a 600 ms fade [R6.6].
 
@@ -303,7 +319,7 @@ The same room for Day Shift (`.office.daylight`). The window has a pale sky and 
 
 **Palette**: CSS variables per mode. All text pairs are checked for 4.5:1 [R10.4], including the new ones (ink on the form, pencil on the tape, the notices, the letter under the slides).
 
-## 9. Audio [R4, R6, R7, R17]
+## 9. Audio [R4, R6, R7, R17, R20]
 
 All sound is synthesized. No sample files.
 
@@ -327,13 +343,17 @@ Every sound module takes `{ ctx, sfxBus, musicBus }` from `engine.js`, so one vo
 - Story: `piano.js` plays the nocturne from the hall to the station, then fades [R17.4].
 - Day Shift: `music-day.js` [R7.3]: the night's waltz (scores.js) in Eb major, its Gb, Cb and Db raised, so the tune that is sad on the record at night is glad by day. Chords Eb, Ab, Bb7, Gm, Cm, Bb; AABA, 32 bars, about 80 s at 75 beats a minute, on the story's piano without the record. The left hand plays the bass on one and the chord on two. The tune is legato: each note is held into the next, and `Piano.playNote(..., { held: 3 })` lets the strings ring three times as long with a softer touch. It plays round and round with a 3 s breath between plays, with the birdsong chirps over it.
 
+**Vane's hand** [R20.5a]: the sequencer takes its timing per message. VN's messages use a slower, heavier hand: dot 150 ms, dash 540 ms, 180 ms between symbols, 600 ms between letters. Every other station keeps 120 / 360 / 120 / 360 [R4.1]. The sign of the order (R18.2) taps in the player's own hand (`hand.dot`, `hand.dash`), with the tapper the game over uses for "THE LINE IS DEAD".
+
+**The morning** [R20.6]: no music and no directors. The office sound plays the room tone, a little wind and light rain on the glass, all quiet. A close-up opening rustles like a form. Under the cutscenes and the epilogue the nocturne (R17.4) plays again from its start and fades with the last slide.
+
 **Captions** [R10.3]: each new voice gets a caption ("[the counter bell]", "[the line crackles]", "[a knock behind you]", "[a church bell strikes six]", "[the record sticks]").
 
-## 10. Directors [R6, R16]
+## 10. Directors [R6]
 
 **Horror** (`director/horror.js`): unchanged. `intensity` from day and lives; random one-shots (thunder, crow, scream, knocking) at least 8 s apart (4 s on Day 3), never while a key is down or a letter is being keyed.
 
-**Dread** (`director/dread.js`) [R6.7]: effects fade in at set points of the night (the game clock as 0 to 1) and grow until dawn. Day 1 uses the points below, Day 2 starts each effect at 70% of them, and Day 3 and Dead Air have every effect at full strength from 22:00.
+**Dread** (`director/dread.js`) [R6.7]: effects fade in at set points of the night (the game clock as 0 to 1) and grow until dawn. Day 1 uses the points below, Day 2 starts each effect at 70% of them, and Day 3 has every effect at full strength from 22:00.
 
 | From (Day 1) | Effect |
 |---|---|
@@ -348,14 +368,14 @@ Dread one-offs share the one-shot gap with the horror director, so two never com
 
 **Faults** (`director/faults.js`) [R6.4]: listens to `LIFE_LOST`, `IDLE_LIFE_LOST` and `LATE_LIFE_LOST`.
 
-| Lives (of 10) | Of 5 (Dead Air) | Adds |
-|---|---|---|
-| any | any | line spits, light stutters, room dims around the needle; all stronger the lower |
-| below 7 | below 4 | sour drone, dark closing in (while lives stay low) |
-| below 5 | below 3 | the line repeats the wrong letter, faint, in the player's hand (not on idling) |
-| below 3 | below 2 | the light goes out after the stutter; three knocks behind |
-| first fall to 7, 5, 3 | to 4, 3, 2 | one omen not yet seen today, 2.5 to 5 s later, in a quiet moment |
-| fall to 1 | fall to 1 | the last warning; the crack stays until the day ends |
+| Lives (of 10) | Adds |
+|---|---|
+| any | line spits, light stutters, room dims around the needle; all stronger the lower |
+| below 7 | sour drone, dark closing in (while lives stay low) |
+| below 5 | the line repeats the wrong letter, faint, in the player's hand (not on idling) |
+| below 3 | the light goes out after the stutter; three knocks behind |
+| first fall to 7, 5, 3 | one omen not yet seen today, 2.5 to 5 s later, in a quiet moment |
+| fall to 1 | the last warning; the crack stays until the day ends |
 
 Omens: blue flame, heavy air, record sticks (only if music is on). Nothing touches the key, tape, codebook or form [R6.4c].
 
@@ -376,6 +396,7 @@ As before: 5 sheets as data. The sheet for the letter gap uses `hand.letterGap`.
 As before, with these changes:
 
 - Jump to day adds "Dawn" (plays the dawn, then the notice) [R13.3a].
+- Jump to day adds "Morning 1", "Morning 2" and "Epilogue". In a morning, "Type it correctly" solves the riddle and plays the cutscene [R13.3a, R20].
 - "Play the story" starts the story at slide 1 [R13.3g].
 - Trigger effect adds one button per omen and one for the last warning [R13.4c].
 - Infinite lives also covers idling. The speed switch (x1, x2, x4) also speeds the game clock.
@@ -408,11 +429,15 @@ As before. New: the story's letter is real text with `aria-live="polite"`, so a 
 - `hand.test.js`: a new hand has threshold 240 and letter gap 720; after 20 presses of 100 and 300 ms the threshold is 200; one stray 2 s press does not move it much; "forget" resets; letter gap is clamped to 450 and 1600.
 - `day-clock.test.js`: starts at 22:00 only on the first input; 1x, 4x and 6x speeds; arrivals go to the spike while busy; dawn when all done, at 06:00; `TIME_UP` at 06:00 with a message left, never later; held stops it.
 - `day-clock.test.js` and `hear-first.test.js` (idling, in `core/idle.js`): first life after 6 s, then every 17 s; input resets; off in Day Shift, while held and before the first input; a long tick is capped; late drain every 20 s past 04:00 and every 10 s past 05:00, only while work is left.
-- `messages.test.js`: adds the Vane telegram as Day 1's 5th in Night Shift and Dead Air, threads in order, arrival times in order from 22:00 to 04:00.
-- `faults.test.js`: which effects are on for each lives count, for max 10 and max 5; each omen at most once a day; the last warning only at 1.
+- `messages.test.js`: adds the Vane telegram as Day 1's 5th in Night Shift, threads in order, arrival times in order from 22:00 to 04:00.
+- `faults.test.js`: which effects are on for each lives count; each omen at most once a day; the last warning only at 1.
 - `faults.test.js` (dread too): start points per day; Day 3 full from 22:00; nothing fires while a key is down.
-- `story.test.js`: six slides, each with at least one line; Esc ends; skip rules for Dead Air and Judge.
+- `story.test.js`: six slides, each with at least one line; Esc ends; skip rules for Judge mode.
 - `settings.test.js`: new key; a broken hand resets.
+- `morning.test.js` [R20]: each morning's riddle solves only with its answer (2710; the advert's file copy); looking at a thing marks it; "Go back to bed" goes to the cutscene; `MORNING_DONE` leads to the next `dayIntro`.
+- `game.test.js` (story flow) [R20]: in Night Shift, `NEXT_DAY` after Day 1 and Day 2 goes to `morning`, and after Day 3 to `epilogue`; never in Day Shift, or with "Always skip the story"; "Restart this day" does not go back to the morning.
+- `messages.test.js` (story) [R20.4, R20.5]: for 1000 seeds, Night Shift Day 2 has a VN message, Mrs Vane's and the echo of Day 1's last telegram, Day 3 has the order, Mrs Vane's and a form in the operator's hand; Day Shift has none of them; the strange counts still hold.
+- `order.test.js` [R18]: the sign comes only when the order and every other message are done, and once; MAUD counts only in the 20 s; a wrong letter starts the word again; the thought at 10 s left and the name's light at 5 s left come once; kept hands in Vane's last telegram, which costs no life and is not in the stats; broken loses the day.
 - `setup.test.js` (the build): every page bundles with no top-level name declared twice; no `http://` or `https://` link to another site [R11.2]. (That the fonts are inlined is checked by eye in the shots, not by a test.)
 - The old 299/300 ms and 699/700 ms edge tests are replaced by edges at the hand's threshold and letter gap.
 
@@ -430,7 +455,7 @@ As before. New: the story's letter is real text with `aria-live="polite"`, so a 
 | For any run of lives lost and refilled, each omen plays at most once a day and the last warning only on reaching 1 | R6.4a, R6.4b |
 | All earlier properties, with the 300 ms rule replaced by the hand's threshold | as before |
 
-**Screenshots** (`tools/shots.mjs`): headless Chrome with `--mute-audio`, `--no-sandbox` and a fresh `--user-data-dir`. It freezes every animation at a set moment (`document.getAnimations()` paused at a set time) and shoots: the start card, each story slide, the office at Day 1 start, late at night (`?dread=0.9`), the last warning, the game over notice, the dawn, the dawn notice, the one-column layout at 360 px, and the office by day (with the bird mid-flight, and at 360 px). Shots are taken before and after each visual task.
+**Screenshots** (`tools/shots.mjs`): headless Chrome with `--mute-audio`, `--no-sandbox` and a fresh `--user-data-dir`. It freezes every animation at a set moment (`document.getAnimations()` paused at a set time) and shoots: the start card, each story slide, the office at Day 1 start, late at night (`?dread=0.9`), the last warning, the game over notice, the dawn, the dawn notice, the one-column layout at 360 px, and the office by day (with the bird mid-flight, and at 360 px). For the story [R20]: Day 2 with Vane's notes on the wall, a VN form, a form in the operator's hand, the order's 20 s, each morning's office and close-ups (the open drawer, the spike of file copies), each cutscene slide and each epilogue slide. Shots are taken before and after each visual task.
 
 **Manual checklist** as before, plus: the story with sound, the dawn with sound, "Reduce flashing" through the snap and the last warning, a slow day that runs out at 06:00.
 
@@ -439,7 +464,7 @@ As before. New: the story's letter is real text with `aria-live="polite"`, so a 
 - `node build.mjs` writes `dist/index.html`: inline CSS, JS and fonts (base64 woff2), no network calls. The build fails on any link to another site [R11.2].
 - The font licences (SIL Open Font License for IM Fell English SC and Caveat, Apache 2.0 for Special Elite) are kept in `fonts/` and named in the README.
 - Publish `dist/` to a static host (GitHub Pages) [R14.1].
-- The game is called "Night Shift" in the page title, the start card, the README, the Judge welcome card and the storage key. The hard mode keeps the name "Dead Air".
+- The game is called "Night Shift" in the page title, the start card, the README, the Judge welcome card and the storage key.
 
 ## 18. Order of work and cuts
 
@@ -460,32 +485,32 @@ Build in this order, each step ending with something playable:
 If late, cut in this order:
 
 1. Story slides 1 to 5 (keep slide 6, the office, as a short opening) [R17].
+1a. The story across the nights [R20], in this order: the mile nine slide (the letter tells it over the score slide); the looking around in the mornings (each morning is only its cutscene); the epilogue's slides (the end of the letter is written on the closing notice). Never cut the story's telegrams, Vane's notes or the order (R18): they carry the story at little cost.
 2. Dread's second hum, record wobble and phantom clicks [R6.7]; the light's stutter stays.
 3. Horror one-shot sounds (crow, scream, knocking, thunder) [R6.1].
 4. Day Shift music [R7.3].
 5. Phone support [R15].
-6. Dead Air [R16].
 
 Never cut: Morse sending, receiving, lives, the hand, the game clock, the office, the game over, the dawn, Judge mode (R13), and the story thoughts (R12).
 
 ## 19. The order on Day 3 [R18]
 
-`director/order.js` (pure) holds the five orders as data: `{ id, text, sign, word }`. `createOrder({ rng })` picks one per run and runs a small state machine:
+The order is the end of the story (design 21). `director/order.js` (pure) runs a small state machine:
 
 ```
-idle -> given (the order message is done) -> sign (at a set game time before 05:00) -> open (20 s)
-open: a right letter moves on; a wrong one starts the word again
-open -> kept (the whole word in time) -> idle, the day goes on
+idle -> given (the order message is done) -> sign (every message of the day done, 3 s later) -> open (20 s)
+open: a right letter of MAUD moves on; a wrong one starts the word again
+open -> kept (MAUD in time) -> last (Vane's telegram to send) -> idle; the clock runs on to the dawn
 open -> broken (20 s pass) -> the scare, the newspaper, the game over (reason 'order')
 ```
 
-- `buildDay` gives Day 3 in Night Shift and Dead Air one extra rule: one of its messages is the order, always a received one, strange. Its `from` is "VN".
-- The sign's time is drawn when the order is done: between 10 and 40 s of real time later, and before 05:00 on the game clock.
+- `buildDay` gives Day 3 in Night Shift one extra rule: one of its messages is the order, `{ from: "VN", hand: "vane", text: "SEND IT A WORD IT NEVER HEARD", kind: "receive", strange: true, order: true }`: the thing's own terms (design 21, the rules).
+- The sign: when the day clock would emit `DAWN` and the order is done, `game.js` emits `ORDER_SIGN` 3 s later instead. `DAWN` comes after Vane's last telegram is sent. If the order is broken, there is no dawn.
 - `game.js` treats the 20 s as held time for the clock, idling and the late drain (like "Line Held"), and routes letters (from the key or the keyboard) to the order while it is open.
-- The signs reuse what exists: `knock({ near: true })` made heavier (a door thud: low boom, a rattle of the latch), the blue flame, `phantomClick()` three times, `ring` 13 times on the clock's gong, and the office sound with the rain and wires faded to nothing. On that day the faults' blue flame omen and the dread's phantom clicks are held back.
-- The 20 s in the office: the form fades to 0, an `order-card` in VN's ink takes its place showing the order and the letters sent so far, a heartbeat (two low thumps, from 50 to 120 beats a minute) on the effects bus, the light layer dims the room around the key and the codebook.
-- The scare and the ending reuse the light (`watched`, `lightsOut`), the window figure drawn close against the glass, and the story's advert slide with a later date and a slow push-in.
-
+- The 20 s in the office: the form fades to 0, and an `order-card` takes its place: the order in VN's ink at the top, and below it a form in the player's own ink that fills with "NIGHT OPERATOR WANTED RELAY STATION LOWER MARSH" as the sounder taps it in the player's hand (design 9), with the letters of MAUD sent so far. Each right letter makes the sounder skip one beat. A heartbeat (two low thumps, from 50 to 120 beats a minute) plays on the effects bus, and the light layer dims the room around the key, the codebook, Vane's notes and the score (`office/score.js`, on the desk from Day 3). At 10 s left the thought line shows "It has had every word I ever sent. Every word but one."; at 5 s left the name at the top of the score catches the light.
+- Kept: the sounder stops mid-letter, the heartbeat slows and stops, the light comes back. Vane's last telegram arrives with the counter bell: `{ to: "Mrs M. Vane", from: "E. Vane", hand: "vane", text: "DO NOT WAIT STOP EVER YOURS", kind: "send", extra: true }`. An `extra` message is not one of the 5, is not counted in the stats, and a wrong letter on it is struck through but costs no life.
+- Broken: the scare and the ending reuse the light (`watched`, `lightsOut`), the window figure drawn close against the glass, and the story's advert slide with a later date and a slow push-in.
+- The old random orders and their signs (knocks at the door, the blue flame, the clock striking thirteen, the wires falling silent) are dropped, and with them the rule that held back the matching omen.
 
 ## 20. The Day Shift story [R19]
 
@@ -518,7 +543,120 @@ The show itself is the one from R17 (`story/intro.js`): the same slide player, l
 - The Day Shift office (`office/room.js`, daylight) draws the pile of money and the records on the desk, beside the form.
 - The rainbow (`office/daylight.js`): an arc drawn in the window's sky (`.window-rainbow`, `.day-only`), hidden by default. Like the bird, it comes now and then: every 2 to 5 minutes it fades in over 4 s, stays 20 s and fades out over 6 s. Not with reduced motion.
 
-## 21. Requirement coverage
+## 21. The story across the three nights [R20]
+
+### The story in short
+
+Something in the wire at mile nine has no hand of its own. It learns an operator's hand until it can send as them, and then it has them. It can only give back what it has heard. Operators of 1903 really did know each other by their "fist", so the horror is about the job.
+
+| Who | What |
+|---|---|
+| The operator | a pianist out of work, writing to their sister Ada; they wrote the waltz and never published it, and it has no name |
+| Mr E. Vane | the operator before; fought the thing for a month, stopped on 27 October; now only a hand on the line, signing "VN" |
+| Mrs M. (Maud) Vane | his wife, in the city; wires the station asking for him |
+| The thing | never named or explained; the tall figure of the game over |
+
+Vane and Maud danced to the waltz at the Excelsior Rooms. A man from a gramophone company recorded the pianist there one night in June 1899; the record was never sold, and Vane kept the one copy.
+
+### The rules: a bargain with the devil
+
+The thing is very strong, but like the devil of the old stories it is bound by rules, and the player beats it by keeping to them better than it does. The rules come from what it is: it is made of what it has heard on the line, so it keeps the operators' own code, as an echo cannot refuse to echo.
+
+1. It must answer every call. It cannot keep silent.
+2. It can only give back what it has heard. It cannot make anything.
+3. It knows only what has come down the wire: what was sent and what was received, never what an operator thinks. (So it never had "Maud": her wires are signed "Mrs M. Vane", his letter begins "Dearest M.", the label says "E. & M.".)
+4. It keeps to its terms, to the letter.
+
+Vane found the rules one by one (his logbook, Morning 1). On 26 October it offered him terms: a word it has never heard, and he goes free; if not, it keeps his hand. He tried gibberish, and it answered "NOT A WORD": gibberish is only letters it has heard. It has heard every word ever sent down the wire, and Vane had none left. The terms hold for whoever sits at Station 7's key: the sign on Day 3 is the thing calling in the wager on the player, and the order is Vane telling them its terms.
+
+The trick: the operator makes a word. On Morning 2 they give their waltz a name, Maud, after the Vanes who loved it, and never say it aloud or send it. The thing has heard the waltz (Vane played the record on the line, and it kept time with it), but it has never heard its name, and it cannot make one, so it never sees it coming. Sent in the 20 s, the name holds it to its own terms: it falters on each letter and stops dead, and what it held goes free.
+
+### The bait: how it sent for the pianist
+
+It did not force anyone. It set bait, and the pianist came.
+
+1. Vane played the waltz on the line, and the thing wanted the hand that made it.
+2. Station 7 is a relay station, so every telegram on the line passes it. On 26 October the Rooms wired the pianist at their lodgings: "ROOMS CLOSE FOR WINTER STOP NO ENGAGEMENT TILL EASTER STOP REGRET". The thing learned who the pianist was, where they lived, and that they were out of work.
+3. On 29 October at 03:12, two days after Vane stopped, it wired the advertisement in his hand to one newspaper only, the one the pianist reads, with a line meant for them: "A musical ear an advantage." The intro's letter answers it without knowing: "My fingers know rhythm, if nothing else."
+
+The player learns the rules in layers: the logbook and the notes (Morning 1, then on the wall), the echo on Day 2, the bait and the name (Morning 2, then the score on the desk), and the light and the thought in the 20 s.
+
+| Part | What the player learns | How |
+|---|---|---|
+| Day 1 | the office was left in a hurry; someone called Vane is missing | the intro (R17), the small-hours telegrams, `WHY HAVE YOU NOT REPORTED` |
+| Morning 1 | Vane's last weeks; the thing's rules and the terms Vane lost; Vane loved your waltz | the desk, the logbook, the drawer riddle, Vane's notes |
+| Day 2 | the line is reaching for you; it gives back what it hears | VN's messages in his hand, Mrs Vane asking for him, the echo in your own hand |
+| Morning 2 | you were sent for, and how; what happened to Vane; the waltz gets a name it has never heard | the file copies, mile nine, the score |
+| Day 3 | it is learning your hand; the wager is called; Vane's way out | forms in your own hand, Mrs Vane's wire, the score on the desk, the order |
+| The order | kept: Vane is set free and Maud gets his last words; broken: the advert runs again | R18 |
+| Epilogue | spring, the hall, the waltz in print | three slides |
+
+### The mornings
+
+`story/arc.js` holds the mornings as data, and `core/morning.js` (pure) plays one:
+
+```js
+MORNINGS = {
+  1: { date: "Thursday, 5 November 1903", things: [ { id, label, area: { x, y, w, h }, closeUp: { kind, lines } }, ... ],
+       riddle: { kind: "lock", thing: "drawer", answer: "2710" }, cutscene: ["logbook", "label"] },
+  2: { date: "Friday, 6 November 1903", things: [ ... ],
+       riddle: { kind: "pick", thing: "spike", answer: "advert" }, cutscene: ["filecopy", "milenine", "score"] },
+}
+createMorning(data) -> { look(id), answer(value) -> "solved" | "wrong", skip(), state: { looked, solved } }
+```
+
+- `office/morning.js` mounts the office with `daylight: true` and a `.morning` class: a low grey sky, no sun beam, light rain and the drops on the glass, the lamp out with a thread of smoke. Each thing is a `<button>` laid over the room with an `aria-label`, so Tab and Enter reach it [R10.1]. On hover or focus it catches the light. A looked-at thing gets a small pencil tick.
+- A close-up is a card in the middle of the screen, like the enlarged codebook. Esc or a click puts it back; Esc with no close-up open opens Options, as in play.
+- The lock: four brass number wheels; Up and Down (or a click on a wheel) turn them, and typed digits set them. The pick: the six file copies fanned out on the card; Enter or a click picks one. A wrong answer only gets a short thought ("Nothing odd about this one.").
+- "Go back to bed" is a printed line in a corner of the screen, like the tutorial's "Put the sheets away".
+- The cutscene runs through the story's slide player with a given slide list (`playStory(parent, sound, { slides })`), so fades, Space and Esc are the same [R20.8].
+
+**Morning 1, Vane's desk** (things and close-ups, words to be tuned):
+
+| Thing | Close-up |
+|---|---|
+| logbook | "14 Oct. Mile nine answered my call. There is no station at mile nine." (rule 1) / "20 Oct. It sends back what I send. Late, and in my own hand." (rule 2) / "22 Oct. Sent it gibberish. It sent back: NOT A WORD." / "24 Oct. Played our waltz for company. It kept time with it." / "26 Oct. It offered terms. A word it has never heard, and I go free. If not, it keeps my hand." / "27 Oct. Every word I know, it has heard. It knows my hand better than I do. Locked my notes away. The key is the day I stopped counting." |
+| coat | a letter, never sent: "Dearest M., do not come out here. If a wire comes in my name, do not believe it. E." |
+| record | the label in his hand: "Our waltz. E. & M., Excelsior Rooms, June 1899." |
+| calendar | lifting November shows October, crossed off up to the 27th |
+| drawer | the lock (2710); open, it holds his notes, the rules: "It must answer every call. It cannot keep silent." / "It can only give back what it has heard. It cannot make anything." / "It keeps to its terms, to the letter. Send it a word it has never heard, and it must let you go." / below, shakier: "It has heard every word ever sent down this wire. I have none left." (R20.9) |
+
+Cutscene: `logbook` (the open logbook and drawer in grey light), `label` (the record held up to the window). Letter lines:
+
+| Slide | Lines |
+|---|---|
+| logbook | The man before me was called Vane. He kept his log until the 27th of October, and then it stops. / Something on the line offered him terms: a word it had never heard, and it would let him go. He had none left. |
+| label | His record has a label. Our waltz. E. and M., Excelsior Rooms, June 1899. / I remember them, Ada. They danced every Saturday, and always asked for it. / A man from a gramophone company recorded me one night that summer. I never heard the record. |
+
+**Morning 2, the file copies**:
+
+| Thing | Close-up |
+|---|---|
+| Vane's notes | his rules (R20.9) |
+| window | the poles running out across the marsh, smaller and smaller, to mile nine |
+| spike | six file copies, each stamped with date and time: four routine ones from 19 to 25 October; the Rooms' wire to the pianist at their lodgings, relayed 26 October ("ROOMS CLOSE FOR WINTER STOP NO ENGAGEMENT TILL EASTER STOP REGRET"; thought: "That is my address. It read my wire as it passed."); and the advertisement, 29 October, 03:12, in Vane's hand, wired to one newspaper only (thought: "It was only ever in one paper. Mine.") |
+
+Cutscene: `filecopy` (the file copy close up), `milenine` (the marsh by day at mile nine: the pole, a dyke, a pair of boots at its edge, a watch hanging from the pole's step), `score` (the waltz on the table, as on story slide 2, with the name written at the top). Letter lines:
+
+| Slide | Lines |
+|---|---|
+| filecopy | A copy is kept of every telegram that passes this desk. / The Rooms' wire to me passed here on the 26th. Three days later the advertisement went out from here, to my paper alone, in his hand. / Ada, I was sent for. |
+| milenine | I walked out along the wire to mile nine. / His boots stand at the edge of the dyke. His watch hangs on the pole. It stopped at three. |
+| score | My waltz has never had a name. It has heard the waltz. It has never heard its name. / Tonight I wrote one at the top, and I have not said it aloud: Maud. |
+
+From Day 3 the score lies on the desk, the name at its top (`office/score.js`), also when the story was skipped, like Vane's notes on the wall [R20.10, R20.12].
+
+### The epilogue
+
+After the Day 3 dawn in Night Shift, before the closing notice. Slides: `station` (story slide 5 at dawn, the lamp out), `hall` (story slide 1 in spring sun; the Day Shift version from R19 if it is built), `printed` (the waltz in print: "Valse: Maud. For E. and M. Vane"). Letter lines:
+
+| Slide | Lines |
+|---|---|
+| station | The line has been quiet since that night. Head Office has sent a linesman out to mile nine. |
+| hall | The Excelsior Rooms open again at Easter, and they want their pianist back. |
+| printed | I have had the waltz printed at last. The first copy went to Mrs Vane. / With all my love, as ever. |
+
+## 22. Requirement coverage
 
 | Req | Where in this design |
 |---|---|
@@ -537,7 +675,8 @@ The show itself is the one from R17 (`story/intro.js`): the same slide player, l
 | R13 | 13 Judge mode |
 | R14 | 17 Build and repository |
 | R15 | 5 Touch, 8 One column, 14 Phones |
-| R16 | 4, 6, 8 (no codebook), 10 (faults for 5 lives) |
+| R16 | (Dropped) |
 | R17 | 4 Story states, 6 Story data, 9 Piano, 18 step 9 |
 | R18 | 19 The order |
 | R19 | 20 The Day Shift story, 8 The office by day |
+| R20 | 4 Screens (morning, epilogue), 6 Messages (story telegrams), 8 Vane's notes and inks, 9 Vane's hand and the morning, 13 Judge, 19 The order, 21 The story |
