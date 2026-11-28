@@ -3,7 +3,7 @@ import { inDaylight, withDayParts } from './day.js';
 
 // 5. The station from outside: alone on the marsh, the wires running off into the fog.
 // By day: a clear morning, the station house whitewashed under its slates with no lamp lit, swallows
-// on the wires instead of the crows, the channels blue, wild flowers in the marsh and no bare trees,
+// on the wires instead of the crows, no reeds or standing water, wild flowers in the grass and no bare trees,
 // no rain.
 export const stationScene = (_prefix = 'of', { day = false } = {}) => {
   const svg = `
@@ -70,13 +70,13 @@ export const stationScene = (_prefix = 'of', { day = false } = {}) => {
       <ellipse class="fog fog-far" cx="1000" cy="610" rx="1000" ry="18" fill="#a28f72" opacity=".6" filter="url(#ln-blur)"/>
       <path fill="url(#st-marsh)" d="M0 601 C200 603 380 600 600 602 C820 604 1000 601 1200 603 C1380 604 1500 601 1600 602 V900 H0Z"/>
       <!-- Channels of still water, holding the last of the sky. -->
-      <g fill="#6d5a43" opacity=".55">
+      <g class="night-only" fill="#6d5a43" opacity=".55">
         <path d="M1700 612 C1400 616 1200 622 1000 630 C820 637 760 652 690 666 C600 684 520 690 300 700 L300 703 C540 694 620 690 700 672 C780 657 840 643 1010 634 C1210 626 1420 620 1700 616Z"/>
         <path d="M-20 790 C200 770 420 760 560 742 C640 732 700 730 760 731 L760 735 C700 735 640 738 570 748 C430 768 220 782 -20 800Z"/>
         <path d="M1000 760 C1150 752 1350 748 1620 742 L1620 748 C1350 755 1150 760 1000 765Z"/>
       </g>
-      <path fill="url(#st-pool)" opacity=".8" d="M-20 842 C200 818 420 812 640 816 C860 820 1100 808 1300 800 C1440 795 1540 798 1620 796 L1620 905 L-20 905Z"/>
-      <g class="reeds reeds-far" fill="#2a231c" data-reeds='[{"x": [-20, 600], "base": 662, "h": [3, 8], "n": 90, "seed": 51, "depth": 40}, {"x": [820, 1620], "base": 662, "h": [3, 8], "n": 110, "seed": 52, "depth": 40}, {"x": [100, 1500], "base": 662, "h": [3, 8], "n": 60, "seed": 53, "depth": 40}]'></g>
+      <path class="night-only" fill="url(#st-pool)" opacity=".8" d="M-20 842 C200 818 420 812 640 816 C860 820 1100 808 1300 800 C1440 795 1540 798 1620 796 L1620 905 L-20 905Z"/>
+      <g class="night-only reeds reeds-far" fill="#2a231c" data-reeds='[{"x": [-20, 600], "base": 662, "h": [3, 8], "n": 90, "seed": 51, "depth": 40}, {"x": [820, 1620], "base": 662, "h": [3, 8], "n": 110, "seed": 52, "depth": 40}, {"x": [100, 1500], "base": 662, "h": [3, 8], "n": 60, "seed": 53, "depth": 40}]'></g>
       <!-- The lamp in the window, broken up on the water. -->
       <g class="lamp-dim night-only">
         <g class="glimmer" fill="#e9b062">
@@ -136,13 +136,13 @@ export const stationScene = (_prefix = 'of', { day = false } = {}) => {
         </g>
       </g>
       <!--day:birds-->
-      <g fill="#0f0c0a" data-reeds='{"x": [628, 860], "base": 714, "h": [5, 13], "n": 70, "seed": 41, "depth": 8}'></g>
+      <g class="night-only" fill="#0f0c0a" data-reeds='{"x": [628, 860], "base": 714, "h": [5, 13], "n": 70, "seed": 41, "depth": 8}'></g>
       <g class="tree night-only" fill="none" stroke="#0f0c0a" stroke-linecap="round" data-tree='{"x": 842, "y": 712, "length": 46, "angle": 1.69, "seed": 11, "lean": -0.35}'></g>
-      <g class="reeds reeds-mid" fill="#17130f" data-reeds='[{"x": [380, 1250], "base": 750, "h": [12, 30], "n": 80, "seed": 3, "depth": 34}, {"x": [520, 1100], "base": 750, "h": [12, 30], "n": 60, "seed": 13, "depth": 34}, {"x": [300, 1400], "base": 750, "h": [12, 30], "n": 30, "seed": 23, "depth": 34}]'></g>
+      <g class="night-only reeds reeds-mid" fill="#17130f" data-reeds='[{"x": [380, 1250], "base": 750, "h": [12, 30], "n": 80, "seed": 3, "depth": 34}, {"x": [520, 1100], "base": 750, "h": [12, 30], "n": 60, "seed": 13, "depth": 34}, {"x": [300, 1400], "base": 750, "h": [12, 30], "n": 30, "seed": 23, "depth": 34}]'></g>
       <!--day:flowers-->
-      <g class="reeds reeds-near" fill="#110e0b" data-reeds='[{"x": [250, 700], "base": 828, "h": [24, 60], "n": 70, "seed": 61, "depth": 50, "cattail": 0.1}, {"x": [820, 1200], "base": 828, "h": [24, 60], "n": 60, "seed": 62, "depth": 50, "cattail": 0.1}, {"x": [150, 1350], "base": 828, "h": [24, 60], "n": 40, "seed": 63, "depth": 50, "cattail": 0.1}]'></g>
-      <g class="reeds reeds-left" fill="#080706" data-reeds='{"x": [-30, 560], "base": 905, "h": [70, 210], "n": 70, "seed": 5, "cattail": 0.2}'></g>
-      <g class="reeds reeds-right" fill="#080706" data-reeds='{"x": [1080, 1640], "base": 905, "h": [60, 230], "n": 70, "seed": 6, "cattail": 0.2}'></g>
+      <g class="night-only reeds reeds-near" fill="#110e0b" data-reeds='[{"x": [250, 700], "base": 828, "h": [24, 60], "n": 70, "seed": 61, "depth": 50, "cattail": 0.1}, {"x": [820, 1200], "base": 828, "h": [24, 60], "n": 60, "seed": 62, "depth": 50, "cattail": 0.1}, {"x": [150, 1350], "base": 828, "h": [24, 60], "n": 40, "seed": 63, "depth": 50, "cattail": 0.1}]'></g>
+      <g class="night-only reeds reeds-left" fill="#080706" data-reeds='{"x": [-30, 560], "base": 905, "h": [70, 210], "n": 70, "seed": 5, "cattail": 0.2}'></g>
+      <g class="night-only reeds reeds-right" fill="#080706" data-reeds='{"x": [1080, 1640], "base": 905, "h": [60, 230], "n": 70, "seed": 6, "cattail": 0.2}'></g>
     </g>
     <!-- A fine drizzle. -->
     <g class="night-only">
