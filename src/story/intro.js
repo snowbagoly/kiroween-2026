@@ -151,11 +151,33 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, day = fa
   const clear = () => { timers.forEach(clearTimeout); timers = []; };
   const { ambience } = sound;
 
+  // A line of the letter, written out from left to right. A long line wraps onto two rows; each row
+  // is written in turn, so the second row only appears once the pen has finished the first.
   function writeLine(text) {
     const el = document.createElement('p');
-    el.textContent = text;
-    el.style.setProperty('--write', `${text.length * WRITE_MS_PER_CHAR}ms`);
+    for (const [i, word] of text.split(' ').entries()) {
+      if (i) el.append(' ');
+      const w = document.createElement('span');
+      w.textContent = word;
+      el.append(w);
+    }
     letterEl.append(el);
+    const rows = [];
+    let top = null;
+    for (const w of el.querySelectorAll('span')) {
+      if (w.offsetTop !== top) { rows.push([]); top = w.offsetTop; }
+      rows.at(-1).push(w.textContent);
+    }
+    let after = 0;
+    el.replaceChildren(...rows.map((words) => {
+      const row = document.createElement('span');
+      row.className = 'row';
+      row.textContent = words.join(' ');
+      row.style.setProperty('--write', `${row.textContent.length * WRITE_MS_PER_CHAR}ms`);
+      row.style.setProperty('--after', `${after}ms`);
+      after += (row.textContent.length + 1) * WRITE_MS_PER_CHAR;
+      return row;
+    }));
   }
 
   // Between slides the picture, the letter and its sounds fade out together; in the dark the next

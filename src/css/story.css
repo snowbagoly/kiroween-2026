@@ -298,10 +298,12 @@
   transition: opacity 1.2s ease;
 }
 .intro.between .intro-letter { opacity: 0; }
-.intro-letter p {
-  margin: 0;
+.intro-letter p { margin: 0; }
+/* Each row of a line is written in turn (writeLine in story/intro.js). */
+.intro-letter p .row {
+  display: block;
   clip-path: inset(0 100% 0 0);
-  animation: write var(--write) linear forwards;
+  animation: write var(--write) linear var(--after, 0ms) forwards;
 }
 @keyframes write { to { clip-path: inset(0 0 0 0); } }
 
