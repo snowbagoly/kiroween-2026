@@ -5,7 +5,8 @@ import { inDaylight, withDayParts } from './day.js';
 // letter says "I saw it", a pencil rings the advertisement for a night operator (story.css). Further
 // down, among the personal notices, the missing operator's wife asks after him; easy to miss.
 // By day the same page in the morning sun: the advert is for a DAY operator, the personal notices
-// carry happy news, and the concerts column says the pianist's every night is sold out.
+// carry an engagement and a birth, the news is a regatta and a flower show, and the concerts column
+// says the pianist's every night is sold out.
 export const advertScene = (_prefix = 'of', { day = false } = {}) => {
   const INK = '#2a2620';
   const BODY = 'font-family="\'Times New Roman\', Times, serif" font-size="16"';
@@ -57,7 +58,9 @@ export const advertScene = (_prefix = 'of', { day = false } = {}) => {
     day
       ? ['MISS E. ASHBY', ['and MR F. LOWE are happy to', 'announce their engagement; the wedding to be at', 'St Anne’s in the spring.']]
       : ['MRS M. VANE', ['seeks any news of her husband, late', 'of the Marsh & Western Telegraph Co. Write c/o', 'this office.']],
-    ['LOST,', ['on Saturday last, between the Market and', 'St Anne’s Church, a small gold locket with a lock', 'of hair. Reward.']],
+    day
+      ? ['BIRTHS.', ['OAKES. On the 1st inst., at Fenton, the', 'wife of George Oakes, of a son. Mother and child', 'both well.']]
+      : ['LOST,', ['on Saturday last, between the Market and', 'St Anne’s Church, a small gold locket with a lock', 'of hair. Reward.']],
   ];
   let y = 178;
   let ringAt = 0;
@@ -123,10 +126,10 @@ export const advertScene = (_prefix = 'of', { day = false } = {}) => {
 
         <!-- Left: the news. -->
         <g fill="${INK}">
-          ${heading(218, 160, 'THE GALES.')}
-          <text x="${218 + COL / 2}" y="190" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="12">SHIPPING IN DISTRESS OFF THE COAST.</text>
+          ${heading(218, 160, day ? 'THE REGATTA.' : 'THE GALES.')}
+          <text x="${218 + COL / 2}" y="190" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="12">${day ? 'FINE WEATHER FOR THE HARBOUR RACES.' : 'SHIPPING IN DISTRESS OFF THE COAST.'}</text>
           ${greek(218, 218, 15, 31)}
-          ${heading(218, 534, 'BOROUGH POLICE COURT.', 18)}
+          ${heading(218, 534, day ? 'THE FLOWER SHOW.' : 'BOROUGH POLICE COURT.', 18)}
           ${greek(218, 564, 22, 32)}
         </g>
         ${greek(-150, 132, 47, 33)}
