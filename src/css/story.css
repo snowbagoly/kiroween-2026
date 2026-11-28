@@ -302,10 +302,11 @@
 /* Each row of a line is written in turn (writeLine in story/intro.js). */
 .intro-letter p .row {
   display: block;
-  clip-path: inset(0 100% 0 0);
+  clip-path: inset(-.3em 100% -.3em -.3em);
   animation: write var(--write) linear var(--after, 0ms) forwards;
 }
-@keyframes write { to { clip-path: inset(0 0 0 0); } }
+/* The script leans, so the last letter reaches past the row's edge: let the clip go a little past it. */
+@keyframes write { to { clip-path: inset(-.3em -.6em -.3em -.3em); } }
 
 .intro-hint {
   position: absolute;
