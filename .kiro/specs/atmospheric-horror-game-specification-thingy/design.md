@@ -32,7 +32,7 @@ src/
     stats.js            counters, wpm, rank
     game.js             state machine (screens and day flow)
     tutorial.js         instruction sheets
-    morning.js          a morning's things, looked-at marks and riddle            [R20]  (T48, not built yet)
+    morning.js          a morning's things, looked-at marks and riddle            [R20]
     settings.js         settings and saved data
     rng.js              seeded random numbers
   input/
@@ -66,21 +66,22 @@ src/
     light.js            lamp light, stutter, dim-around-the-needle, dark corners, dawn light
     daylight.js         the office by day: the bird past the window                 [R7.2a]
     codebook.js         the codebook card                                          [R3.1a]
-    vane-notes.js       Vane's notes on the wall from Day 2                        [R20.9]  (T49, not built yet)
+    vane-notes.js       Vane's notes on the wall from Day 2                        [R20.9]  (T52, not built yet)
     score.js            the score with its name on the desk from Day 3            [R20.10]  (T50, not built yet)
-    morning.js          the office in grey morning light: things to click, close-ups, the riddles  [R20]  (T48, not built yet)
+    morning.js          the morning: date card, slide 6's office with things to click, close-ups, the lock  [R20]
   story/                the magic-lantern show                                    [R17]
     intro.js            slide data (STORY_SLIDES: the letter's lines and sounds), slide player, letter writer, Space / Esc
     ambience.js         every story sound's settings in one place
     story-sound.js      each slide's sound picture
     slides/             hall.js, room.js, advert.js, train.js, station.js, office.js
-    arc.js              MORNINGS (things, close-ups, riddles), the cutscenes' and the epilogue's slides  [R20]  (T48 to T51, not built yet)
-    slides/ (to come)   logbook.js, label.js (T49); filecopy.js, milenine.js, score.js (T50); printed.js (T51)
+    arc.js              MORNINGS (things, close-ups, riddles), VANE_NOTES, the cutscenes' slides (ARC_SLIDES)  [R20]
+    slides/             also logbook.js, label.js (Morning 1's cutscene)
+    slides/ (to come)   filecopy.js, milenine.js, score.js (T50); printed.js (T51)
   ui/
     screens.js          start card, story offer, tutorial dialog and sheets, day intro card, notices
     options.js          Options menu and "Line Held"
     effects-fx.js       one-shot overlays (static)
-  css/                  office, notices, start, story (colours as variables, set per mode in index.html)
+  css/                  office, notices, start, story, morning (colours as variables, set per mode in index.html)
   judge/
     judge.js            Judge panel, cheats, demo reel, auto-play
 test/                   node:test unit tests; test/props/ property tests (fast-check, shared arbitraries.js)
@@ -117,8 +118,8 @@ boot -> start -> (storyOffer) -> (story) -> (tutorialDialog) -> (tutorial) -> da
 playing -> messageDone -> playing (next form on the spike) | waiting (desk empty, or all done)
 waiting -> playing (ARRIVED) | dayStats (DAWN: all 5 done, clock at 06:00)
 dayStats -> dayIntro (next day) | closing (after Day 3)
-dayStats -> morning (Night Shift, after Day 1 and Day 2) -> dayIntro (next day)
-dayStats -> epilogue (Night Shift, after Day 3) -> closing
+dayStats -> morning (Night Shift, after Day 1, and after Day 2 once Morning 2 is built) -> dayIntro (next day)
+dayStats -> epilogue (Night Shift, after Day 3; T51, not built yet) -> closing
 playing / messageDone / waiting (0 lives, or TIME_UP at 06:00 with work left) -> gameOver
 gameOver -> dayIntro ("Restart this day") | start ("Main menu")
 closing -> start
@@ -138,7 +139,7 @@ Options "End game" (during a run) -> confirm -> start
 | `waiting` | the office with an empty desk, the clock running at 4x or 6x | a form arrives, or `DAWN` |
 | `dayStats` | "SHIFT ENDED 06:00" company notice with stats and rank, "Next day" | "Next day" (`NEXT_DAY`) |
 | `gameOver` | snap, dark, "THE LINE IS DEAD", dismissal telegram with buttons (Day Shift: the calm "A rest is ordered" telegram, R5.6) | a button (`RESTART_DAY`, `MAIN_MENU`) |
-| `morning` | the date card, then the office in grey morning light: things to click, close-ups, the riddle, "Go back to bed"; then the cutscene | the cutscene ends, or Esc in it (`MORNING_DONE`) |
+| `morning` | the date card, then the office: things to click, close-ups, the riddle, "Go back to bed"; then the cutscene | the cutscene ends, or Esc in it (`MORNING_DONE`) |
 | `epilogue` | the epilogue's lantern slides and the end of the letter | last slide ends, or Esc (`STORY_DONE`) |
 | `closing` | closing company notice and best stats | `CONTINUE` |
 
@@ -295,7 +296,7 @@ Below 1050 px wide the room becomes one scrolling column without the window, clo
 
 **Codebook** (`office/codebook.js`): a printed card, 2 columns (A to M, N to Z) [R3.1a]. Click enlarges it to the middle of the screen; click again or Esc puts it back. No letter shortcut.
 
-**Vane's notes** (`office/vane-notes.js`) [R20.9]: from Day 2 in Night Shift, a torn logbook page pinned beside the codebook, with his three lines in Caveat in a dark ink. Click enlarges it like the codebook. In the one-column layout it sits under the codebook.
+**Vane's notes** (`office/vane-notes.js`) [R20.9]: from Day 2 in Night Shift, a torn logbook page pinned beside the codebook, with his rules (the three rules and, below them in a shakier hand, "I have none left.") in Caveat in a dark ink. Click enlarges it like the codebook. In the one-column layout it sits under the codebook.
 
 **Inks** [R20.5a]: the form writes `hand: "vane"` messages in a dark, heavy ink (`--ink-vane`) and `hand: "operator"` messages in the ink of the letter to Ada (`--ink-letter`). Both are checked for 4.5:1 on the form [R10.4].
 
@@ -345,7 +346,7 @@ Every sound module takes `{ ctx, sfxBus, musicBus }` from `engine.js`, so one vo
 
 **Vane's hand** [R20.5a]: the sequencer takes its timing per message. VN's messages use a slower, heavier hand: dot 150 ms, dash 540 ms, 180 ms between symbols, 600 ms between letters. Every other station keeps 120 / 360 / 120 / 360 [R4.1]. The sign of the order (R18.2) taps in the player's own hand (`hand.dot`, `hand.dash`), with the tapper the game over uses for "THE LINE IS DEAD".
 
-**The morning** [R20.6]: no music and no directors. The office sound plays the room tone, a little wind and light rain on the glass, all quiet. A close-up opening rustles like a form. Under the cutscenes and the epilogue the nocturne (R17.4) plays again from its start and fades with the last slide.
+**The morning** [R20.6]: no music and no directors. The story's sound (`createStorySound`) plays the room tone, a little wind, light rain and drips on the glass and the clock ticking, all quiet. A close-up opening rustles like a form. The same sound goes on into the cutscene, which disposes of it at the end. Under the cutscenes and the epilogue the nocturne (R17.4) plays again from its start and fades with the last slide.
 
 **Captions** [R10.3]: each new voice gets a caption ("[the counter bell]", "[the line crackles]", "[a knock behind you]", "[a church bell strikes six]", "[the record sticks]").
 
@@ -396,7 +397,8 @@ As before: 5 sheets as data. The sheet for the letter gap uses `hand.letterGap`.
 As before, with these changes:
 
 - Jump to day adds "Dawn" (plays the dawn, then the notice) [R13.3a].
-- Jump to day adds "Morning 1", "Morning 2" and "Epilogue". In a morning, "Type it correctly" solves the riddle and plays the cutscene [R13.3a, R20].
+- Jump to day adds "Morning 1" (T48), and later "Morning 2" (T50) and "Epilogue" (T51). `JUDGE_MORNING { n }` counts the nights before it as played with sample numbers. In a morning, "Type the message" (and "Skip message") solves the riddle and opens the drawer [R13.3a, R20].
+- `?morning=N` opens morning N at once, as a Judge page that saves nothing; `&cutscene` goes straight on to its cutscene. The welcome card is not shown.
 - "Play the story" starts the story at slide 1 [R13.3g].
 - Trigger effect adds one button per omen and one for the last warning [R13.4c].
 - Infinite lives also covers idling. The speed switch (x1, x2, x4) also speeds the game clock.
@@ -434,7 +436,8 @@ As before. New: the story's letter is real text with `aria-live="polite"`, so a 
 - `faults.test.js` (dread too): start points per day; Day 3 full from 22:00; nothing fires while a key is down.
 - `story.test.js`: six slides, each with at least one line; Esc ends; skip rules for Judge mode.
 - `settings.test.js`: new key; a broken hand resets.
-- `morning.test.js` [R20]: each morning's riddle solves only with its answer (2710; the advert's file copy); looking at a thing marks it; "Go back to bed" goes to the cutscene; `MORNING_DONE` leads to the next `dayIntro`.
+- `morning.test.js` [R20]: each morning's riddle solves only with its answer (1411; the advert's file copy); the clue chain holds (the log says a date he never forgets, the letter whose and the photograph, the photograph 14. XI.), and her name is nowhere in the room; the likely wrong guesses get their own nudge; looking at a thing marks it; "Go back to bed" goes to the cutscene; `MORNING_DONE` leads to the next `dayIntro`; no morning in Day Shift, with the story skipped or in Judge mode; "End game" from a morning; the Judge jump and solve; the cutscene's slides and every close-up draw.
+- `props/morning.props.test.js` [R20]: the morning comes only in Night Shift with the story on, outside Judge mode; the lock opens with 1411 and nothing else; any run of morning events leaves only through the cutscene, onto Night 2, with no clock or lives, and a restart never brings it back.
 - `game.test.js` (story flow) [R20]: in Night Shift, `NEXT_DAY` after Day 1 and Day 2 goes to `morning`, and after Day 3 to `epilogue`; never in Day Shift, or with "Always skip the story"; "Restart this day" does not go back to the morning.
 - `messages.test.js` (story) [R20.4, R20.5]: for 1000 seeds, Night Shift Day 2 has a VN message, Mrs Vane's and the echo of Day 1's last telegram, Day 3 has the order, Mrs Vane's and a form in the operator's hand; Day Shift has none of them; the strange counts still hold.
 - `order.test.js` [R18]: the sign comes only when the order and every other message are done, and once; MAUD counts only in the 20 s; a wrong letter starts the word again; the thought at 10 s left and the name's light at 5 s left come once; kept hands in Vane's last telegram, which costs no life and is not in the stats; broken loses the day.
@@ -455,7 +458,7 @@ As before. New: the story's letter is real text with `aria-live="polite"`, so a 
 | For any run of lives lost and refilled, each omen plays at most once a day and the last warning only on reaching 1 | R6.4a, R6.4b |
 | All earlier properties, with the 300 ms rule replaced by the hand's threshold | as before |
 
-**Screenshots** (`tools/shots.mjs`): headless Chrome with `--mute-audio`, `--no-sandbox` and a fresh `--user-data-dir`. It freezes every animation at a set moment (`document.getAnimations()` paused at a set time) and shoots: the start card, each story slide, the office at Day 1 start, late at night (`?dread=0.9`), the last warning, the game over notice, the dawn, the dawn notice, the one-column layout at 360 px, and the office by day (with the bird mid-flight, and at 360 px). For the story [R20]: Day 2 with Vane's notes on the wall, a VN form, a form in the operator's hand, the order's 20 s, each morning's office and close-ups (the open drawer, the spike of file copies), each cutscene slide and each epilogue slide. Shots are taken before and after each visual task.
+**Screenshots** (`tools/shots.mjs`): headless Chrome with `--mute-audio`, `--no-sandbox` and a fresh `--user-data-dir`. It freezes every animation at a set moment (`document.getAnimations()` paused at a set time) and shoots: the start card, each story slide, the office at Day 1 start, late at night (`?dread=0.9`), the last warning, the game over notice, the dawn, the dawn notice, the one-column layout at 360 px, and the office by day (with the bird mid-flight, and at 360 px). For Morning 1 (shots 21 to 38, `?morning=1`): the date card, the room, each close-up, the lock, the open drawer, a thing lit up (29, 36), the clock (33), the four handbook pages (34, 35, 37, 38), the room at 360 px and both cutscene slides. For the rest of the story [R20]: Day 2 with Vane's notes on the wall, a VN form, a form in the operator's hand, the order's 20 s, each morning's office and close-ups (the open drawer, the spike of file copies), each cutscene slide and each epilogue slide. Shots are taken before and after each visual task.
 
 **Manual checklist** as before, plus: the story with sound, the dawn with sound, "Reduce flashing" through the snap and the last warning, a slow day that runs out at 06:00.
 
@@ -598,28 +601,35 @@ The player learns the rules in layers: the logbook and the notes (Morning 1, the
 ```js
 MORNINGS = {
   1: { date: "Thursday, 5 November 1903", things: [ { id, label, area: { x, y, w, h }, closeUp: { kind, lines } }, ... ],
-       riddle: { kind: "lock", thing: "drawer", answer: "2710" }, cutscene: ["logbook", "label"] },
+       riddle: { kind: "lock", thing: "drawer", answer: "1411" }, wrong: [ ... ], wrongFor: { "2710": ..., "0111": ..., "1114": ... },
+       cutscene: ["logbook", "label"] },
   2: { date: "Friday, 6 November 1903", things: [ ... ],
        riddle: { kind: "pick", thing: "spike", answer: "advert" }, cutscene: ["filecopy", "milenine", "score"] },
 }
-createMorning(data) -> { look(id), answer(value) -> "solved" | "wrong", skip(), state: { looked, solved } }
+createMorning(data) -> { look(id), answer(value) -> "solved" | "wrong" | "done", solve(), toCutscene(), state: { looked, solved, cutscene, wrong } }
 ```
 
-- `office/morning.js` mounts the office with `daylight: true` and a `.morning` class: a low grey sky, no sun beam, light rain and the drops on the glass, the lamp out with a thread of smoke. Each thing is a `<button>` laid over the room with an `aria-label`, so Tab and Enter reach it [R10.1]. On hover or focus it catches the light. A looked-at thing gets a small pencil tick.
-- A close-up is a card in the middle of the screen, like the enlarged codebook. Esc or a click puts it back; Esc with no close-up open opens Options, as in play.
-- The lock: four brass number wheels; Up and Down (or a click on a wheel) turn them, and typed digits set them. The pick: the six file copies fanned out on the card; Enter or a click picks one. A wrong answer only gets a short thought ("Nothing odd about this one.").
+`core/game.js` keeps one in `s.morning = { n, rules }` and shows it as `state.morning`. Input events: `MORNING_LOOK { id }`, `MORNING_ANSWER { value }`, `MORNING_CUTSCENE` (after the riddle, or "Go back to bed") and `MORNING_DONE` (the cutscene ended, or Esc; ignored before the cutscene). Output events: `MORNING_STARTED`, `MORNING_LOOKED`, `MORNING_WRONG { tries }`, `MORNING_SOLVED`, `MORNING_CUTSCENE { skipped }`. A morning comes only once `MORNINGS[n]` exists, so Day 2 goes straight on to Day 3 until T50 adds Morning 2.
+
+- `office/morning.js` shows the date card for 3.6 s (a click or a key brings the room sooner), then the room: story slide 6 (`officeScene`), whole on screen (`meet`, not `slice`), so the coat at the far right is never cut off. On a tall, narrow screen it keeps the screen's height and scrolls sideways, starting on the desk. For now the slide is at night; T53 brings the morning version (a low grey sky, light rain on the glass, the lamp out with a thread of smoke). Each thing is an SVG `<g role="button" tabindex="0">` laid over the picture at its `area`, with an `aria-label`, so Tab and Enter reach it [R10.1]. On hover or focus the thing's own picture (its `art`, wrapped in a `<g class="art">` so its transform stays) lifts by 3.5 % and catches the light (a warm drop shadow), and its `label` shows in the line at the foot of the screen; with reduced motion it only glows. Hover and keyboard focus are tracked apart, and focus lights a thing only as `:focus-visible`; opening a close-up puts every light out, and a close-up opened with the mouse gives focus back quietly when it is put away (one opened with the keyboard lights its thing again). There are no ticks. The drawer front is drawn on, with a brass plate and four wheels. The wall clock keeps the morning's time (`time`, from 07:10): the pendulum swings, the minute hand moves on each real minute.
+- A close-up is a card in the middle of the screen, like the enlarged codebook. Esc or a click puts it back; Esc with no close-up open opens Options, as in play. Options listens first, so it steps aside (`escapeTaken`) while a close-up, a cutscene or the story is on screen. Tab stays inside an open card [R10.1]. A wrong try's thought shows above the card's dark layer.
+- The lock: four brass number wheels (`role="spinbutton"`); Up and Down (or a click on a wheel's upper or lower half) turn them, Left and Right move between them, and a typed digit sets one and moves on. Enter or "Pull the drawer" tries it. A wrong try only gets a short thought (`wrongThought` in `core/morning.js`): the likely mistakes get their own nudge from `wrongFor` (2710 "Not the day he stopped. The day he never forgot.", 0111 "That is only when he wound the clock.", 1114 "Month first? He would not have written it that way."), anything else one of `wrong` in turn ("Nothing.", "The wheels will not give.").
+- A close-up may have a second look (`behind`): a button on its card ("Look behind the card") that shows another close-up of the same thing. Solved, the drawer's card shows his notes; its button "Pin it up by the codebook" (or Esc) goes on to the cutscene. The pick (T50): the six file copies fanned out on the card; Enter or a click picks one.
 - "Go back to bed" is a printed line in a corner of the screen, like the tutorial's "Put the sheets away".
-- The cutscene runs through the story's slide player with a given slide list (`playStory(parent, sound, { slides })`), so fades, Space and Esc are the same [R20.8].
+- The cutscene runs through the story's slide player with a given slide list (`playStory(parent, sound, { slides, breakOff: false })`), so fades, Space and Esc are the same [R20.8]. Without the break-off its last slide lingers, then fades; there is no "CQ CQ" and no clock striking. After "Go back to bed" the logbook slide shows the drawer still shut, its wheels at 0 0 0 0 (`logbookShut`). Disposing of the story's sound stops the drips and the ticking. A new morning (a Judge jump) first clears any morning, cutscene and timer on screen; leaving the morning screen clears `s.morning`; in a morning the Judge lives and game over buttons do nothing.
 
 **Morning 1, Vane's desk** (things and close-ups, words to be tuned):
 
 | Thing | Close-up |
 |---|---|
-| logbook | "14 Oct. Mile nine answered my call. There is no station at mile nine." (rule 1) / "20 Oct. It sends back what I send. Late, and in my own hand." (rule 2) / "22 Oct. Sent it gibberish. It sent back: NOT A WORD." / "24 Oct. Played our waltz for company. It kept time with it." / "26 Oct. It offered terms. A word it has never heard, and I go free. If not, it keeps my hand." / "27 Oct. Every word I know, it has heard. It knows my hand better than I do. Locked my notes away. The key is the day I stopped counting." |
-| coat | a letter, never sent: "Dearest M., do not come out here. If a wire comes in my name, do not believe it. E." |
-| record | the label in his hand: "Our waltz. E. & M., Excelsior Rooms, June 1899." |
-| calendar | lifting November shows October, crossed off up to the 27th |
-| drawer | the lock (2710); open, it holds his notes, the rules: "It must answer every call. It cannot keep silent." / "It can only give back what it has heard. It cannot make anything." / "It keeps to its terms, to the letter. Send it a word it has never heard, and it must let you go." / below, shakier: "It has heard every word ever sent down this wire. I have none left." (R20.9) |
+| logbook | an open ledger on the desk in slide 6 (cover, page block, pages rising into the spine, a ribbon; steady writing on the left page, crooked on the right). The close-up's writing comes apart entry by entry (`chaos: true`, `shakyLines` in `office/morning.js`, all from a fixed seed): each line tilts more; its words and single letters lift, twist and change size (at most 2.5 px and 9 degrees a letter); an SVG filter (`INK_FILTERS`: noise that displaces the glyph outlines, and at the worst levels a little ink bleed) makes the strokes ragged; ink spots land round the later entries; a word is struck out and begun again (`~~word~~` in the data: "Sent it ~~nonsense~~ gibberish", "Locked my ~~no~~ notes away"); the last entry ends in a blot. It stays readable, and screen readers get the plain text without the struck words. Entries: "14 Oct. Mile nine answered my call. There is no station at mile nine." (rule 1) / "20 Oct. It sends back what I send. Late, and in my own hand." (rule 2) / "22 Oct. Head Office asks why I wired them at three in the morning. I was asleep." (the threat: it already sends as him) / "24 Oct. Played our waltz to keep my nerve. The sounder tapped along in three-four time." (it has heard the waltz) / "26 Oct. It offered terms. A word it has never heard, and I go free. If not, it keeps my hand." / "26 Oct, later. Sent it gibberish. It sent back: NOT A WORD." (after the terms, his first try at them) / "27 Oct. Every word I know, it has heard. It knows my hand better than I do. Locked my notes away. The key is the one day I never forget." Thought: "The one day he never forgets. A date, then. But whose?" |
+| coat | a letter, never sent: "Dearest M., do not come out here. If a wire comes in my name, do not believe it. I am sorry to miss your birthday. Keep the photograph safe. E." |
+| record | the label in his handwriting: "Our waltz. E. & M., Excelsior Rooms, June 1899." |
+| calendar | still on October (he never turned it), crossed off up to the 27th |
+| clock | the clock face at the morning's time, and the card inside its case door: "Wound Sun. 18 Oct." / "Wound Sun. 25 Oct." / "Wound Sun. 1 Nov.", all in his handwriting. "The same handwriting every Sunday. Even the last one." Second look, "Look behind the card": a cabinet photograph of a young woman, laughing (Hollis & Son, Kingsport), and its back in his handwriting: "M. 14. XI." Thought: "On the back, fourteen. And XI, the eleventh month." |
+| drawer | the lock (1411, M.'s birthday); open, it holds his notes, the rules: "It must answer every call. It cannot keep silent." / "It can only give back what it has heard. It cannot make anything." / "It keeps to its terms, to the letter. Send it a word it has never heard, and it must let you go." / below, shakier: "It has heard every word ever sent down this wire. I have none left." (R20.9) Thought: "He tore this out of his log and locked it away. From whom?" / "Her birthday is nine days from now. She will spend it waiting for a wire." |
+| every close-up | ends with the operator's own `thought` (one to three short lines, Caveat, set apart by a rule): what they make of it, in their voice. Documents (the log, the letter, the label, the clock's card, the notes) stay word for word above it. No semicolons in any text. |
+| galvanometer, key, sounder, wires | the operator's thoughts on how it works, as the guard on the train told it (story slide 4: "Only the guard stayed on, once an operator himself. He talked telegraphs all the way."); each thought says so ("the guard said", "he tapped it out for me on the window frame") (`kind: "fact"`), with a picture of the thing beside them (`picture`: the galvanometer with its needle trembling, the key and the sounder tapping out an A, a pole with its insulators; still with reduced motion), and two or three short thoughts each, with a pianist's ear: the needle that trembles "like a held breath" and falls still when the wire breaks (and Galvani's frogs); "Simpler than any piano", every operator's “fist”, "Like a pianist's touch, then. Mine will give me away."; the click and the clack, the space between them counted "the way I count a rest"; one iron wire, the earth for the return, and Station 7 as a relay that every telegram passes ("Every one of them. I had not thought of that before."). They come after the story's things in the Tab order. |
 
 Cutscene: `logbook` (the open logbook and drawer in grey light), `label` (the record held up to the window). Letter lines:
 

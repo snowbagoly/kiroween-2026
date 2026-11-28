@@ -22,6 +22,35 @@ const CHROME = process.env.CHROME ?? (process.platform === 'darwin'
 const HIDE_JUDGE = '.judge-panel, .judge-welcome { display: none !important; }';
 const g = 'window.__nightShift.game';
 
+// Morning 1's shots: the date card, the room, close-ups, the lock, the open drawer, the cutscene.
+function morningShots() {
+  const click = (id) => `document.querySelector('.thing[data-thing="${id}"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`;
+  const space = "window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }))";
+  return [
+    { name: '21-morning-date', query: '&morning=1', wait: 600, pause: true },
+    { name: '22-morning-room', query: '&morning=1', wait: 4500 },
+    { name: '23-morning-logbook', query: '&morning=1', setup: `setTimeout(() => ${click('logbook')}, 500)`, wait: 1500 },
+    { name: '24-morning-coat', query: '&morning=1', setup: `setTimeout(() => ${click('coat')}, 500)`, wait: 1500 },
+    { name: '25-morning-record', query: '&morning=1', setup: `setTimeout(() => ${click('record')}, 500)`, wait: 1500 },
+    { name: '26-morning-calendar', query: '&morning=1', setup: `setTimeout(() => ${click('calendar')}, 500)`, wait: 1500 },
+    { name: '27-morning-lock', query: '&morning=1', setup: `setTimeout(() => ${click('drawer')}, 500)`, wait: 1500 },
+    { name: '28-morning-drawer-open', query: '&morning=1', setup: `setTimeout(() => ${g}.dispatch({ type: 'JUDGE_SKIP' }), 500)`, wait: 1500 },
+    { name: '29-morning-lit', query: '&morning=1', setup: `setTimeout(() => document.querySelector('.thing[data-thing="drawer"]').dispatchEvent(new PointerEvent('pointerenter')), 4000)`, wait: 5000 },
+    { name: '33-morning-clock', query: '&morning=1', setup: `setTimeout(() => ${click('clock')}, 500)`, wait: 1500 },
+    { name: '39-morning-photo', query: '&morning=1', setup: `setTimeout(() => { ${click('clock')}; setTimeout(() => document.querySelector('.cu-behind').click(), 300); }, 500)`, wait: 1800 },
+    { name: '40-morning-nudge', query: '&morning=1', setup: `setTimeout(() => ${g}.dispatch({ type: 'MORNING_ANSWER', value: '2710' }), 4000)`, wait: 4600, pause: true },
+    { name: '34-morning-galvanometer', query: '&morning=1', setup: `setTimeout(() => ${click('galvanometer')}, 500)`, wait: 1500 },
+    { name: '35-morning-key', query: '&morning=1', setup: `setTimeout(() => ${click('key')}, 500)`, wait: 1500 },
+    { name: '37-morning-sounder', query: '&morning=1', setup: `setTimeout(() => ${click('sounder')}, 500)`, wait: 1500 },
+    { name: '38-morning-line', query: '&morning=1', setup: `setTimeout(() => ${click('wires')}, 500)`, wait: 1500 },
+    { name: '36-morning-sounder-lit', query: '&morning=1', setup: `setTimeout(() => document.querySelector('.thing[data-thing="sounder"]').dispatchEvent(new PointerEvent('pointerenter')), 4000)`, wait: 5000 },
+    { name: '30-morning-360', width: 360, height: 800, query: '&morning=1', wait: 4500 },
+    { name: '31-cutscene-logbook', query: '&morning=1&cutscene', wait: 4500 },
+    { name: '41-cutscene-solved', query: '&morning=1', setup: `${g}.dispatch({ type: 'JUDGE_SKIP' }); ${g}.dispatch({ type: 'MORNING_CUTSCENE' })`, wait: 4500 },
+    { name: '32-cutscene-label', query: '&morning=1&cutscene', setup: `setTimeout(() => ${space}, 1500)`, wait: 6000 },
+  ];
+}
+
 // name, page size, extra query, setup (runs in the page), wait before the shot (ms), freeze time (ms).
 // A setup may `return` a CSS selector: the shot is taken as soon as it shows, or after `wait`.
 const SHOTS = [
@@ -45,6 +74,8 @@ const SHOTS = [
   { name: '14-day-shift-1100', width: 1100, height: 900, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
   { name: '15-day-shift-rest', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'day' }); setTimeout(() => ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }), 600)`, wait: 2500 },
   { name: '12-day-shift-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
+  // Morning 1 [R20.6 to R20.9]: `?morning=1` opens it, `&cutscene` goes straight to its slides.
+  ...morningShots(),
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

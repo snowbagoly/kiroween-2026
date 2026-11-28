@@ -1,0 +1,256 @@
+/* A morning between two nights [design 21, R20.6, R20.7]: the date card, the office with things to
+   look at, their close-ups, the lock and "Go back to bed". The room is story slide 6 (for now at night),
+   shown whole, so nothing in it is cut off at any width. */
+
+.morning {
+  --m-paper: #dccda3;
+  --m-ink: #1b120a;
+  --m-hand: #23283a;
+  --m-dim: #b8a984;
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  background: #070504;
+  color: #e0d3b0;
+  font-family: "Special Elite", "Courier New", monospace;
+}
+.morning-room { position: absolute; inset: 0; }
+.morning .morning-scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; }
+.morning .morning-scene .camera { animation: none; }
+
+/* The things: an invisible area over each, which the pointer and the keyboard find. Found, the thing's
+   own picture lifts a little toward the player and catches the light (office/morning.js) [R20.7]. */
+.morning .thing { cursor: pointer; outline: none; }
+.morning .thing-area { fill: rgb(0 0 0 / 0); }
+.morning .art { transform-box: fill-box; transform-origin: center; transition: transform .3s ease, filter .3s ease; }
+.morning .art.lit { transform: scale(1.035); filter: drop-shadow(0 0 10px rgb(255 222 160 / .55)) brightness(1.12); }
+.morning.solved .drawer-lock { opacity: .5; }
+
+/* The wall clock keeps the morning's time (--m-hour, --m-minute set by office/morning.js), not slide 6's. */
+.morning .clock { --hour: var(--m-hour); --minute: var(--m-minute); }
+.morning .clock .pendulum { transform-box: fill-box; transform-origin: 50% 0; animation: pendulum 1s ease-in-out infinite alternate; }
+.morning .clock .hour-hand, .morning .clock .minute-hand { transform-box: view-box; transform-origin: 50px 62px; }
+.morning .clock .hour-hand { transform: rotate(var(--hour, 0deg)); }
+.morning .clock .minute-hand { transform: rotate(var(--minute, 0deg)); transition: transform .3s ease-out; }
+
+/* The date card [R20.6]: the room comes up out of it. */
+.morning-date {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  background: #070504;
+  transition: opacity 1.8s ease;
+  cursor: pointer;
+}
+.morning-date p { margin: 0; font: clamp(1.8rem, 4vw, 3rem) "IM Fell English SC", serif; letter-spacing: .06em; color: #e6dcc0; text-align: center; padding: 0 16px; }
+.morning-date .sub { font: italic clamp(1.4rem, 3vw, 2.2rem) "Caveat", cursive; color: var(--m-dim); letter-spacing: 0; }
+.morning-date.gone { opacity: 0; pointer-events: none; }
+.morning-room, .morning-hint, .morning-bed { transition: opacity 1.8s ease; }
+.morning:not(.awake) :is(.morning-hint, .morning-bed) { opacity: 0; }
+
+.morning-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: .85rem;
+  color: var(--m-dim);
+  text-align: center;
+  white-space: nowrap;
+}
+.morning-hint kbd { font: inherit; color: #e0d3b0; }
+/* "Go back to bed", a printed line in a corner, like the tutorial's "Put the sheets away" [R20.8]. */
+.morning-bed {
+  position: absolute;
+  right: 1rem;
+  bottom: .8rem;
+  padding: .35rem .8rem;
+  font: 1rem "IM Fell English SC", serif;
+  letter-spacing: .05em;
+  color: #e0d3b0;
+  background: rgb(0 0 0 / .45);
+  border: 1px solid rgb(224 211 176 / .35);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.morning-bed:hover, .morning-bed:focus-visible { border-color: #e0d3b0; }
+
+/* A thought after a wrong try, as in play. */
+.morning-thought {
+  position: absolute;
+  z-index: 4; /* above the close-up's dark layer, so a wrong try's nudge reads over the lock [R10.4] */
+  left: 50%;
+  top: 1.2rem;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: .3rem .9rem;
+  font: italic 1.4rem/1.2 "Caveat", cursive;
+  color: #e6dcc0;
+  background: rgb(0 0 0 / .5);
+  border-radius: 3px;
+  opacity: 0;
+}
+.morning-thought.on { animation: morning-thought 5s ease forwards; }
+@keyframes morning-thought { 8% { opacity: 1; } 75% { opacity: 1; } to { opacity: 0; } }
+
+/* A close-up: a card in the middle, like the enlarged codebook [R20.7]. */
+.morning-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / .65);
+  cursor: zoom-out;
+}
+.morning-layer[hidden] { display: none; }
+.morning-card {
+  position: relative;
+  width: min(36rem, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 1.6rem 1.8rem 1.2rem;
+  color: var(--m-ink);
+  background: linear-gradient(160deg, #e2d6b2, #c9b98d);
+  box-shadow: 0 16px 36px rgb(0 0 0 / .7), inset 0 0 30px rgb(110 80 30 / .3);
+  cursor: default;
+  animation: lift .25s ease-out;
+}
+.morning-card .cu-title { margin: 0 0 1rem; font: 1.25rem "IM Fell English SC", serif; letter-spacing: .05em; text-align: center; color: #3a2e1c; }
+.morning-card :is(.cu-page, .cu-letter, .cu-notes) p { margin: 0; font: 500 1.55rem/2.1rem "Caveat", cursive; color: var(--m-hand); }
+/* His logbook: ruled, with a red margin. */
+.morning-card .cu-page {
+  padding-left: 1.4rem;
+  background:
+    linear-gradient(90deg, transparent 0 .8rem, rgb(150 50 40 / .45) .8rem calc(.8rem + 1px), transparent calc(.8rem + 1px)),
+    repeating-linear-gradient(transparent 0 calc(2.1rem - 1px), rgb(60 75 110 / .3) calc(2.1rem - 1px) 2.1rem);
+}
+.morning-card .cu-page p + p { margin-top: .3rem; }
+/* His hand comes apart as the log goes on: the lines tilt, the words drift off the rules, the ink gets
+   heavier, and the last entry ends in a blot (shakyLines in office/morning.js). */
+.morning-card .cu-page.chaos p { rotate: calc(var(--c) * var(--tilt)); transform-origin: left center; font-weight: calc(500 + var(--c) * 100); letter-spacing: calc(var(--c) * .02em); }
+.morning-card .cu-page.chaos .shaky { position: relative; }
+.morning-card .cu-page.chaos .shaky span, .morning-card .cu-page.chaos .scrawl { display: inline-block; }
+.morning-card .cu-page.chaos .w, .morning-card .cu-page.chaos .scrawl { white-space: nowrap; }
+/* A word struck out and begun again: a hard scrawl through it. */
+.morning-card .cu-page.chaos .scrawl { position: relative; text-decoration: none; opacity: .8; }
+.morning-card .cu-page.chaos .scrawl::after { content: ''; position: absolute; left: -2px; right: -2px; top: 48%; height: .16em; background: var(--m-hand); border-radius: 2px; rotate: -4deg; }
+/* Ink spots and splashes round the later entries. */
+.morning-card .cu-page.chaos .spot { position: absolute; background: var(--m-hand); border-radius: 46% 54% 60% 40% / 52% 44% 56% 48%; opacity: .78; pointer-events: none; }
+/* The plain text, for screen readers only. */
+.morning-card .cu-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.morning-card .cu-page.chaos p:last-child::after { content: ''; display: inline-block; width: .55em; height: .38em; margin-left: .35em; border-radius: 45% 55% 50% 50%; background: var(--m-hand); opacity: .85; }
+.morning-card .cu-letter p { font-size: 1.7rem; }
+.morning-card .cu-letter p:last-child { text-align: right; }
+/* The record's paper label, in his hand. */
+.morning-card .cu-record {
+  width: min(20rem, 70vw);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #121110 0 3px, #1e1c1a 3px 5px);
+  box-shadow: 0 8px 20px rgb(0 0 0 / .5);
+}
+.morning-card .cu-label {
+  width: 56%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #e6dcc0, #c4b48e);
+  rotate: 5deg;
+}
+.morning-card .cu-label p { margin: 0; font: 500 1.2rem/1.15 "Caveat", cursive; color: var(--m-hand); text-align: center; }
+.morning-card .cu-label p:first-child { font-weight: 700; font-size: 1.6rem; }
+/* The clock, and the card inside its case door. */
+.morning-card .cu-clock { display: flex; align-items: center; justify-content: center; gap: 1.6rem; }
+.morning-card .cu-clock svg { width: 6.5rem; height: auto; flex: none; filter: drop-shadow(0 8px 12px rgb(0 0 0 / .45)); }
+.morning-card .cu-card { padding: .8rem 1rem; background: #efe4c4; box-shadow: 0 4px 10px rgb(0 0 0 / .3); rotate: -2deg; }
+.morning-card .cu-card p { margin: 0; font: 500 1.45rem/1.6 "Caveat", cursive; color: var(--m-hand); }
+/* The pianist's thought under every close-up: their own voice, a little apart from what they found. */
+.morning-card .cu-thought { margin: 1rem 0 0; padding-top: .7rem; border-top: 1px solid rgb(58 47 34 / .25); }
+.morning-card .cu-thought p { margin: 0; font: italic 500 1.35rem/1.35 "Caveat", cursive; color: #3a2e1c; }
+.morning-card .cu-thought p + p { margin-top: .35rem; }
+/* Beside a telegraph thing's picture, the thought is the whole text. */
+.morning-card .cu-fact-page .cu-thought { margin: 0; padding: 0; border: 0; }
+.morning-card .cu-fact-page { display: flex; align-items: center; gap: 1.3rem; }
+.morning-card .cu-picture { flex: 0 0 10rem; }
+.morning-card .cu-picture svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
+.morning-card .cu-picture[data-picture="line"] { flex-basis: 8rem; }
+/* The key and the sounder tap out an A, dot then dash, over and over; the needle trembles. */
+.morning-card [data-picture="key"] .lever { transform-box: view-box; transform-origin: 283px 123px; animation: m-key-a 2.6s steps(1) infinite; }
+.morning-card [data-picture="sounder"] .arm { transform-box: view-box; transform-origin: 197px 43px; animation: m-sounder-a 2.6s steps(1) infinite; }
+@keyframes m-key-a { 0% { transform: rotate(-3deg); } 6% { transform: none; } 14% { transform: rotate(-3deg); } 32% { transform: none; } }
+@keyframes m-sounder-a { 0% { transform: rotate(-5deg); } 6% { transform: none; } 14% { transform: rotate(-5deg); } 32% { transform: none; } }
+.morning-card [data-picture="galvanometer"] .needle-tremble { transform-box: view-box; transform-origin: 130px 128px; animation: m-tremble .35s ease-in-out infinite alternate; }
+@keyframes m-tremble { from { transform: rotate(-.8deg); } to { transform: rotate(.8deg); } }
+@media (max-width: 560px) { .morning-card .cu-fact-page { flex-direction: column; } .morning-card .cu-picture { flex-basis: auto; width: 9rem; } }
+/* The photograph: its face and, beside it, its back in his hand. */
+.morning-card .cu-photo { display: flex; justify-content: center; align-items: center; gap: 1.4rem; }
+.morning-card .photo-front svg { display: block; width: 8.5rem; height: auto; rotate: -3deg; box-shadow: 0 8px 16px rgb(0 0 0 / .4); }
+.morning-card .photo-back { width: 8.5rem; aspect-ratio: 160 / 210; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  background: #efe6cf; box-shadow: 0 8px 16px rgb(0 0 0 / .3); rotate: 2deg; }
+.morning-card .photo-back p { margin: 0; font: 500 1.7rem/1.3 "Caveat", cursive; color: var(--m-hand); }
+.morning-card .cu-buttons button + button { margin-left: .6rem; }
+.morning-card .cu-calendar svg { display: block; width: min(16rem, 70vw); height: auto; margin: 0 auto; }
+.morning-card .cu-help { margin: .8rem 0 0; font-size: .9rem; text-align: center; color: #4a3e2a; }
+/* The notes in the drawer: a page torn from his log. */
+.morning-card .cu-notes { padding: .4rem 0 .4rem 1rem; border-left: 2px solid rgb(150 50 40 / .45); }
+.morning-card .cu-notes p + p { margin-top: .6rem; }
+/* Below the rules, in a shakier hand: "I have none left." [R20.9] */
+.morning-card .cu-notes p:last-child { margin-top: 1.1rem; font-size: 1.35rem; rotate: -1.5deg; opacity: .85; }
+
+/* The lock: four brass number wheels. */
+.morning-card .cu-lock { display: flex; justify-content: center; gap: .7rem; padding: 1rem; background: linear-gradient(#6a4c1c, #c29a52 45%, #5a3e14); border-radius: 6px; }
+.morning-card .wheel {
+  width: 3.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: .3rem 0;
+  background: linear-gradient(#cdb98a, #f0e2b8 40%, #f0e2b8 60%, #b59e6c);
+  border-radius: 4px;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / .4);
+  cursor: ns-resize;
+  user-select: none;
+}
+.morning-card .wheel b { font: 2rem/1.2 "Special Elite", "Courier New", monospace; color: #2a1a08; }
+.morning-card .wheel span { font-size: .8rem; color: #5a4520; }
+.morning-card .wheel:focus-visible { outline: 3px solid #2a1a08; outline-offset: 2px; }
+.morning-card .cu-buttons { margin: 1.1rem 0 0; text-align: center; }
+.morning-card .cu-buttons button {
+  padding: .45rem 1.1rem;
+  font: 1rem "IM Fell English SC", serif;
+  color: var(--m-paper);
+  background: var(--m-ink);
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.morning-card .cu-buttons button:focus-visible { outline: 3px solid #8a6a2a; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .morning-date, .morning-room, .morning-hint, .morning-bed { transition: none; }
+  .morning .art.lit { transform: none; }
+  .morning .clock .pendulum { animation: none; }
+  .morning-card .cu-picture * { animation: none !important; }
+  .morning-card { animation: none; }
+}
+/* A tall, narrow screen: the room keeps the screen's height and scrolls sideways. */
+@media (max-aspect-ratio: 1/1) {
+  .morning-room { overflow-x: auto; overflow-y: hidden; }
+  .morning .morning-scene { position: relative; width: auto; height: 100%; aspect-ratio: 16 / 9; }
+  .morning-hint { top: .9rem; bottom: auto; left: 1rem; transform: none; width: calc(100% - 8rem); white-space: normal; text-align: left; }
+}

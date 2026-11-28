@@ -106,7 +106,7 @@ export function panelHtml() {
     <button type="button" class="jp-fold" aria-expanded="true" aria-controls="jp-body">Fold</button></div>
   <p class="jp-sound" role="status">Click anywhere to enable sound</p>
   <div id="jp-body" class="jp-body">
-    <fieldset><legend>Jump to</legend>${b('day-1', 'Day 1')}${b('day-2', 'Day 2')}${b('day-3', 'Day 3')}${b('dawn', 'Dawn')}${b('closing', 'Closing')}</fieldset>
+    <fieldset><legend>Jump to</legend>${b('day-1', 'Day 1')}${b('day-2', 'Day 2')}${b('day-3', 'Day 3')}${b('dawn', 'Dawn')}${b('morning-1', 'Morning 1')}${b('closing', 'Closing')}</fieldset>
     <fieldset><legend>Cheats</legend>${b('solve-letter', 'Type the letter')}${b('solve-message', 'Type the message')}${b('skip', 'Skip message')}
       ${b('life-plus', '+1 life')}${b('life-full', 'Full galvanometer')}${b('life-minus', '−1 life')}
       <label><input type="checkbox" data-judge="infinite"> Infinite lives</label>
@@ -166,6 +166,7 @@ export function mountJudge(root, ctx, { welcome = true } = {}) {
     'day-2': () => ctx.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2 }),
     'day-3': () => ctx.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3 }),
     dawn: () => ctx.dawn(),
+    'morning-1': () => ctx.morning(1),
     closing: () => ctx.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'closing' }),
     'solve-letter': () => ctx.autoSolve('letter'),
     'solve-message': () => ctx.autoSolve('message'),
