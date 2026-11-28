@@ -365,9 +365,8 @@ function roomDay({ coin, pile, look }) {
       <rect x="2" y="3" width="96" height="58" fill="#000" opacity=".18" filter="url(#ro-shadow)"/>
       <rect width="96" height="58" fill="#f7f4ea" stroke="#d8d0bc" stroke-width=".8"/>
       <text x="48" y="12" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="7" fill="#1e1a16">Bank of England</text>
-      <text x="10" y="34" font-family="Caveat, cursive" font-size="12" fill="#1e1a16">Five Pounds</text>
-      <path stroke="#1e1a16" stroke-width=".6" opacity=".6" d="M10 19 H86 M10 23 H70 M10 41 H80 M10 46 H60"/>
-      <circle cx="80" cy="34" r="7" fill="none" stroke="#1e1a16" stroke-width=".6" opacity=".6"/>
+      <text x="10" y="37" font-family="Caveat, cursive" font-size="12" fill="#1e1a16">Five Pounds</text>
+      <path stroke="#1e1a16" stroke-width=".6" opacity=".6" d="M10 18 H86 M10 22 H70 M10 44 H80 M10 49 H60"/>
     </g>`;
   // A heap of gold sovereigns: nothing but coins, tipped out in a mound. Each row of coins lies a
   // little higher and narrower than the one in front of it, drawn from the back row to the front, so
