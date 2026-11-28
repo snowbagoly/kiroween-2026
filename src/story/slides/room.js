@@ -546,17 +546,17 @@ function victorianTown(look) {
     ${landmarks}
     ${row(276, 0.5, [26, 46], [34, 64], { walls: [look.far], roofs: [look.farDark], gables: look.gables, windows: false, flat: true })}
     ${haze(232, 64, amount)}
-    ${row(348, 0.8, [48, 70], [40, 72], { walls: look.walls, roofs: look.roofs, gables: look.gables, windows: true })}
+    ${row(348, 0.8, [48, 70], [80, 130], { walls: look.walls, roofs: look.roofs, gables: look.gables, windows: true })}
     ${haze(310, 52, amount * 0.6)}
-    ${row(440, 1.15, [52, 78], [48, 84], { walls: look.walls, roofs: look.roofs, gables: look.gables, windows: true, brick: look.brick })}
-    <path fill="url(#vt-slate)" d="M940 490 V458 L1190 434 L1440 452 V490Z"/>
-    <path fill="none" stroke="${look.slate[1]}" stroke-width="3" d="M940 458 L1190 434 L1440 452"/>
-    <path fill="url(#vt-stack)" d="M1300 446 V214 h52 v232Z"/>
+    ${row(440, 1.15, [52, 78], [90, 150], { walls: look.walls, roofs: look.roofs, gables: look.gables, windows: true, brick: look.brick })}
+    <path fill="url(#vt-stack)" d="M1300 446 V214 h52 v240Z"/>
     <rect x="1295" y="206" width="62" height="9" fill="${look.cap}"/>
     <g fill="${look.pots}"><path d="M1305 206 v-20 h10 v20z M1321 206 v-28 h11 v28z M1338 206 v-18 h10 v18z"/></g>
     <g fill="${look.cap}"><rect x="1303" y="184" width="14" height="3"/><rect x="1319" y="176" width="15" height="3"/><rect x="1336" y="186" width="14" height="3"/></g>
-    <path fill="#3a3030" transform="translate(64 4)" d="M1146 430 c-2 -8 0 -16 4 -18 l-1 -6 l3 3 h4 l3 -3 l-1 6 c4 2 6 10 4 18z"/>
-    <path fill="none" stroke="#3a3030" stroke-width="2.4" stroke-linecap="round" transform="translate(64 4)" d="M1162 428 q12 2 10 -8 q-1 -4 2 -6"/>`;
+    <path fill="url(#vt-slate)" d="M940 490 V458 L1190 434 L1440 452 V490Z"/>
+    <path fill="none" stroke="${look.slate[1]}" stroke-width="3" d="M940 458 L1190 434 L1440 452"/>
+    <path fill="#3a3030" transform="translate(64 7)" d="M1146 430 c-2 -8 0 -16 4 -18 l-1 -6 l3 3 h4 l3 -3 l-1 6 c4 2 6 10 4 18z"/>
+    <path fill="none" stroke="#3a3030" stroke-width="2.4" stroke-linecap="round" transform="translate(64 7)" d="M1162 428 q12 2 10 -8 q-1 -4 2 -6"/>`;
 }
 
 // Three Victorian towns to choose from.
@@ -583,4 +583,4 @@ export const ROOM_TOWNS = {
     balcony: true, gables: 0.12, hazeAmount: 0.25, landmarks: [['clock', 1040], ['spire', 1290]],
   },
 };
-export const ROOM_TOWN = 'london';
+export const ROOM_TOWN = 'spa';
