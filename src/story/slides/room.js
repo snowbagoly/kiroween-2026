@@ -388,8 +388,7 @@ function roomDay({ coin, pile, look }) {
         out += `<g transform="rotate(${tilt} ${x.toFixed(1)} ${(y + 2).toFixed(1)})">${coin(x, y + ((k * 5) % 4), r, metal)}</g>`;
       }
     }
-    return `<ellipse cx="${cx}" cy="${base + 6}" rx="${width + 10}" ry="12" fill="#000" opacity=".28" filter="url(#ro-shadow)"/>
-      <ellipse cx="${cx}" cy="${base - 8}" rx="${width * 0.8}" ry="16" fill="${metal[1]}"/>
+    return `<ellipse cx="${cx + 6}" cy="${base + 4}" rx="${width - 6}" ry="9" fill="#000" opacity=".22" filter="url(#ro-shadow)"/>
       ${out}`;
   };
   // A bundle of notes, squared up and held by a paper band, as the bank pays them out.
@@ -435,15 +434,19 @@ function roomDay({ coin, pile, look }) {
         <ellipse cx="996" cy="716" rx="22" ry="6" fill="#000" opacity=".25" filter="url(#ro-shadow)"/>
         ${pile(990, 714, 12, 7, GOLD)}${pile(1016, 722, 12, 4, SILVER)}
         ${coin(796, 742, 11, GOLD)}${coin(978, 744, 11, GOLD)}${coin(1024, 742, 8, SILVER)}
-        <g transform="translate(1110 712)">
-          <ellipse cx="0" cy="16" rx="66" ry="12" fill="#000" opacity=".25" filter="url(#ro-shadow)"/>
-          <!-- The bag, lying on its side, its mouth toward us. -->
-          <path fill="#6a3e22" d="M14 -26 C44 -34 66 -14 62 6 C58 22 30 24 8 18 C-6 14 -8 -18 14 -26Z"/>
-          <path fill="none" stroke="#4a2a16" stroke-width="2" d="M30 -26 C38 -10 40 6 34 20 M48 -22 C54 -8 54 6 48 18"/>
-          <ellipse cx="6" cy="-4" rx="10" ry="20" fill="#3a2010"/>
-          <path fill="none" stroke="#c39a3e" stroke-width="2" d="M6 -24 C16 -18 18 10 8 16"/>
-          <path fill="none" stroke="#c8a86a" stroke-width="1.6" d="M2 -22 C-14 -30 -22 -18 -16 -10"/>
-          ${coin(-6, 8, 11, GOLD)}${coin(-26, 14, 11, GOLD)}${coin(-14, 22, 10, GOLD)}${coin(-44, 18, 11, GOLD)}${coin(-34, 28, 9, SILVER)}${coin(-60, 26, 10, GOLD)}
+        <g transform="translate(1108 726)">
+          <ellipse cx="4" cy="2" rx="48" ry="9" fill="#000" opacity=".25" filter="url(#ro-shadow)"/>
+          <path fill="#7a4a28" d="M-12 -58 C-20 -50 -44 -36 -44 -12 C-44 2 -26 6 0 6 C26 6 44 2 44 -12 C44 -36 20 -50 12 -58Z"/>
+          <path fill="#5e361c" d="M-44 -12 C-44 2 -26 6 0 6 C26 6 44 2 44 -12 C38 -4 22 0 0 0 C-22 0 -38 -4 -44 -12Z"/>
+          <path fill="none" stroke="#9a6236" stroke-width="2" opacity=".7" d="M-30 -36 C-36 -26 -36 -14 -30 -6 M-14 -48 C-20 -34 -22 -18 -16 -4"/>
+          <path fill="none" stroke="#5e361c" stroke-width="1.6" d="M18 -50 C24 -36 26 -20 22 -4 M4 -54 C8 -40 8 -22 6 -2"/>
+          <!-- The gathered neck, the cord tied round it, and the mouth folded over. -->
+          <path fill="#6a3e22" d="M-12 -58 C-8 -62 8 -62 12 -58 C16 -66 20 -74 14 -78 C6 -72 -6 -72 -14 -78 C-20 -74 -16 -66 -12 -58Z"/>
+          <path fill="none" stroke="#4a2a16" stroke-width="1.2" d="M-8 -60 L-10 -74 M0 -61 V-73 M8 -60 L10 -74"/>
+          <path fill="none" stroke="#c8a86a" stroke-width="3" stroke-linecap="round" d="M-13 -60 C-4 -55 4 -55 13 -60"/>
+          <path fill="none" stroke="#c8a86a" stroke-width="2" stroke-linecap="round" d="M10 -58 C18 -50 22 -44 18 -36 M12 -58 C20 -56 28 -54 30 -46"/>
+          <circle cx="11" cy="-58" r="3" fill="#b8944e"/>
+          ${coin(-40, 10, 10, GOLD)}${coin(-22, 14, 10, GOLD)}${coin(32, 12, 9, SILVER)}${coin(-56, 16, 9, GOLD)}
         </g>
       </g>`,
   };
