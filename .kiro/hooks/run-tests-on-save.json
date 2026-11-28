@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run the tests on save",
+      "description": "When a source, test or build file is saved, run the unit and property tests (npm test), so a break shows at once.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(src|test)/.*\\.(js|css)$|(^|/)(build\\.mjs|index\\.html)$",
+      "action": { "type": "command", "command": "npm test" },
+      "timeout": 120
+    }
+  ]
+}
