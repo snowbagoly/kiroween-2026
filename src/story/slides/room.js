@@ -149,6 +149,7 @@ export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}
             <ellipse cx="1060" cy="300" rx="160" ry="22"/><ellipse cx="1330" cy="282" rx="190" ry="26"/><ellipse cx="1200" cy="330" rx="240" ry="18"/>
           </g>
         </g>
+        <g class="night-only">
         <g transform="translate(0 -86)">
           <!-- Far off: a spire with its clock lit, a mill chimney, the dome of the town hall, a gasholder. -->
           <g fill="url(#ro-far)">
@@ -209,7 +210,6 @@ export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}
           <path fill="#151418" d="M1058 296 h22 v4 h-22z"/>
           <path fill="none" stroke="#151418" stroke-width="1.2" d="M1078 300 V318"/>
           <path fill="#100f13" d="M1054 312 h16 v26 h-16z M1054 352 h16 v26 h-16z"/>
-          <!--day:doors-->
                     <g class="night-only" fill="#d9a050" opacity=".7"><rect x="1400" y="330" width="7" height="9"/><rect x="1020" y="404" width="7" height="9"/><rect x="1112" y="394" width="6" height="8"/>
             <rect x="1312" y="410" width="7" height="9"/><rect x="1410" y="408" width="6" height="8"/></g>
         </g>
@@ -217,9 +217,7 @@ export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}
         <!-- The nearest roof, its slates shining wet, a chimney stack, and a cat sitting out the rain on the ridge. -->
         <path fill="#0f0f12" d="M948 484 V452 L1190 424 L1432 446 V484Z"/>
         <path fill="none" stroke="#3a3a42" stroke-width="1" opacity=".5" d="M948 462 L1190 434 L1432 456 M948 472 L1190 444 L1432 466"/>
-        <!--day:roof-->
         <path fill="#0b0b0d" d="M1300 440 V210 h56 v230Z M1296 210 h64 v-8 h-64z M1304 202 v-22 h11 v22z M1321 202 v-30 h12 v30z M1339 202 v-20 h11 v20z"/>
-        <!--day:stack-->
         <g class="plume plume-near" fill="url(#ro-puff-near)">
           <ellipse cx="1327" cy="170" rx="9" ry="6" style="--delay: 0s"/><ellipse cx="1327" cy="170" rx="9" ry="6" style="--delay: -0.6s"/>
           <ellipse cx="1327" cy="170" rx="9" ry="6" style="--delay: -1.2s"/><ellipse cx="1327" cy="170" rx="9" ry="6" style="--delay: -1.8s"/>
@@ -228,6 +226,8 @@ export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}
         </g>
         <path fill="#060607" transform="translate(64 2)" d="M1146 430 c-2 -8 0 -16 4 -18 l-1 -6 l3 3 h4 l3 -3 l-1 6 c4 2 6 10 4 18z"/>
         <path fill="none" stroke="#060607" stroke-width="2.4" stroke-linecap="round" transform="translate(64 2)" d="M1162 428 q12 2 10 -8 q-1 -4 2 -6"/>
+        </g>
+        <!--day:town-->
         <!-- The rain falling outside, and on the glass drops sitting and sliding down. -->
         <g class="drizzle drizzle-far night-only" opacity=".14"><rect x="748" y="-400" width="900" height="1300" fill="url(#ro-rain)"/></g>
         <g class="night-only" fill="#b8a888" opacity=".7" data-drops='[{"x": [952, 1428], "y": [62, 478], "n": 110, "seed": 211, "r": [0.8, 2.4]}, {"x": [952, 1428], "y": [252, 260], "n": 22, "seed": 212, "r": [1, 1.8]}]'></g>
@@ -337,7 +337,7 @@ export const roomScene = (_prefix = 'of', { day = false, town = ROOM_TOWN } = {}
   </svg>`;
   if (!day) return svg;
   const look = ROOM_TOWNS[town] ?? ROOM_TOWNS[ROOM_TOWN];
-  return withDayParts(inDaylight(svg, { ...ROOM_KEEP, ...look.colors }), roomDay({ coin, pile, look }));
+  return withDayParts(inDaylight(svg, ROOM_KEEP), roomDay({ coin, pile, look }));
 };
 
 // Colours kept as they are by day, or given their own: a clear sky in the window, a cream and sage
@@ -387,27 +387,8 @@ function roomDay({ coin, pile, look }) {
       <path fill="#a87c28" d="M${cx - 92} ${base + 6} C${cx - 70} ${base - 30} ${cx - 30} ${base - 66} ${cx} ${base - 70} C${cx + 30} ${base - 66} ${cx + 70} ${base - 30} ${cx + 92} ${base + 6} Q${cx} ${base + 20} ${cx - 92} ${base + 6}Z"/>
       ${coins}${coin(cx - 104, base + 14, 11, metal)}${coin(cx + 108, base + 10, 12, metal)}${coin(cx + 82, base + 24, 10, metal)}`;
   };
-  // The town in the window, as the look has it: a frame round the warehouse's loading doors, the
-  // near roof's tiles or slates, and brick on the chimney stack.
-  const town = {
-    doors: [312, 352].map((y) => `<rect x="1053" y="${y - 1}" width="18" height="28" fill="none" stroke="${look.frame}" stroke-width="1.6"/>
-      <path stroke="${look.frame}" stroke-width="1" d="M1062 ${y} V${y + 26}"/><rect x="1051" y="${y + 26}" width="22" height="3" fill="${look.frame}"/>`).join(''),
-    roof: `<defs><pattern id="ro-roof" width="${look.roofW}" height="${look.roofH}" patternUnits="userSpaceOnUse" patternTransform="skewY(-6.5)">
-        <rect width="${look.roofW}" height="${look.roofH}" fill="${look.roof[0]}"/>
-        <path fill="none" stroke="${look.roof[1]}" stroke-width="1.2" d="M0 ${look.roofH - 0.6} H${look.roofW} M${look.roofW / 2} 0 V${look.roofH}"/>
-        <rect x="1" y="1" width="${look.roofW / 2 - 2}" height="${look.roofH / 2}" fill="${look.roof[2]}" opacity=".4"/>
-      </pattern></defs>
-      <path fill="url(#ro-roof)" d="M948 484 V452 L1190 424 L1432 446 V484Z"/>
-      <path fill="none" stroke="${look.roof[1]}" stroke-width="3" d="M948 452 L1190 424 L1432 446"/>`,
-    stack: `<defs><pattern id="ro-stack" width="16" height="8" patternUnits="userSpaceOnUse">
-        <rect width="16" height="8" fill="${look.stack[0]}"/><path fill="none" stroke="${look.stack[1]}" stroke-width="1" d="M0 .5 H16 M0 4.5 H16 M.5 0 V4 M8.5 4 V8"/>
-      </pattern></defs>
-      <path fill="url(#ro-stack)" d="M1300 440 V210 h56 v230Z"/>
-      <path fill="${look.cap}" d="M1296 210 h64 v-8 h-64z"/>
-      <g fill="${look.pots}"><path d="M1304 202 v-22 h11 v22z M1321 202 v-30 h12 v30z M1339 202 v-20 h11 v20z"/></g>`,
-  };
   return {
-    ...town,
+    town: victorianTown(look),
     // A gilt mirror on the papered wall, catching the window.
     wall: `<g transform="translate(150 70)">
         <rect x="-6" y="-6" width="312" height="392" rx="8" fill="#000" opacity=".18" filter="url(#ro-shadow)"/>
@@ -454,26 +435,152 @@ function roomDay({ coin, pile, look }) {
   };
 }
 
-// The town in the window by day, in a few looks. `colors` replace the night's town colours; the rest
-// draws the windows, the near roof and the chimney stack.
+// The town outside the window by day: Victorian terraces in rows going back, steep slate roofs,
+// chimney stacks with pots, rows of white sash windows, landmarks on the skyline, a light haze of
+// coal smoke between the rows, and the slate roof and brick stack right outside, with the cat.
+// Seeded, so it is drawn the same each time.
+function victorianTown(look) {
+  let n = 20261128;
+  const rnd = () => { n = (n * 1103515245 + 12345) % 2147483648; return n / 2147483648; };
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const f = (v) => v.toFixed(1);
+
+  const chimney = (cx, top, s, wall) => {
+    const w = 10 * s;
+    const h = 12 * s;
+    const k = 2 + Math.floor(rnd() * 2);
+    let pots = '';
+    for (let i = 0; i < k; i++) {
+      const px = cx - w / 2 + (w * (i + 0.5)) / k;
+      pots += `<rect x="${f(px - 1.4 * s)}" y="${f(top - h - 6 * s)}" width="${f(2.8 * s)}" height="${f(5 * s)}" fill="${look.pots}"/>`;
+    }
+    return `<rect x="${f(cx - w / 2)}" y="${f(top - h)}" width="${f(w)}" height="${f(h + 6 * s)}" fill="${wall}"/>`
+      + `<rect x="${f(cx - w / 2 - s)}" y="${f(top - h - 1.6 * s)}" width="${f(w + 2 * s)}" height="${f(2 * s)}" fill="${look.cap}"/>${pots}`;
+  };
+
+  const house = (x, w, base, h, s, { wall, roof, gable, windows, brick, flat }) => {
+    const top = base - h;
+    let out = `<rect x="${f(x)}" y="${f(top)}" width="${f(w + 0.5)}" height="${f(h + 60)}" fill="${wall}"/>`;
+    if (brick) out += `<rect x="${f(x)}" y="${f(top)}" width="${f(w + 0.5)}" height="${f(h + 60)}" fill="url(#vt-brick)"/>`;
+    if (windows) {
+      const ww = 6 * s;
+      const wh = 10 * s;
+      const cols = Math.max(1, Math.floor((w - 6 * s) / (14 * s)));
+      const rows = Math.max(1, Math.floor((h - 6 * s) / (19 * s)));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const wx = x + (w * (c + 0.5)) / cols - ww / 2;
+          const wy = top + 7 * s + r * 19 * s;
+          out += `<rect x="${f(wx - s)}" y="${f(wy - 2.4 * s)}" width="${f(ww + 2 * s)}" height="${f(1.6 * s)}" fill="${look.lintel}"/>`
+            + `<rect x="${f(wx)}" y="${f(wy)}" width="${f(ww)}" height="${f(wh)}" fill="${look.glass}" stroke="${look.frame}" stroke-width="${f(1.1 * s)}"/>`
+            + `<path stroke="${look.frame}" stroke-width="${f(0.8 * s)}" d="M${f(wx)} ${f(wy + wh / 2)} h${f(ww)}"/>`;
+          if (look.balcony && r === 0) out += `<path stroke="#3a3a3a" stroke-width="${f(0.7 * s)}" fill="none" d="M${f(wx - 2 * s)} ${f(wy + wh + 1.5 * s)} h${f(ww + 4 * s)} M${f(wx - 2 * s)} ${f(wy + wh - 2 * s)} h${f(ww + 4 * s)}"/>`;
+        }
+      }
+    }
+    // Steep slate roofs: a gable facing the street, or a roof pitched along it.
+    const roofH = gable ? w * (0.45 + rnd() * 0.15) : (10 + rnd() * 7) * s;
+    const ridge = top - roofH;
+    const stacks = gable ? [x + w * (0.25 + rnd() * 0.5)] : [x + 6 * s, x + w - 6 * s].filter(() => rnd() < 0.8);
+    out += stacks.map((cx) => chimney(cx, gable ? top - roofH * 0.55 : ridge + 2 * s, s, wall)).join('');
+    if (gable) {
+      out += `<path fill="${roof}" d="M${f(x - s)} ${f(top)} L${f(x + w / 2)} ${f(ridge)} L${f(x + w + s)} ${f(top)}Z"/>`
+        + `<path fill="none" stroke="${look.frame}" stroke-width="${f(1.2 * s)}" opacity=".6" d="M${f(x - s)} ${f(top)} L${f(x + w / 2)} ${f(ridge)} L${f(x + w + s)} ${f(top)}"/>`;
+    } else {
+      out += `<path fill="${roof}" d="M${f(x - s)} ${f(top)} L${f(x + 4 * s)} ${f(ridge)} L${f(x + w - 4 * s)} ${f(ridge)} L${f(x + w + s)} ${f(top)}Z"/>`;
+      if (!flat) out += `<path fill="none" stroke="#000" stroke-opacity=".12" stroke-width="${f(0.6 * s)}" d="M${f(x)} ${f(top - roofH / 3)} H${f(x + w)} M${f(x + 2 * s)} ${f(top - (2 * roofH) / 3)} H${f(x + w - 2 * s)}"/>`;
+    }
+    return out;
+  };
+
+  const row = (base, s, [hMin, hMax], [wMin, wMax], { walls, roofs, gables, windows, brick, flat }) => {
+    let out = '';
+    let x = 930;
+    while (x < 1445) {
+      const w = (wMin + rnd() * (wMax - wMin)) * s;
+      const h = (hMin + rnd() * (hMax - hMin)) * s;
+      out += house(x, w, base, h, s, { wall: pick(walls), roof: pick(roofs), gable: rnd() < gables, windows, brick, flat });
+      x += w + (rnd() < 0.12 ? 5 * s : 0);
+    }
+    return out;
+  };
+
+  // Landmarks on the skyline, in the distance colour.
+  const c = look.farDark;
+  const LANDMARKS = {
+    spire: (x, base, s) => `<rect x="${f(x - 9 * s)}" y="${f(base - 60 * s)}" width="${f(18 * s)}" height="${f(62 * s)}" fill="${c}"/>`
+      + `<path fill="${c}" d="M${f(x - 10 * s)} ${f(base - 60 * s)} L${f(x)} ${f(base - 140 * s)} L${f(x + 10 * s)} ${f(base - 60 * s)}Z"/>`
+      + `<path fill="${look.far}" d="M${f(x - 4 * s)} ${f(base - 50 * s)} h${f(3 * s)} v${f(-8 * s)} a${f(1.5 * s)} ${f(1.5 * s)} 0 0 1 ${f(-3 * s)} 0z M${f(x + 1 * s)} ${f(base - 50 * s)} h${f(3 * s)} v${f(-8 * s)} a${f(1.5 * s)} ${f(1.5 * s)} 0 0 0 ${f(-3 * s)} 0z"/>`
+      + `<path stroke="${c}" stroke-width="${f(1.2 * s)}" d="M${f(x)} ${f(base - 140 * s)} v${f(-8 * s)} M${f(x - 3 * s)} ${f(base - 145 * s)} h${f(6 * s)}"/>`,
+    clock: (x, base, s) => `<rect x="${f(x - 10 * s)}" y="${f(base - 110 * s)}" width="${f(20 * s)}" height="${f(112 * s)}" fill="${c}"/>`
+      + `<rect x="${f(x - 12 * s)}" y="${f(base - 96 * s)}" width="${f(24 * s)}" height="${f(24 * s)}" fill="${c}"/>`
+      + `<circle cx="${f(x)}" cy="${f(base - 84 * s)}" r="${f(8 * s)}" fill="#f4f0e6"/>`
+      + `<path stroke="${c}" stroke-width="${f(1.2 * s)}" stroke-linecap="round" d="M${f(x)} ${f(base - 84 * s)} v${f(-6 * s)} M${f(x)} ${f(base - 84 * s)} l${f(4 * s)} ${f(2 * s)}"/>`
+      + `<path fill="${c}" d="M${f(x - 12 * s)} ${f(base - 110 * s)} L${f(x)} ${f(base - 138 * s)} L${f(x + 12 * s)} ${f(base - 110 * s)}Z"/>`
+      + `<path stroke="${c}" stroke-width="${f(1.2 * s)}" d="M${f(x)} ${f(base - 138 * s)} v${f(-8 * s)}"/>`,
+    mill: (x, base, s) => `<path fill="${c}" d="M${f(x - 7 * s)} ${f(base)} L${f(x - 4.5 * s)} ${f(base - 130 * s)} H${f(x + 4.5 * s)} L${f(x + 7 * s)} ${f(base)}Z"/>`
+      + `<rect x="${f(x - 6 * s)}" y="${f(base - 136 * s)}" width="${f(12 * s)}" height="${f(7 * s)}" fill="${c}"/>`
+      + `<g fill="${look.haze}" opacity=".7"><ellipse cx="${f(x + 8 * s)}" cy="${f(base - 146 * s)}" rx="${f(10 * s)}" ry="${f(6 * s)}"/><ellipse cx="${f(x + 26 * s)}" cy="${f(base - 156 * s)}" rx="${f(16 * s)}" ry="${f(8 * s)}" opacity=".7"/><ellipse cx="${f(x + 52 * s)}" cy="${f(base - 162 * s)}" rx="${f(22 * s)}" ry="${f(9 * s)}" opacity=".45"/></g>`,
+    gasholder: (x, base, s) => `<rect x="${f(x - 30 * s)}" y="${f(base - 34 * s)}" width="${f(60 * s)}" height="${f(36 * s)}" fill="${c}" opacity=".85"/>`
+      + `<path fill="none" stroke="${c}" stroke-width="${f(1.4 * s)}" d="M${f(x - 34 * s)} ${f(base)} V${f(base - 56 * s)} M${f(x - 12 * s)} ${f(base)} V${f(base - 56 * s)} M${f(x + 12 * s)} ${f(base)} V${f(base - 56 * s)} M${f(x + 34 * s)} ${f(base)} V${f(base - 56 * s)} M${f(x - 34 * s)} ${f(base - 56 * s)} H${f(x + 34 * s)} M${f(x - 34 * s)} ${f(base - 28 * s)} H${f(x + 34 * s)}"/>`,
+  };
+  const landmarks = look.landmarks.map(([name, x]) => LANDMARKS[name](x, 276, 0.9)).join('');
+  const haze = (y, h, o) => `<rect x="940" y="${y}" width="500" height="${h}" fill="url(#vt-haze)" opacity="${o}"/>`;
+  const amount = look.hazeAmount ?? 0.4;
+
+  return `<defs>
+      <pattern id="vt-brick" width="10" height="5" patternUnits="userSpaceOnUse">
+        <path fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width=".7" d="M0 .4 H10 M0 2.9 H10 M.4 0 V2.5 M5.4 2.5 V5"/>
+      </pattern>
+      <pattern id="vt-stack" width="14" height="7" patternUnits="userSpaceOnUse">
+        <rect width="14" height="7" fill="${look.stack[0]}"/><path fill="none" stroke="${look.stack[1]}" stroke-width="1" d="M0 .5 H14 M0 4 H14 M.5 0 V3.5 M7.5 3.5 V7"/>
+      </pattern>
+      <pattern id="vt-slate" width="16" height="7" patternUnits="userSpaceOnUse" patternTransform="skewY(-4)">
+        <rect width="16" height="7" fill="${look.slate[0]}"/><path fill="none" stroke="${look.slate[1]}" stroke-width="1.1" d="M0 6.5 H16 M8 0 V7"/>
+        <rect x="1" y="1" width="6" height="3" fill="${look.slate[2]}" opacity=".35"/>
+      </pattern>
+      <linearGradient id="vt-haze" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${look.haze}" stop-opacity="0"/><stop offset=".6" stop-color="${look.haze}"/><stop offset="1" stop-color="${look.haze}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    ${landmarks}
+    ${row(276, 0.5, [26, 46], [34, 64], { walls: [look.far], roofs: [look.farDark], gables: look.gables, windows: false, flat: true })}
+    ${haze(232, 64, amount)}
+    ${row(348, 0.8, [48, 70], [40, 72], { walls: look.walls, roofs: look.roofs, gables: look.gables, windows: true })}
+    ${haze(310, 52, amount * 0.6)}
+    ${row(440, 1.15, [52, 78], [48, 84], { walls: look.walls, roofs: look.roofs, gables: look.gables, windows: true, brick: look.brick })}
+    <path fill="url(#vt-slate)" d="M940 490 V458 L1190 434 L1440 452 V490Z"/>
+    <path fill="none" stroke="${look.slate[1]}" stroke-width="3" d="M940 458 L1190 434 L1440 452"/>
+    <path fill="url(#vt-stack)" d="M1300 446 V214 h52 v232Z"/>
+    <rect x="1295" y="206" width="62" height="9" fill="${look.cap}"/>
+    <g fill="${look.pots}"><path d="M1305 206 v-20 h10 v20z M1321 206 v-28 h11 v28z M1338 206 v-18 h10 v18z"/></g>
+    <g fill="${look.cap}"><rect x="1303" y="184" width="14" height="3"/><rect x="1319" y="176" width="15" height="3"/><rect x="1336" y="186" width="14" height="3"/></g>
+    <path fill="#3a3030" transform="translate(64 4)" d="M1146 430 c-2 -8 0 -16 4 -18 l-1 -6 l3 3 h4 l3 -3 l-1 6 c4 2 6 10 4 18z"/>
+    <path fill="none" stroke="#3a3030" stroke-width="2.4" stroke-linecap="round" transform="translate(64 4)" d="M1162 428 q12 2 10 -8 q-1 -4 2 -6"/>`;
+}
+
+// Three Victorian towns to choose from.
 export const ROOM_TOWNS = {
-  // Warm stone far off, brick and red clay tiles near.
-  stone: {
-    colors: { '#2c2421': '#d6c6b0', '#3e3128': '#e2d2ba', '#241e1c': '#c6ae94', '#342922': '#d0b89c', '#1c1819': '#b4927a', '#2a221f': '#bea088', '#151418': '#9a6e56', '#0f0f12': '#a85a3c' },
-    glass: '#a9c6e0', frame: '#f4ead6', roof: ['#b25a3a', '#7a3622', '#d8805a'], roofW: 14, roofH: 8,
-    stack: ['#a8644c', '#d2ab92'], cap: '#e6d8b8', pots: '#b5653e',
+  // London: yellow stock brick with some red, grey slate, a church spire and a clock tower.
+  london: {
+    walls: ['#d9c48e', '#ccb378', '#e3d09e', '#c7ad74', '#b8644a'], roofs: ['#6c7482', '#5f6775', '#77808e'],
+    far: '#b4bfcc', farDark: '#9aa6b6', haze: '#cdd4dc', glass: '#9fb9d2', frame: '#f6f2ea', lintel: '#ece4d0',
+    pots: '#b5653e', cap: '#e6dcc4', stack: ['#c9b07a', '#ece0c0'], slate: ['#5f6775', '#46505c', '#7a8290'],
+    brick: true, gables: 0.25, landmarks: [['spire', 1012], ['clock', 1250]],
   },
-  // Red brick terraces under blue-grey slates.
-  slate: {
-    colors: { '#2c2421': '#c4b0a6', '#3e3128': '#cfbcb0', '#241e1c': '#b07a66', '#342922': '#ba8670', '#1c1819': '#9a5e4a', '#2a221f': '#a66852', '#151418': '#8c4e3c', '#0f0f12': '#6a7486' },
-    glass: '#b4cee4', frame: '#ffffff', roof: ['#6a7486', '#4a5262', '#8a94a6'], roofW: 18, roofH: 7,
-    stack: ['#9a5a44', '#c8a08a'], cap: '#d8d0c0', pots: '#a85a38',
+  // A mill town: red brick, dark slate, a mill chimney, a gasholder and a spire, more smoke.
+  mill: {
+    walls: ['#a85440', '#9a4a38', '#b4604a', '#8e4434', '#a0503c'], roofs: ['#4e5664', '#58606e', '#465060'],
+    far: '#a6adb8', farDark: '#8a929e', haze: '#c2c4ca', glass: '#a4bcd2', frame: '#f2ece0', lintel: '#d8ccb4',
+    pots: '#a85a38', cap: '#d8d0c0', stack: ['#9a5a44', '#c8a08a'], slate: ['#4e5664', '#3a414c', '#6a7280'],
+    brick: true, gables: 0.2, hazeAmount: 0.55, landmarks: [['spire', 1000], ['mill', 1118], ['gasholder', 1395]],
   },
-  // A bright, painted town: cream, butter yellow and rose fronts, terracotta roofs.
-  painted: {
-    colors: { '#2c2421': '#e8dcc4', '#3e3128': '#efe4cc', '#241e1c': '#ecd68e', '#342922': '#f2e0a2', '#1c1819': '#e2a69a', '#2a221f': '#eab4a8', '#151418': '#b8c89a', '#0f0f12': '#c0643c' },
-    glass: '#9cc0e4', frame: '#ffffff', roof: ['#c0643c', '#8a3e22', '#e48a5c'], roofW: 12, roofH: 8,
-    stack: ['#c07a5a', '#ecc8b0'], cap: '#f2ead8', pots: '#c06a40',
+  // A spa or seaside town: cream stucco terraces with iron balconies, pale slate, a spire and a clock.
+  spa: {
+    walls: ['#efe8d8', '#e6dcc6', '#f4eee2', '#dcd2bc', '#e9e0ca'], roofs: ['#707a88', '#7c8694', '#68727f'],
+    far: '#bcc8d6', farDark: '#a4b2c2', haze: '#d8e0e8', glass: '#96b4d0', frame: '#ffffff', lintel: '#d6ccb6',
+    pots: '#b8704a', cap: '#f2ead8', stack: ['#e6dcc6', '#c8bca2'], slate: ['#6e7886', '#545e6a', '#8a94a2'],
+    balcony: true, gables: 0.12, hazeAmount: 0.25, landmarks: [['clock', 1040], ['spire', 1290]],
   },
 };
-export const ROOM_TOWN = 'stone';
+export const ROOM_TOWN = 'london';
