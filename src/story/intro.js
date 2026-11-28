@@ -7,6 +7,8 @@ import { advertScene } from './slides/advert.js';
 import { trainScene } from './slides/train.js';
 import { stationScene } from './slides/station.js';
 import { officeScene } from './slides/office.js';
+import { logbookScene } from './slides/logbook.js';
+import { labelScene } from './slides/label.js';
 import { PAINTS } from '../office/drawings.js';
 import { growScenery } from '../office/scenery.js';
 
@@ -19,7 +21,8 @@ export const SLIDE_FADE_IN_MS = 2200; // the next slide coming up out of the dar
 export const BREAK_OFF_MS = 1800; // from the letter breaking off to the office
 export const FADE_OUT_MS = 2200; // the lantern fading into the office; matches story.css
 
-const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene };
+// The mornings' cutscenes (story/arc.js) use the same player with their own slides [R20.8].
+const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene };
 
 // Each slide: its picture, the letter's lines, and its sound picture. wind, rain, drips, wires, train
 // and ticking are how loud (0 to 1); indoors muffles the sounds outside; music plays the nocturne under
@@ -45,7 +48,7 @@ export const STORY_SLIDES = [
   {
     scene: 'train', music: true, indoors: true, wind: 0.1, rain: 0.5, train: 1,
     sounds: [[1500, 'whistle'], [6500, 'bridge']],
-    lines: ['The line runs out past the last town and across the marshes.', 'Nobody else stayed on the train.'],
+    lines: ['The line runs out past the last town and across the marshes.', 'Only the guard stayed on, once an operator himself. He talked telegraphs all the way.'],
   },
   // The shade at the window and the crow in story.css are timed to this slide's letter: if its lines
   // or WRITE_MS_PER_CHAR change, move their animation delays with them.
@@ -69,17 +72,18 @@ export const STORY_SLIDES = [
 ];
 
 // How long a slide takes from coming up to the next one (or the break-off), in ms.
-export function slideMs(slide) {
+// The story's last slide breaks off at once; every other slide, and a cutscene's last, lingers.
+export function slideMs(slide, last = STORY_SLIDES.at(-1)) {
   const writing = slide.lines.reduce((t, line) => t + line.length * WRITE_MS_PER_CHAR + LINE_PAUSE_MS, 1200) - LINE_PAUSE_MS;
-  return writing + (slide === STORY_SLIDES.at(-1) ? 0 : SLIDE_HOLD_MS);
+  return writing + (slide === last ? 0 : SLIDE_HOLD_MS);
 }
 
 // The whole show in ms, without skipping, to the office [R17.5: about 60 to 90 seconds].
 export const storyMs = () => STORY_SLIDES.reduce((t, s, i) => t + slideMs(s) + (i ? SLIDE_FADE_OUT_MS + SLIDE_DARK_MS : 0), 0) + BREAK_OFF_MS;
 
-export function storyHtml() {
-  const slides = STORY_SLIDES.map((s) => SCENE_ART[s.scene]('of')).join('');
-  return `<section class="intro active started" aria-label="The story">
+export function storyHtml(list = STORY_SLIDES, label = 'The story') {
+  const slides = list.map((s) => SCENE_ART[s.scene]('of')).join('');
+  return `<section class="intro active started" aria-label="${label}">
   ${PAINTS}
   <div class="lantern">
     <svg class="lantern-defs" width="0" height="0" aria-hidden="true"><defs>
@@ -95,9 +99,11 @@ export function storyHtml() {
 }
 
 // Plays the show in `parent` with the sounder from story-sound.js. `onDone()` runs once, at the end or on Esc.
-export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
-  from = Math.min(STORY_SLIDES.length - 1, Math.max(0, Math.floor(Number(from)) || 0));
-  parent.insertAdjacentHTML('beforeend', storyHtml());
+// `slides` and `breakOff`: the story ends with the sounder breaking in; a morning's cutscene passes its own
+// slides and `breakOff: false`, and fades out after its last slide [R20.8].
+export function playStory(parent, sound, { onDone = () => {}, from = 0, slides = STORY_SLIDES, breakOff: breaks = true, label } = {}) {
+  from = Math.min(slides.length - 1, Math.max(0, Math.floor(Number(from)) || 0));
+  parent.insertAdjacentHTML('beforeend', storyHtml(slides, label));
   const root = parent.lastElementChild;
   growScenery(root);
   const letterEl = root.querySelector('.intro-letter');
@@ -123,7 +129,7 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
     ambience.fadeOut(SLIDE_FADE_OUT_MS / 1000);
     sound.setWind(0, SLIDE_FADE_OUT_MS / 3000);
     sound.setRoomTone(0, SLIDE_FADE_OUT_MS / 3000);
-    if (!STORY_SLIDES[i].music) sound.piano.stop(SLIDE_FADE_OUT_MS / 1000);
+    if (!slides[i].music) sound.piano.stop(SLIDE_FADE_OUT_MS / 1000);
     later(SLIDE_FADE_OUT_MS + SLIDE_DARK_MS, () => play(i, { fromDark: true }));
   }
 
@@ -131,7 +137,7 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
     clear();
     index = i;
     root.classList.remove('between');
-    const slide = STORY_SLIDES[i];
+    const slide = slides[i];
     if (!slide.music) sound.piano.stop(SLIDE_FADE_OUT_MS / 1000);
     for (const el of root.querySelectorAll('.slide')) el.classList.toggle('shown', el.dataset.scene === slide.scene);
     const fadeIn = fromDark ? SLIDE_FADE_IN_MS / 1000 : 0.5;
@@ -162,8 +168,9 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
       });
       t += line.length * WRITE_MS_PER_CHAR + LINE_PAUSE_MS;
     });
-    if (i < STORY_SLIDES.length - 1) later(t - LINE_PAUSE_MS + SLIDE_HOLD_MS, () => changeSlide(i + 1));
-    else later(t - LINE_PAUSE_MS, breakOff);
+    if (i < slides.length - 1) later(t - LINE_PAUSE_MS + SLIDE_HOLD_MS, () => changeSlide(i + 1));
+    else if (breaks) later(t - LINE_PAUSE_MS, breakOff);
+    else later(t - LINE_PAUSE_MS + SLIDE_HOLD_MS, finish);
   }
 
   // The letter breaks off as the sounder starts clattering, and the office takes over.
@@ -195,14 +202,15 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0 } = {}) {
   let breaking = false;
   const next = () => {
     if (done) return;
-    if (index < STORY_SLIDES.length - 1) play(index + 1);
+    if (index < slides.length - 1) play(index + 1);
+    else if (!breaks) finish();
     else if (!breaking) { breaking = true; clear(); breakOff(); }
   };
   window.addEventListener('keydown', onKey, true);
   root.addEventListener('click', next);
 
   sound.setRoomTone(0, 0.01); // the show does not start in the office
-  if (STORY_SLIDES[from].music) sound.piano.play();
+  if (slides[from].music) sound.piano.play();
   void root.offsetWidth; // so the first slide comes up out of the dark
   play(from, { fromDark: true });
   return { get index() { return index; }, next, skip: finish, root };

@@ -41,7 +41,7 @@ const FOCUSABLE = 'button:not([hidden]):not([disabled]), input, select';
 // `getData()` returns the saved data, `setValue(key, value)` changes one setting,
 // `inRun()` says whether "End game" should show, `onEndGame()` runs after the player confirms.
 // `onForgetHand()` goes back to a new player's hand and returns the new speed line [R3.3a].
-export function mountOptions(root, { getData, setValue, inRun = () => false, onEndGame = () => {}, onOpenChange = () => {}, onForgetHand = () => '', handLine = () => '', keyTarget = window } = {}) {
+export function mountOptions(root, { getData, setValue, inRun = () => false, onEndGame = () => {}, onOpenChange = () => {}, onForgetHand = () => '', handLine = () => '', keyTarget = window, escapeTaken = () => false } = {}) {
   root.insertAdjacentHTML('beforeend', optionsHtml());
   const btn = root.querySelector('.options-btn');
   const dialog = root.querySelector('#options-dialog');
@@ -126,6 +126,9 @@ export function mountOptions(root, { getData, setValue, inRun = () => false, onE
 
   keyTarget.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      // Something else on screen wants this Esc (a morning's close-up, a cutscene, the story): Options
+      // listens first, so it has to step aside, unless it is open itself.
+      if (!api.isOpen && escapeTaken()) return;
       e.preventDefault();
       if (api.isOpen && !confirm.hidden) confirm.querySelector('.cancel-end').click();
       else api.toggle();

@@ -8,13 +8,15 @@ import { createRng } from './rng.js';
 import { defaultData } from './settings.js';
 import { createDayClock, arrivalTimes, clockTime, startHourFor, NIGHT_MINUTES } from './day-clock.js';
 import { createLifeDrain, drainsLives } from './idle.js';
+import { createMorning } from './morning.js';
+import { morningAfter } from '../story/arc.js';
 
 // `waiting`: the desk is empty, the next telegram has not been handed in yet, or the day's work is done
 // and the clock runs on to 06:00 [R9.7].
-export const SCREENS = ['start', 'storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'dayStats', 'gameOver', 'closing'];
+export const SCREENS = ['start', 'storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'dayStats', 'morning', 'gameOver', 'closing'];
 export const MODES = ['night', 'day'];
 export const LAST_DAY = 3;
-const RUN_SCREENS = ['storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'dayStats', 'gameOver'];
+const RUN_SCREENS = ['storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'dayStats', 'morning', 'gameOver'];
 export const CLOCK_SCREENS = ['playing', 'messageDone', 'waiting'];
 
 // Numbers for the Judge "Show stats" button: a good, believable day [R13.3f].
@@ -53,18 +55,20 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   const s = {
     screen: 'start', mode: null, day: 0, messages: [], msgIndex: 0, pos: 0, msgMistakes: 0,
     lives: null, stats: null, days: [], checkpoint: null, judge, clock: null, drain: null, done: 0, arrivals: [],
+    morning: null, // { n, rules } between two nights [R20.6]
   };
 
   const out = [];
   const emit = (type, payload = {}) => { const e = { type, ...payload }; out.push(e); bus?.emit(type, e); };
-  const go = (screen) => { s.screen = screen; emit('SCREEN', { screen }); };
+  // Leaving the morning screen, by any way (its end, End game, a Judge jump), leaves the morning behind.
+  const go = (screen) => { s.screen = screen; if (screen !== 'morning') s.morning = null; emit('SCREEN', { screen }); };
   const setSaved = (next) => { if (next !== saved) { saved = next; save(saved); } };
   const setTutorial = (value) => setSaved({ ...saved, settings: { ...saved.settings, tutorial: value } });
 
   const message = () => s.messages[s.msgIndex] ?? null;
 
   function clearRun() {
-    Object.assign(s, { mode: null, day: 0, messages: [], msgIndex: 0, pos: 0, msgMistakes: 0, lives: null, stats: null, days: [], checkpoint: null });
+    Object.assign(s, { mode: null, day: 0, messages: [], msgIndex: 0, pos: 0, msgMistakes: 0, lives: null, stats: null, days: [], checkpoint: null, morning: null });
   }
 
   // Day start is the checkpoint [R5.6a]: earlier days are copied; this day starts fresh.
@@ -221,8 +225,24 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     for (const kind of lost) if (drainLife(kind)) return;
   }
 
+  // The story between the nights: Night Shift only, never in Judge mode or with the story always
+  // skipped [R20.1, R20.12, R13.5]. A morning is played only once it is built (story/arc.js).
+  const storyOn = () => story && s.mode === 'night' && !judge && !skipStory();
+
+  // The morning after night `n` [R20.6]. The next day's checkpoint is taken after it, so "Restart this
+  // day" never plays it again [R20.13].
+  function startMorning(n) {
+    s.morning = { n, rules: createMorning(morningAfter(n)) };
+    emit('MORNING_STARTED', { n });
+    go('morning');
+  }
+
   function nextDay() {
-    if (s.day < LAST_DAY) { startDay(s.day + 1); return; }
+    if (s.day < LAST_DAY) {
+      if (storyOn() && morningAfter(s.day)) startMorning(s.day);
+      else startDay(s.day + 1);
+      return;
+    }
     const totals = runTotals(s.days, s.lives.lives);
     setSaved(updateBest(saved, s.mode, totals));
     emit('RUN_FINISHED', { mode: s.mode, totals, best: saved.best[s.mode] });
@@ -304,11 +324,13 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       startMessage();
     },
     JUDGE_SKIP() {
+      // In a morning, "Type it correctly" and "Skip" solve the riddle [R13.3a, R20].
+      if (s.screen === 'morning') { if (s.morning.rules.solve()) emit('MORNING_SOLVED', { n: s.morning.n, judge: true }); return; }
       if (s.screen === 'playing' || s.screen === 'messageDone') nextMessage();
       else if (s.screen === 'waiting' && s.clock && s.msgIndex < s.messages.length) for (const ev of s.clock.bring(s.msgIndex)) arrived(ev);
     },
     JUDGE_LIVES(e) {
-      if (!s.lives) return;
+      if (!s.lives || s.screen === 'morning') return; // no lives in a morning [R20.6]
       if (e.op === '-1') {
         const { lives, dead } = s.lives.loseLife();
         emit('LIFE_LOST', { lives, max: s.lives.max });
@@ -321,6 +343,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     },
     JUDGE_INFINITE(e) { s.infinite = !!e.on; },
     JUDGE_FORCE_GAMEOVER() {
+      if (s.screen === 'morning') return; // no game over in a morning [R20.6]
       ensureRun(s.mode ?? 'night');
       if (!s.day) startDay(1);
       emit('GAME_OVER', { day: s.day });
@@ -339,6 +362,17 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       s.days = s.days.filter((d) => d.day !== s.day).concat({ day: s.day, ...stats });
       emit('DAY_ENDED', { day: s.day, stats, sample: true });
       go('dayStats');
+    },
+    // A morning in one click [R13.3a, R20]: the nights before it count as played, with sample numbers.
+    JUDGE_MORNING(e) {
+      const n = Math.round(Number(e.n) || 1);
+      if (!morningAfter(n)) return;
+      ensureRun('night');
+      if (s.mode !== 'night') { s.mode = 'night'; s.lives = createLives(); emit('MODE_CHANGED', { mode: s.mode, day: s.day }); }
+      const played = s.days.filter((d) => d.day <= n);
+      s.days = Array.from({ length: n }, (_, i) => played.find((d) => d.day === i + 1) ?? { day: i + 1, ...SAMPLE_STATS });
+      s.day = n;
+      startMorning(n);
     },
     // The story from its first slide [R13.3g]; at its end Day 1 starts, as in a new run.
     JUDGE_STORY() {
@@ -398,6 +432,31 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     messageDone: { NEXT_MESSAGE: nextMessage, TICK: tick },
     waiting: { TICK: tick },
     dayStats: { NEXT_DAY: nextDay },
+    // Looking around, the riddle, then the cutscene; at its end, the next night [R20.7, R20.8].
+    morning: {
+      MORNING_LOOK(e) { if (s.morning.rules.look(e.id)) emit('MORNING_LOOKED', { id: e.id }); },
+      // Taking a thing found in a close-up, such as the clock key in the logbook [R20.9].
+      MORNING_TAKE(e) { if (s.morning.rules.take(e.item)) emit('MORNING_TAKEN', { item: e.item }); },
+      // Unlocking a thing with an item taken, such as the clock's case with its key [R20.9].
+      MORNING_UNLOCK(e) { if (s.morning.rules.unlock(e.id)) emit('MORNING_UNLOCKED', { id: e.id }); },
+      MORNING_ANSWER(e) {
+        const r = s.morning.rules.answer(e.value);
+        if (r === 'solved') emit('MORNING_SOLVED', { n: s.morning.n });
+        else if (r === 'wrong') emit('MORNING_WRONG', { n: s.morning.n, tries: s.morning.rules.state.wrong, value: String(e.value ?? '') });
+      },
+      // After the riddle, or "Go back to bed" at once.
+      MORNING_CUTSCENE() {
+        const { solved } = s.morning.rules.state;
+        if (s.morning.rules.toCutscene()) emit('MORNING_CUTSCENE', { n: s.morning.n, skipped: !solved });
+      },
+      // The cutscene ended, or Esc in it.
+      MORNING_DONE() {
+        if (!s.morning.rules.state.cutscene) return;
+        const { n } = s.morning;
+        s.morning = null;
+        startDay(n + 1);
+      },
+    },
     gameOver: {
       RESTART_DAY() {
         if (!s.checkpoint) return;
@@ -440,6 +499,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         clock: s.clock ? { minutes: s.clock.minutes, time: shiftTime(s.clock.minutes), progress: s.clock.progress, started: s.clock.started,
           arrived: s.clock.arrived, waiting: Math.max(0, s.clock.arrived - s.done - (['playing', 'messageDone'].includes(s.screen) ? 1 : 0)) } : null,
         done: s.done,
+        morning: s.morning ? { n: s.morning.n, ...s.morning.rules.state } : null,
       };
     },
     get saved() { return saved; },

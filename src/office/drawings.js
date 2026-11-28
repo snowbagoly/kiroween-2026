@@ -13,9 +13,54 @@ export function svgOf({ viewBox, body }, attrs = '') {
   return `<svg viewBox="${viewBox}" ${attrs}>${body}</svg>`;
 }
 
-// A month calendar, every day up to crossedTo crossed off in pencil.
+// The crosses of a hand coming apart [R20.9], like the writing in Vane's log. The first are neat and
+// sit square in their boxes. The further into the month (c from 0 to 1), the more each cross drifts off
+// the box's middle, leans, grows or shrinks, and its strokes overshoot and bend; it is pressed harder and
+// gone over again and again, till the last ones are scribbles that spill into the next boxes. From a
+// seed, so it looks the same every time.
+export function shakyCrosses(cells, cell, crossedTo) {
+  return cells.filter(({ day }) => day <= crossedTo).map(({ day, x, y }) => {
+    const c = crossedTo > 1 ? (day - 1) / (crossedTo - 1) : 0;
+    // mulberry32: neighbouring days get unrelated numbers (a plain multiply would give a sawtooth).
+    let seed = day * 0x9e3779b9;
+    const r = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296 - 0.5;
+    };
+    const cx = x + cell.w / 2 + r() * c * 4;
+    const cy = y + cell.h / 2 + r() * c * 3.5;
+    const size = 1 + r() * c * 0.7;
+    const [hw, hh] = [(cell.w / 2 - 2) * size, (cell.h / 2 - 2) * size];
+    const lean = (r() < 0 ? -1 : 1) * c * (10 + Math.abs(r()) * 30); // degrees, none at first
+    const stroke = (x1, y1, x2, y2) => {
+      const over = 1 + Math.abs(r()) * c * 0.8; // past the corner
+      const [ax, ay] = [x1 + r() * c * 3, y1 + r() * c * 3];
+      const [bx, by] = [x1 + (x2 - x1) * over + r() * c * 3, y1 + (y2 - y1) * over + r() * c * 3];
+      const bend = r() * c * 8;
+      const [mx, my] = [(ax + bx) / 2 - (by - ay) / 10 * bend, (ay + by) / 2 + (bx - ax) / 10 * bend];
+      return `M${ax.toFixed(1)} ${ay.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+    };
+    const one = () => stroke(cx - hw, cy - hh, cx + hw, cy + hh) + stroke(cx + hw, cy - hh, cx - hw, cy + hh);
+    // Gone over again: once from a third of the way in, more often near the end, most on the last day.
+    const times = 1 + (c > 0.3 ? 1 : 0) + (c > 0.6 ? 1 : 0) + (c > 0.85 ? 1 : 0) + (day === crossedTo ? 1 : 0);
+    let d = '';
+    for (let i = 0; i < times; i++) d += one();
+    // Near the end, a scribble back and forth across the box as well.
+    if (c > 0.7) {
+      const zig = Array.from({ length: 4 }, (_, i) => `L${(cx + (i % 2 ? 1 : -1) * hw * (1 + r() * 0.5)).toFixed(1)} ${(cy - hh + (i + 1) * hh * 0.5 + r() * 1.5).toFixed(1)}`).join('');
+      d += `M${(cx - hw).toFixed(1)} ${(cy - hh).toFixed(1)}${zig}`;
+    }
+    const width = 0.6 + c * 0.7 + (day === crossedTo ? 0.2 : 0) + Math.abs(r()) * c * 0.25;
+    return `<path data-day="${day}" stroke-width="${width.toFixed(2)}" transform="rotate(${lean.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})" d="${d}"/>`;
+  }).join('');
+}
+
+// A month calendar, every day up to crossedTo crossed off in pencil; `shaky` crosses them as a hand
+// coming apart, and `next` pencils the next month's name at the foot with an arrow to the next sheet.
 // November 1903 starts on a Sunday (the first column).
-export function drawCalendar({ month = 'November 1903', firstWeekday = 0, days = 30, crossedTo = 3 } = {}) {
+export function drawCalendar({ month = 'November 1903', firstWeekday = 0, days = 30, crossedTo = 3, shaky = false, next = '' } = {}) {
   const cell = { w: 10.5, h: 10 };
   const cells = Array.from({ length: days }, (_, i) => {
     const at = firstWeekday + i;
@@ -36,14 +81,21 @@ export function drawCalendar({ month = 'November 1903', firstWeekday = 0, days =
       <text x="47" y="39" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="8" letter-spacing="1" fill="#2a2018">${month}</text>
       <g fill="none" stroke="#9a8a68" stroke-width=".5">${grid}</g>
       <g font-family="IM Fell English SC, serif" font-size="3.4" text-anchor="end" fill="#5a4a36">${numbers}</g>
-      <path fill="none" stroke="#3a3026" stroke-width=".9" stroke-linecap="round" opacity=".85" d="${crosses}"/>
+      ${shaky
+        ? `<g class="crosses" fill="none" stroke="#3a3026" stroke-linecap="round" opacity=".85">${shakyCrosses(cells, cell, crossedTo)}</g>`
+        : `<path fill="none" stroke="#3a3026" stroke-width=".9" stroke-linecap="round" opacity=".85" d="${crosses}"/>`}
+      ${next ? `<g class="next-month" fill="none" stroke="#3a3026" stroke-width=".8" stroke-linecap="round" opacity=".8">
+        <text x="50" y="114" font-family="Caveat, cursive" font-size="9" fill="#3a3026" stroke="none" transform="rotate(-5 50 114)">${next}</text>
+        <path d="M68 110 Q78 108 86 114 M86 114 l-4.4 -.6 M86 114 l-1.6 -4"/></g>` : ''}
       <rect width="94" height="124" fill="none" stroke="#a89878" stroke-width="1"/>`,
   };
 }
 
 // A regulator wall clock with a swinging pendulum. Its hands point where the clock's --hour and
-// --minute properties say (see office.css), so the office can keep the game clock on it.
-export function drawClock({ id = 'clock' } = {}) {
+// --minute properties say (see office.css), so the office can keep the game clock on it. With `door`,
+// the case door is drawn as its own part, hinged on the left, with a keyhole on its right stile and a
+// key that is hidden till it is turned (the morning's locked clock, R20.9; css/morning.css moves them).
+export function drawClock({ id = 'clock', door = false } = {}) {
   const ticks = (from, to) => Array.from({ length: 60 }, (_, i) => i).filter((i) => (i % 5 === 0) === (from === 'major'))
     .map((i) => {
       const a = i * Math.PI / 30;
@@ -85,8 +137,18 @@ export function drawClock({ id = 'clock' } = {}) {
         <circle cx="50" cy="226" r="14" fill="none" stroke="#5a3e14" stroke-width="1.2"/>
         <circle cx="50" cy="226" r="9" fill="none" stroke="#e6c47e" stroke-width=".8" opacity=".6"/>
       </g>
-      <path fill="#ffe8b0" opacity=".06" d="M24 110 h20 l-20 60z"/>
-      <rect x="24" y="110" width="52" height="146" rx="2" fill="none" stroke="url(#brass)" stroke-width="2"/>`,
+      ${door ? `<g class="case-door">
+        <path fill="url(#${id}-wood)" fill-rule="evenodd" stroke="#1a0f06" stroke-width=".8" d="M17 104 h66 v158 h-66z M24 110 v146 h52 v-146z"/>
+        <path fill="none" stroke="#7a5232" stroke-width="1" opacity=".8" d="M17.8 261 V104.8 H82.2"/>
+        <rect x="24" y="110" width="52" height="146" fill="#cfe0dc" opacity=".07"/>
+        <path fill="#ffe8b0" opacity=".1" d="M24 110 h20 l-20 60z M76 180 v30 l-20 46 h-8z"/>
+        <rect x="24" y="110" width="52" height="146" rx="2" fill="none" stroke="url(#brass)" stroke-width="2"/>
+        <g class="keyhole"><rect x="76" y="172" width="6" height="22" rx="2" fill="url(#brass)" stroke="#5a3e14" stroke-width=".5"/>
+          <circle cx="79" cy="181" r="1.3" fill="#140c06"/><path fill="#140c06" d="M78.4 181.5 h1.2 l.4 4 h-2z"/></g>
+        <g class="door-key"><ellipse cx="79" cy="176" rx="2.6" ry="5" fill="url(#brass)" stroke="#5a3e14" stroke-width=".6"/>
+          <circle cx="79" cy="175" r="1.2" fill="#2a1c0c"/><rect x="78.2" y="180" width="1.6" height="2.5" fill="url(#brass)"/></g>
+      </g>` : `<path fill="#ffe8b0" opacity=".06" d="M24 110 h20 l-20 60z"/>
+      <rect x="24" y="110" width="52" height="146" rx="2" fill="none" stroke="url(#brass)" stroke-width="2"/>`}`,
   };
 }
 

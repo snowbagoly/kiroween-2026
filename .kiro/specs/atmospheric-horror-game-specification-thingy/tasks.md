@@ -8,7 +8,7 @@ Cut order if late: T40 slides 1 to 5 (keep slide 6), the extra dread effects in 
 
 Phase 7 (T32 to T42) builds the 1903 office, story and endings from design sections 4 to 18. It runs before Phase 6, and T27 and T29 build on it.
 
-Phase 8 (T47 to T51, with T44) tells the story across the three nights (R20, design 21). Build T47 and T44 first: they carry the story at little cost. If late, cut in this order: the mile nine slide in T50, the looking around in T48 to T50 (each morning is only its cutscene), the slides of T51 (the end of the letter goes on the closing notice). Never cut T47 or T44.
+Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, design 21). Build T47, T52 and T44 first: they carry the story at little cost. If late, cut in this order: the mile nine slide in T50, the looking around in T48 to T50 (each morning is only its cutscene), the slides of T51 (the end of the letter goes on the closing notice), T53 (the morning stays at night). Never cut T47, T52 or T44.
 
 ## Phase 1. Base (20.11 to 23.11)
 
@@ -199,21 +199,29 @@ Phase 8 (T47 to T51, with T44) tells the story across the three nights (R20, des
   Needs: T41. Add the story's telegrams for Night Shift (design 6, step 4a): on Day 2 a message from VN, Mrs M. Vane's "IS HE WITH YOU" and the echo (Day 1's last telegram, Head Office's question to Vane, coming back from "Station 7" in the player's own hand); on Day 3 Mrs M. Vane's wire and a form to send in the operator's own hand. Add `hand` to messages: VN's forms in a dark ink and played in Vane's slower, heavier hand by the sequencer, the operator's in the ink of the letter to Ada. Day Shift is unchanged.
   Done when: message tests pass for 1000 seeds (Day 2 has a VN message, Mrs Vane's and the echo, Day 3 has Mrs Vane's and a form in the operator's hand, Day Shift has none, the strange counts still hold); both inks pass the contrast test; screenshots of a VN form and a form in the operator's hand. [R20.2 to R20.5a, R6.3, R6.3a, R10.4]
 
-- [ ] **T48. The mornings: the flow and looking around**
-  Needs: T10, T40, T43. Add the `morning` and `epilogue` screens to `core/game.js` (design 4): the morning after Day 1 and Day 2 in Night Shift only, skipped in Judge mode and with "Always skip the story"; the checkpoint after the morning. Build `core/morning.js` (things, looked-at marks, the lock and pick riddles, skip) and `office/morning.js` (the office in grey morning light, things as buttons reachable with Tab, close-up cards, the number lock, the pick, "Go back to bed"), the date card, and the cutscene through the story's slide player with a given slide list. Judge: "Morning 1", "Morning 2", "Epilogue", and "Type it correctly" solves a riddle. Start with a stand-in morning (one thing, one riddle, one slide) so T49 and T50 only add content.
-  Done when: unit and property tests pass (design 16: the morning only between Night Shift days, never replayed by "Restart this day", a riddle solves only with its answer, skip plays the cutscene); a morning plays through with the mouse and with the keyboard alone; screenshots of the morning office and a close-up. [R20.1, R20.6 to R20.8, R20.12 to R20.14, R8.3, R9.3, R13.3a, R13.5]
+- [x] **T48. The mornings: the flow and looking around**
+  Needs: T10, T40, T43. Add the `morning` screen to `core/game.js` (design 4): the morning after a Night Shift day whose morning is built (`MORNINGS` in `story/arc.js`), skipped in Judge mode and with "Always skip the story"; the checkpoint after the morning. Build `core/morning.js` (looked-at marks, the riddle, solve, the cutscene once) and `office/morning.js` (the date card; story slide 6's office whole on screen, things as SVG buttons reachable with Tab, close-up cards, the number lock, "Go back to bed"), and the cutscene through the story's slide player with a given slide list and no break-off. Judge: "Morning 1", and "Type the message" solves the riddle; `?morning=N` (and `&cutscene`) opens a morning straight away. Built with Morning 1's real content instead of a stand-in. The `epilogue` screen moves to T51, the pick and "Morning 2" to T50, the morning light to T53.
+  Done when: unit and property tests pass (design 16: the morning only between Night Shift days, never replayed by "Restart this day", a riddle solves only with its answer, skip plays the cutscene); a morning plays through with the mouse and with the keyboard alone; screenshots of the morning office and a close-up. [R20.1, R20.6 to R20.8, R20.12 to R20.14, R9.3, R13.3a, R13.5]
 
-- [ ] **T49. Morning 1: Vane's desk**
-  Needs: T48. The things and their close-ups from design 21 (the logbook, in which Vane finds the rules and loses the terms; coat, record, calendar with its October sheet, drawer), the lock at 2710 with the notes inside (the rules, design 21), the cutscene slides `story/slides/logbook.js` and `label.js` with their letter lines. Build `office/vane-notes.js`: Vane's notes on the wall from Day 2 in Night Shift, enlarged on click.
-  Done when: Morning 1 plays through to Day 2; the notes hang on the wall on Day 2 and Day 3, also with the story skipped; screenshots of each close-up, the open drawer, both slides and the notes on the wall. [R20.9, R20.12]
+- [x] **T49. Morning 1: Vane's desk**
+  Needs: T48. The things and their close-ups from design 21 (the logbook, in which Vane finds the rules and loses the terms; coat, record (the whole phonograph clickable), calendar on its October sheet (its crosses coming apart, "Nov." and an arrow at the foot), the wall clock and its winding card (its case locked, its key slipped in at the log's last page, so the log is never passed by; "Turn the key" turns it in the keyhole and the door swings open), drawer, and the operator's thoughts on the galvanometer, the key, the sounder and the line, each close-up ending with the operator's own thought), the lock at 1411 (M.'s birthday: the log, the letter, the photograph behind the clock's card, and a nudge for each likely wrong guess) with Vane's notes inside (the rules, design 21), the cutscene slides `story/slides/logbook.js` and `label.js` with their letter lines. Vane's notes on the wall are T52.
+  Done when: Morning 1 plays through to Day 2; the clock opens only when the key from the log is turned in it (unit and property tests); screenshots of each close-up, the locked clock, the key turning and the door open, the log after the key is taken, the lit phonograph, the open drawer and both slides. [R20.9]
 
 - [ ] **T50. Morning 2: the file copies and mile nine** (cut the mile nine slide first)
-  Needs: T48, T49. The things and close-ups from design 21 (Vane's notes, the window, the spike of six file copies, among them the Rooms' wire to the pianist of 26 October and the advert to one paper, each with the operator's thought), the pick riddle (the advert of 29 October), the cutscene slides `filecopy.js`, `milenine.js` (the marsh by day at mile nine, the boots at the dyke, the watch on the pole) and `score.js` (the waltz from story slide 2, with "Maud" at the top; share the score's drawing with slide 2) and their letter lines. Build `office/score.js`: the score with "Maud" at its top on the desk from Day 3 in Night Shift, also with the story skipped. Add "A musical ear an advantage." to the advert on story slide 3.
+  Needs: T48, T49. Add `MORNINGS[2]` to `story/arc.js`; the flow then plays it after Night 2 by itself. The things and close-ups from design 21 (Vane's notes, the window, the spike of six file copies, among them the Rooms' wire to the pianist of 26 October and the advert to one paper, each with the operator's thought), the pick riddle (the advert of 29 October) with its close-up in `office/morning.js` (the six file copies fanned out; Enter or a click picks one), the Judge "Morning 2" button, the cutscene slides `filecopy.js`, `milenine.js` (the marsh by day at mile nine, the boots at the dyke, the watch on the pole) and `score.js` (the waltz from story slide 2, with "Maud" at the top; share the score's drawing with slide 2) and their letter lines. Build `office/score.js`: the score with "Maud" at its top on the desk from Day 3 in Night Shift, also with the story skipped. Add "A musical ear an advantage." to the advert on story slide 3.
   Done when: Morning 2 plays through to Day 3; the score lies on the desk on Day 3, also with the story skipped; screenshots of the spike close-up, the three slides, the score on the desk and slide 3's advert. [R20.10, R20.12, R17.1]
 
 - [ ] **T51. The epilogue** (cut its slides if late)
-  Needs: T44, T48. After the Day 3 dawn in Night Shift: three slides (`station` at dawn, `hall` in spring sun, `printed`: the waltz in print) with the end of the letter, then the closing notice. Reuse story slides 5 and 1 with a dawn and a spring palette (the R19 day hall if T46's Day Shift story is built). New: `story/slides/printed.js`.
+  Needs: T44, T48. Add the `epilogue` screen to `core/game.js` (design 4) and the Judge "Epilogue" button. After the Day 3 dawn in Night Shift: three slides (`station` at dawn, `hall` in spring sun, `printed`: the waltz in print) with the end of the letter, then the closing notice. Reuse story slides 5 and 1 with a dawn and a spring palette (the R19 day hall if T46's Day Shift story is built). New: `story/slides/printed.js`.
   Done when: the epilogue plays after Day 3 in Night Shift only (not after a broken order, not with the story skipped); screenshots of each slide. [R20.11, R8.3]
+
+- [ ] **T52. Vane's notes on the wall**
+  Needs: T32. Build `office/vane-notes.js` (design 8): a page torn from his logbook, pinned beside the codebook, with his rules (`VANE_NOTES` in `story/arc.js`) in his dark ink. It hangs from Day 2 in Night Shift, whether or not Morning 1 was played. A click enlarges it like the codebook; Esc or a click puts it back. In the one-column layout it sits under the codebook.
+  Done when: tests pass (shown only from Day 2 in Night Shift, his rules, the ink at 4.5:1 on the page); screenshots of the notes on Day 2, enlarged, and at 360 px. [R20.9, R20.12, R10.4]
+
+- [ ] **T53. The office in morning light**
+  Needs: T48. A morning version of story slide 6 (`officeScene` with a `morning` option): a low grey sky, no sun, light rain and drops on the glass, the lamp out with a thread of smoke, the tea cold. `office/morning.js` uses it instead of the night slide; the things' areas stay the same.
+  Done when: screenshots of the morning room at 1440 px and 360 px; the things still sit on their pictures. [R20.6]
 
 ## Phase 6. Finish (29.11 to 01.12)
 
@@ -244,9 +252,9 @@ Phase 8 (T47 to T51, with T44) tells the story across the three nights (R20, des
 | R5 | T8, T10, T13, T34, T38 |
 | R6 | T17, T18, T19, T20, T22, T36, T37, T47 |
 | R7 | T2, T8, T10, T13, T18, T23, T32, T43 |
-| R8 | T9, T13, T38, T48, T51 |
+| R8 | T9, T13, T38, T51 |
 | R9 | T7, T10, T15, T35, T38, T41, T45, T48 |
-| R10 | T11, T22, T25, T36, T39, T47 |
+| R10 | T11, T22, T25, T36, T39, T47, T52 |
 | R11 | T1, T28, T32, T39 |
 | R12 | T7, T20, T21, T41 |
 | R13 | T24, T42, T48 |
@@ -256,4 +264,4 @@ Phase 8 (T47 to T51, with T44) tells the story across the three nights (R20, des
 | R17 | T40, T50 |
 | R18 | T44 |
 | R19 | T46 |
-| R20 | T44, T47, T48, T49, T50, T51 |
+| R20 | T44, T47, T48, T49, T50, T51, T52, T53 |
