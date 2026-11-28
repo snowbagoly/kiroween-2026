@@ -3,11 +3,27 @@
   "hooks": [
     {
       "name": "Run the tests on save",
-      "description": "When a file under src/ or test/, or build.mjs, is saved, run the unit and property tests (npm test), so a break shows at once.",
+      "description": "When a file under src/ or test/, or build.mjs, is saved, run the unit and property tests and write the result to .kiro/test-results.log, so a break shows at once.",
       "trigger": "PostFileSave",
       "matcher": "(^|/)(src|test)/.*\\.(js|css)$|(^|/)build\\.mjs$",
-      "action": { "type": "command", "command": "npm test" },
-      "timeout": 120
+      "action": {
+        "type": "command",
+        "command": "node --test --test-reporter=dot \"test/**/*.test.js\" > .kiro/test-results.log 2>&1; s=$?; echo \"exit $s, finished $(date '+%Y-%m-%d %H:%M:%S')\" >> .kiro/test-results.log; cat .kiro/test-results.log 1>&2; exit $s"
+      },
+      "timeout": 120,
+      "enabled": true
+    },
+    {
+      "name": "Check the test results",
+      "description": "After the same saves, ask the agent to read .kiro/test-results.log and report any failing tests.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(src|test)/.*\\.(js|css)$|(^|/)build\\.mjs$",
+      "action": {
+        "type": "agent",
+        "prompt": "A file the tests cover was just saved, and the 'Run the tests on save' hook writes its results to .kiro/test-results.log. Read that file. Its last line reads 'exit N, finished <time>'. If that time is earlier than the save, or the line is missing, the run hasn't finished: wait a few seconds and read the file again. If the exit code is not 0, tell the user which tests failed and why, quoting the assertion message. If it is 0, say in one line that all tests pass."
+      },
+      "timeout": 120,
+      "enabled": true
     }
   ]
 }
