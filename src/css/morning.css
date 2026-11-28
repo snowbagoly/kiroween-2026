@@ -147,9 +147,12 @@
 .morning-card .cu-page.chaos .spot { position: absolute; background: var(--m-hand); border-radius: 46% 54% 60% 40% / 52% 44% 56% 48%; opacity: .78; pointer-events: none; }
 /* The plain text, for screen readers only. */
 .morning-card .cu-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.morning-card .cu-page.chaos p:last-child::after { content: ''; display: inline-block; width: .55em; height: .38em; margin-left: .35em; border-radius: 45% 55% 50% 50%; background: var(--m-hand); opacity: .85; }
+.morning-card .cu-page.chaos p:last-of-type::after { content: ''; display: inline-block; width: .55em; height: .38em; margin-left: .35em; border-radius: 45% 55% 50% 50%; background: var(--m-hand); opacity: .85; }
 .morning-card .cu-letter p { font-size: 1.7rem; }
 .morning-card .cu-letter p:last-child { text-align: right; }
+/* The little brass clock key, slipped in at his last page until it is taken [R20.9]. */
+.morning-card .cu-key { width: 7.5rem; margin: .5rem 1.5rem 0 auto; rotate: -9deg; }
+.morning-card .cu-key svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .35)); }
 /* The record's paper label, in his hand. */
 .morning-card .cu-record {
   width: min(20rem, 70vw);
@@ -176,9 +179,20 @@
 .morning-card .cu-label p:first-child { font-weight: 700; font-size: 1.6rem; }
 /* The clock, and the card inside its case door. */
 .morning-card .cu-clock { display: flex; align-items: center; justify-content: center; gap: 1.6rem; }
-.morning-card .cu-clock svg { width: 6.5rem; height: auto; flex: none; filter: drop-shadow(0 8px 12px rgb(0 0 0 / .45)); }
+.morning-card .cu-clock svg { width: 6.5rem; height: auto; flex: none; overflow: visible; filter: drop-shadow(0 8px 12px rgb(0 0 0 / .45)); }
 .morning-card .cu-card { padding: .8rem 1rem; background: #efe4c4; box-shadow: 0 4px 10px rgb(0 0 0 / .3); rotate: -2deg; }
 .morning-card .cu-card p { margin: 0; font: 500 1.45rem/1.6 "Caveat", cursive; color: var(--m-hand); }
+/* The locked case door [R20.9]: the keyhole takes a click once the key is held; turning it, the key
+   slides in and turns a quarter, then the door swings out on its left hinge (office/morning.js,
+   UNLOCK_MS). */
+.morning-card .keyhole.usable { cursor: pointer; }
+.morning-card .door-key { opacity: 0; transform-box: view-box; transform-origin: 79px 181px; }
+.morning-card .case-door { transform-box: view-box; transform-origin: 17px 183px; }
+.morning-card.unlocking .door-key { animation: m-key-in .35s ease-out forwards, m-key-turn .4s ease-in-out .4s forwards; }
+.morning-card.unlocking .case-door { animation: m-door-open .8s ease-in-out .95s forwards; }
+@keyframes m-key-in { from { opacity: 0; transform: translate(4px, -3px) scale(1.4); } to { opacity: 1; transform: none; } }
+@keyframes m-key-turn { from { opacity: 1; transform: none; } to { opacity: 1; transform: rotate(90deg); } }
+@keyframes m-door-open { 0% { transform: none; filter: none; } 15% { transform: scaleX(.97); } to { transform: scaleX(-.32); filter: brightness(.55); } }
 /* The pianist's thought under every close-up: their own voice, a little apart from what they found. */
 .morning-card .cu-thought { margin: 1rem 0 0; padding-top: .7rem; border-top: 1px solid rgb(58 47 34 / .25); }
 .morning-card .cu-thought p { margin: 0; font: italic 500 1.35rem/1.35 "Caveat", cursive; color: #3a2e1c; }
@@ -247,6 +261,8 @@
   .morning .art.lit { transform: none; }
   .morning .clock .pendulum { animation: none; }
   .morning-card .cu-picture * { animation: none !important; }
+  .morning-card.unlocking .door-key { animation: none; opacity: 1; transform: rotate(90deg); }
+  .morning-card.unlocking .case-door { animation: none; }
   .morning-card { animation: none; }
 }
 /* A tall, narrow screen: the room keeps the screen's height and scrolls sideways. */

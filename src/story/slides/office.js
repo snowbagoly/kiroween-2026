@@ -70,10 +70,10 @@ export const officeScene = (p = 'of') => `
         <g fill="#b8ab90"><rect x="485" y="104" width="10" height="9" rx="2"/><rect x="665" y="104" width="10" height="9" rx="2"/></g>
       </g>
 
-      <!-- A calendar: every day of October crossed off in pencil, until three days ago. -->
+      <!-- A calendar: every day of October crossed off in pencil, until three days ago, the crosses wilder day by day, and an arrow on to November. -->
       <rect x="800" y="178" width="94" height="124" fill="#000" opacity=".4" filter="url(#${p}-shadow)"/>
       <g class="calendar-sheet" transform="rotate(-2 838 240)">
-        ${svgOf(drawCalendar({ month: 'October 1903', firstWeekday: 4, days: 31, crossedTo: 27 }), 'x="791" y="162" width="94" height="142"')}
+        ${svgOf(drawCalendar({ month: 'October 1903', firstWeekday: 4, days: 31, crossedTo: 27, shaky: true, next: 'Nov.' }), 'x="791" y="162" width="94" height="142"')}
       </g>
 
       <rect x="920" y="272" width="112" height="86" rx="6" fill="#000" opacity=".4" filter="url(#${p}-shadow)"/>

@@ -16,7 +16,12 @@ export function wrongThought(data, value, tries = 1) {
 // `data` is one of MORNINGS in story/arc.js.
 export function createMorning(data) {
   const ids = new Set(data.things.map((t) => t.id));
+  // Which thing holds each item to take (a close-up's `gives`), and which item each thing needs [R20.9].
+  const holder = new Map(data.things.filter((t) => t.closeUp.gives).map((t) => [t.closeUp.gives.item, t.id]));
+  const needs = new Map(data.things.filter((t) => t.closeUp.needs).map((t) => [t.id, t.closeUp.needs]));
   const looked = new Set();
+  const items = new Set();
+  const unlocked = new Set();
   let solved = false;
   let cutscene = false;
   let wrong = 0;
@@ -27,6 +32,22 @@ export function createMorning(data) {
       looked.add(id);
       return true;
     },
+    // An item is taken from the thing that holds it, once that thing has been looked at, and only once
+    // [R20.9]. Returns true if it was taken now.
+    take(item) {
+      if (cutscene || items.has(item) || !looked.has(holder.get(item))) return false;
+      items.add(item);
+      return true;
+    },
+    // A thing that needs an item is unlocked with it, once it is held: the clock's case and its key
+    // [R20.9]. Returns true if it was unlocked now.
+    unlock(id) {
+      if (cutscene || !needs.has(id) || unlocked.has(id) || !items.has(needs.get(id))) return false;
+      unlocked.add(id);
+      return true;
+    },
+    // Locked till it is unlocked; holding the key is not enough.
+    locked(id) { return needs.has(id) && !unlocked.has(id); },
     // The riddle solves only with its answer [R20.8]. Returns 'solved', 'wrong' or 'done' (too late).
     answer(value) {
       if (solved || cutscene) return 'done';
@@ -43,7 +64,7 @@ export function createMorning(data) {
     // Off to the cutscene: after the riddle, or at once with "Go back to bed" [R20.8].
     toCutscene() { if (cutscene) return false; cutscene = true; return true; },
     get state() {
-      return { looked: [...looked], solved, cutscene, wrong };
+      return { looked: [...looked], items: [...items], unlocked: [...unlocked], solved, cutscene, wrong };
     },
   };
 }

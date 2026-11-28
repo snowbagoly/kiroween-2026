@@ -867,6 +867,9 @@ function renderMorning(s) {
   }
   morningUi = mountMorning(view, MORNINGS[n], {
     onLook: (id) => game.dispatch({ type: 'MORNING_LOOK', id }),
+    onTake: (item) => game.dispatch({ type: 'MORNING_TAKE', item }),
+    onUnlock: (id) => game.dispatch({ type: 'MORNING_UNLOCK', id }),
+    onKeyTurn: () => morningSound?.ambience.keyTurn(),
     onAnswer: (value) => game.dispatch({ type: 'MORNING_ANSWER', value }),
     onCutscene: () => game.dispatch({ type: 'MORNING_CUTSCENE' }),
     onRustle: () => morningSound?.ambience.paperRustle(),
@@ -907,6 +910,8 @@ function leaveMorning() {
   c?.skip();
 }
 bus.on('MORNING_WRONG', ({ tries, value }) => morningUi?.wrong(tries, value));
+bus.on('MORNING_TAKEN', ({ item }) => morningUi?.taken(item));
+bus.on('MORNING_UNLOCKED', ({ id }) => morningUi?.unlocked(id));
 bus.on('MORNING_SOLVED', () => morningUi?.solved());
 bus.on('MORNING_CUTSCENE', ({ n, skipped }) => playCutscene(n, { skipped }));
 // A morning started while another is on screen (a Judge jump) begins from a clean slate.

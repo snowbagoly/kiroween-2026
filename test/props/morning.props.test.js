@@ -45,7 +45,9 @@ test('R20.8: the lock opens with 1411 and with nothing else', () => {
 });
 
 const MORNING_EVENTS = fc.oneof(
-  fc.record({ type: fc.constant('MORNING_LOOK'), id: fc.constantFrom('logbook', 'coat', 'record', 'calendar', 'drawer', 'nope') }),
+  fc.record({ type: fc.constant('MORNING_LOOK'), id: fc.constantFrom('logbook', 'coat', 'record', 'calendar', 'clock', 'drawer', 'nope') }),
+  fc.record({ type: fc.constant('MORNING_TAKE'), item: fc.constantFrom('clockKey', 'nope') }),
+  fc.record({ type: fc.constant('MORNING_UNLOCK'), id: fc.constantFrom('clock', 'drawer', 'nope') }),
   fc.record({ type: fc.constant('MORNING_ANSWER'), value: fc.oneof(fc.constant('1411'), fc.string({ maxLength: 5 })) }),
   fc.constantFrom({ type: 'MORNING_CUTSCENE' }, { type: 'MORNING_DONE' }, { type: 'TICK', ms: 60000 }, { type: 'NEXT_DAY' }, { type: 'CONTINUE' }),
 );
@@ -72,6 +74,33 @@ test('R20.6 to R20.8, R20.13: any morning ends only after its cutscene, on Night
       g.dispatch({ type: 'RESTART_DAY' });
       assert.equal(g.state.screen, 'dayIntro');
       assert.equal(g.state.day, 2);
+    }
+  }), RUNS);
+});
+
+test('R20.9: the clock stays locked until its key is turned in it, and the key comes only from an opened logbook', () => {
+  const ids = MORNINGS[1].things.map((t) => t.id);
+  const step = fc.oneof(
+    fc.record({ look: fc.constantFrom(...ids, 'nope') }),
+    fc.record({ take: fc.constantFrom('clockKey', 'nope') }),
+    fc.record({ unlock: fc.constantFrom(...ids, 'nope') }),
+  );
+  fc.assert(fc.property(fc.array(step, { maxLength: 20 }), (steps) => {
+    const m = createMorning(MORNINGS[1]);
+    let seenLog = false;
+    let taken = false;
+    let open = false;
+    for (const st of steps) {
+      if (st.look) { m.look(st.look); if (st.look === 'logbook') seenLog = true; } else if (st.take) {
+        const got = m.take(st.take);
+        assert.equal(got, st.take === 'clockKey' && seenLog && !taken);
+        if (got) taken = true;
+      } else {
+        const got = m.unlock(st.unlock);
+        assert.equal(got, st.unlock === 'clock' && taken && !open);
+        if (got) open = true;
+      }
+      assert.equal(m.locked('clock'), !open);
     }
   }), RUNS);
 });

@@ -113,6 +113,18 @@ const PORTRAIT = { viewBox: '0 0 240 184', body: `
   <rect x="10" y="10" width="220" height="150" fill="none" stroke="#8a7350" stroke-width="1"/>
   <text x="120" y="175" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="9" fill="#6a5a3e">Hollis &amp; Son, Kingsport</text>` };
 
+// The little brass clock key slipped in at the log's last page [R20.9]: a flat bow to turn it by, a
+// barrel, and the square socket at its end.
+const CLOCK_KEY = { viewBox: '0 0 130 44', body: `
+  <defs><linearGradient id="cu-key-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6c47a"/><stop offset=".5" stop-color="#b88a3e"/><stop offset="1" stop-color="#7a5622"/></linearGradient></defs>
+  <ellipse cx="66" cy="38" rx="58" ry="4" fill="#000" opacity=".18"/>
+  <path fill="url(#cu-key-brass)" stroke="#5a3e18" stroke-width="1.2" d="M6 22 C6 6 18 2 26 8 C30 11 34 14 38 16 H46 V28 H38 C34 30 30 33 26 36 C18 42 6 38 6 22Z"/>
+  <circle cx="20" cy="22" r="5.5" fill="#efe2bf" stroke="#5a3e18" stroke-width="1"/>
+  <rect x="44" y="17" width="66" height="10" rx="2" fill="url(#cu-key-brass)" stroke="#5a3e18" stroke-width="1"/>
+  <rect x="108" y="14" width="16" height="16" rx="2" fill="url(#cu-key-brass)" stroke="#5a3e18" stroke-width="1"/>
+  <rect x="113" y="19" width="6" height="6" fill="#3a2810"/>
+  <path fill="none" stroke="#fff4d0" stroke-width="1.2" opacity=".6" d="M12 14 Q18 8 26 11 M48 19.5 H106"/>` };
+
 // The picture on a handbook page; the key and the sounder tap out an A (dot, dash) in morning.css.
 const FACT_PICTURES = {
   galvanometer: () => drawGalvanometer({ id: 'cu-galvanometer', needle: 0.8, wiresTo: 196 }),
@@ -123,18 +135,21 @@ const FACT_PICTURES = {
 
 // The close-up of one thing, as a card's inner HTML [R20.7]: what the operator finds (a page, a letter,
 // a label, a picture), then their own thought about it, in their voice.
+// Something to take (`gives`) lies on it until it is taken; the caller leaves `gives` out after that.
 export function closeUpHtml(closeUp) {
   const title = `<h2 class="cu-title">${cardText(closeUp.title ?? '')}</h2>`;
   const thought = closeUp.thought?.length ? `<div class="cu-thought">${cardLines(closeUp.thought)}</div>` : '';
+  const gift = closeUp.gives ? `<div class="cu-key">${svgOf(CLOCK_KEY, `role="img" aria-label="${cardText(closeUp.gives.label)}"`)}</div>` : '';
   switch (closeUp.kind) {
     case 'page': return closeUp.chaos
-      ? `${title}<div class="cu-page chaos">${shakyLines(closeUp.lines)}</div>${thought}`
-      : `${title}<div class="cu-page">${cardLines(closeUp.lines)}</div>${thought}`;
+      ? `${title}<div class="cu-page chaos">${shakyLines(closeUp.lines)}${gift}</div>${thought}`
+      : `${title}<div class="cu-page">${cardLines(closeUp.lines)}${gift}</div>${thought}`;
     case 'letter': return `${title}<div class="cu-letter">${cardLines(closeUp.lines)}</div>${thought}`;
     case 'label': return `${title}<div class="cu-record"><div class="cu-label">${cardLines(closeUp.lines)}</div></div>${thought}`;
     case 'calendar': return `${title}<div class="cu-calendar">${svgOf(drawCalendar(closeUp), 'aria-hidden="true"')}</div>${thought}`;
-    case 'clock': return `${title}<div class="cu-clock">${svgOf(drawClock({ id: 'cu-clock' }), 'class="clock" aria-hidden="true"')}
-      <div class="cu-card">${cardLines(closeUp.lines)}</div></div>${thought}`;
+    // The clock, and the card inside its case door; while the case is locked, only the clock [R20.9].
+    case 'clock': return `${title}<div class="cu-clock">${svgOf(drawClock({ id: 'cu-clock', door: !!closeUp.door }), 'class="clock" aria-hidden="true"')}
+      ${closeUp.lines?.length ? `<div class="cu-card">${cardLines(closeUp.lines)}</div>` : ''}</div>${thought}`;
     // A telegraph thing: its picture beside the pianist's thoughts on how it works.
     case 'fact': {
       const pic = FACT_PICTURES[closeUp.picture];
@@ -157,7 +172,9 @@ export function closeUpHtml(closeUp) {
 
 // Mounts the morning into `parent`. `data` is one of MORNINGS (story/arc.js). The callbacks report the
 // player's actions; the game answers through the methods (marked, solved, wrong).
-export function mountMorning(parent, data, { onLook = () => {}, onAnswer = () => {}, onCutscene = () => {}, onRustle = () => {}, dateMs = DATE_CARD_MS } = {}) {
+export const UNLOCK_MS = 1900; // the key slides in, turns, and the case door swings open (css/morning.css)
+
+export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {}, onUnlock = () => {}, onAnswer = () => {}, onCutscene = () => {}, onRustle = () => {}, onKeyTurn = () => {}, dateMs = DATE_CARD_MS } = {}) {
   parent.insertAdjacentHTML('beforeend', `<section class="morning" aria-label="The morning: the office by daylight">${PAINTS}${INK_FILTERS}
     <div class="morning-room">${officeScene('mo').replace('class="slide"', 'class="slide shown morning-scene"').replace('xMidYMid slice', 'xMidYMid meet')}</div>
     <p class="morning-hint" aria-hidden="true"></p>
@@ -173,7 +190,11 @@ export function mountMorning(parent, data, { onLook = () => {}, onAnswer = () =>
   const thought = root.querySelector('.morning-thought');
   const timers = [];
   let open = null; // the thing whose close-up is up
+  let openCu = null; // and the close-up itself
   let solved = false;
+  const items = new Set(); // what has been taken, as the game says (taken) [R20.9]
+  const unlocked = new Set(); // the things unlocked, as the game says (unlocked) [R20.9]
+  let unlocking = null; // the timer while a lock is being turned
   let gone = false;
 
   // The date card, then the room [R20.6]. A click or a key brings the room up sooner.
@@ -246,8 +267,8 @@ export function mountMorning(parent, data, { onLook = () => {}, onAnswer = () =>
     g.setAttribute('tabindex', '0');
     g.setAttribute('aria-label', t.label);
     g.dataset.thing = t.id;
-    const { x, y, w, h } = t.area;
-    g.innerHTML = `<rect class="thing-area" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`;
+    // One area, or several for a thing of odd shape, such as the phonograph's horn, cabinet and table.
+    g.innerHTML = [t.area].flat().map(({ x, y, w, h }) => `<rect class="thing-area" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`).join('');
     g.addEventListener('click', (e) => { openedByPointer = e.detail > 0; look(t); });
     g.addEventListener('pointerenter', () => light(t, 'hover', true));
     g.addEventListener('pointerleave', () => light(t, 'hover', false));
@@ -263,21 +284,45 @@ export function mountMorning(parent, data, { onLook = () => {}, onAnswer = () =>
     if (gone) return;
     showRoom();
     onLook(t.id);
-    const cu = t.id === data.riddle.thing && solved ? { kind: 'notes', ...t.closeUp.opened } : t.closeUp;
-    showCard(t, cu);
+    showCard(t, closeUpOf(t));
+  }
+
+  // What a thing shows now: the drawer's notes once it is open; a locked thing's `locked` close-up until
+  // it is unlocked (with the item in hand, its `withKey` thought and the button that uses it), then the
+  // thing itself; and a page without the item once it is taken [R20.9].
+  function closeUpOf(t) {
+    const cu = t.closeUp;
+    if (t.id === data.riddle.thing && solved) return { kind: 'notes', ...cu.opened };
+    if (cu.needs && !unlocked.has(t.id)) {
+      return items.has(cu.needs) ? { ...cu.locked, thought: cu.locked.withKey ?? cu.locked.thought, unlock: cu.unlock } : cu.locked;
+    }
+    if (cu.gives && items.has(cu.gives.item)) return { ...cu, gives: null };
+    return cu;
   }
 
   function showCard(t, cu) {
+    clearTimeout(unlocking);
+    unlocking = null;
     open = t;
+    openCu = cu;
     unlightAll(); // the card covers the room
     card.innerHTML = `${closeUpHtml(cu).replace('class="cu-title"', 'class="cu-title" id="cu-title"')}
-      ${cu.kind === 'lock' ? '' : `<p class="cu-buttons">${cu.behind ? `<button type="button" class="cu-behind">${cardText(cu.behind.action)}</button>` : ''}<button type="button" class="cu-close">${cu.kind === 'notes' ? 'Pin it up by the codebook' : 'Put it back'}</button></p>`}`;
+      ${cu.kind === 'lock' ? '' : `<p class="cu-buttons">${cu.behind ? `<button type="button" class="cu-behind">${cardText(cu.behind.action)}</button>` : ''}${cu.gives ? `<button type="button" class="cu-take">${cardText(cu.gives.action)}</button>` : ''}${cu.unlock ? `<button type="button" class="cu-unlock">${cardText(cu.unlock.action)}</button>` : ''}<button type="button" class="cu-close">${cu.kind === 'notes' ? 'Pin it up by the codebook' : 'Put it back'}</button></p>`}`;
     card.dataset.kind = cu.kind;
     layer.hidden = false;
     onRustle();
     card.querySelector('.cu-close')?.addEventListener('click', closeCard);
     // A second look at the same thing, such as behind the clock's card.
     card.querySelector('.cu-behind')?.addEventListener('click', () => showCard(t, cu.behind));
+    // Taking a thing: the game says whether it was taken (taken, below).
+    card.querySelector('.cu-take')?.addEventListener('click', () => onTake(cu.gives.item));
+    // Turning the key, with the button or on the keyhole itself: the game says whether it opens (unlocked).
+    if (cu.unlock) {
+      card.querySelector('.cu-unlock').addEventListener('click', () => onUnlock(t.id));
+      const hole = card.querySelector('.keyhole');
+      hole?.classList.add('usable');
+      hole?.addEventListener('click', () => onUnlock(t.id));
+    }
     if (cu.kind === 'lock') wireLock();
     (card.querySelector('.wheel') ?? card.querySelector('button'))?.focus();
   }
@@ -286,6 +331,9 @@ export function mountMorning(parent, data, { onLook = () => {}, onAnswer = () =>
     if (!open) return;
     const t = open;
     open = null;
+    openCu = null;
+    clearTimeout(unlocking);
+    unlocking = null;
     layer.hidden = true;
     card.innerHTML = '';
     // Once the drawer is open and its notes read, the morning moves on to the cutscene [R20.8].
@@ -364,10 +412,45 @@ export function mountMorning(parent, data, { onLook = () => {}, onAnswer = () =>
       showCard(t, { kind: 'notes', ...t.closeUp.opened });
     },
     wrong(tries = 1, value = '') { think(wrongThought(data, value, tries)); },
+    // A thing was unlocked [R20.9]: on its open card the key slides into the keyhole and turns, the
+    // case door swings open, and then the card shows what is inside, with the thought on turning it.
+    unlocked(id) {
+      if (unlocked.has(id)) return;
+      unlocked.add(id);
+      const t = data.things.find((x) => x.id === id);
+      if (!t || open !== t) return;
+      card.classList.add('unlocking');
+      // Turned, "Turn the key" is gone at once and the keyhole takes no more clicks; "Put it back" stays.
+      card.querySelector('.cu-unlock')?.remove();
+      card.querySelector('.keyhole')?.classList.remove('usable');
+      card.querySelector('.cu-close')?.focus();
+      onKeyTurn();
+      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      unlocking = setTimeout(() => {
+        unlocking = null;
+        card.classList.remove('unlocking');
+        if (open !== t) return;
+        showCard(t, closeUpOf(t));
+        if (t.closeUp.unlock?.thought) think(t.closeUp.unlock.thought);
+      }, still ? 400 : UNLOCK_MS);
+    },
+    // An item was taken [R20.9]: it goes from the open page, and the pianist's thought about it joins
+    // the page's own (on the card, as a line at the top of the screen would cover a tall page).
+    taken(item) {
+      if (items.has(item)) return;
+      items.add(item);
+      const thoughtOf = data.things.find((x) => x.closeUp.gives?.item === item)?.closeUp.gives.thought;
+      if (open && openCu?.gives?.item === item) {
+        const cu = closeUpOf(open);
+        showCard(open, thoughtOf ? { ...cu, thought: [...(cu.thought ?? []), thoughtOf] } : cu);
+        card.querySelector('.cu-close')?.focus();
+      } else if (thoughtOf) think(thoughtOf);
+    },
     unmount() {
       if (gone) return;
       gone = true;
       timers.forEach(clearTimeout);
+      clearTimeout(unlocking);
       clearInterval(clockTimer);
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('keydown', wake);

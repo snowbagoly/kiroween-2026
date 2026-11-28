@@ -20,6 +20,7 @@ export const SOUND_SETTINGS = {
   distantClock: { level: .05, pitch: 155.6, strokes: 3, gap: 2.2 }, // E-flat, in the music's key
   newsboy: { level: .12, pitch: 400, echo: .2 },
   paperRustle: { level: 1 },
+  keyTurn: { level: .5 }, // the clock key in its lock, and the case door opening [R20.9]
   pencil: { level: .05, pitch: 5200, seconds: 1.2 }, // as long as the ring's animation in story.css
   ticking: { level: .07, seconds: 1 },
   train: { level: .5 },
@@ -480,6 +481,20 @@ export class Ambience {
     const t = this.ctx.currentTime;
     for (const [at, freq, loud, length] of [[0, 1800, .1, .35], [.14, 3400, .06, .2], [.28, 2400, .09, .3], [.55, 4200, .04, .18]]) {
       this.sounder.swish(t + at, freq, loud * level, length, this.scene.inside);
+    }
+  }
+
+  // The little clock key in the morning [R20.9], timed to css/morning.css: it scrapes into the lock,
+  // the bolt gives with a stiff click and clack, and the case door creaks open on its hinge.
+  keyTurn() {
+    const { level } = SOUND_SETTINGS.keyTurn;
+    const t = this.ctx.currentTime;
+    const out = this.scene.inside;
+    this.burst(t + .12, { freq: 5200, q: 2, level: level * .05, attack: .02, decay: .18, out });
+    this.burst(t + .72, { freq: 3400, q: 6, level: level * .35, decay: .04, out });
+    this.burst(t + .78, { freq: 1100, q: 4, level: level * .3, decay: .07, out });
+    for (const [at, freq] of [[1.0, 700], [1.12, 820], [1.26, 760], [1.4, 900]]) {
+      this.burst(t + at, { freq, q: 14, level: level * .06, attack: .03, decay: .14, out, brown: true });
     }
   }
 

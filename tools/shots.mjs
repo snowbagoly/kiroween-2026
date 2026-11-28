@@ -26,6 +26,10 @@ const g = 'window.__nightShift.game';
 function morningShots() {
   const click = (id) => `document.querySelector('.thing[data-thing="${id}"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`;
   const space = "window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }))";
+  // The clock's case opens with the key from the logbook [R20.9]: look at the log, take the key (`take`),
+  // and turn it in the case door (`key`).
+  const take = `${g}.dispatch({ type: 'MORNING_LOOK', id: 'logbook' }); ${g}.dispatch({ type: 'MORNING_TAKE', item: 'clockKey' })`;
+  const key = `${take}; ${g}.dispatch({ type: 'MORNING_UNLOCK', id: 'clock' })`;
   return [
     { name: '21-morning-date', query: '&morning=1', wait: 600, pause: true },
     { name: '22-morning-room', query: '&morning=1', wait: 4500 },
@@ -36,13 +40,19 @@ function morningShots() {
     { name: '27-morning-lock', query: '&morning=1', setup: `setTimeout(() => ${click('drawer')}, 500)`, wait: 1500 },
     { name: '28-morning-drawer-open', query: '&morning=1', setup: `setTimeout(() => ${g}.dispatch({ type: 'JUDGE_SKIP' }), 500)`, wait: 1500 },
     { name: '29-morning-lit', query: '&morning=1', setup: `setTimeout(() => document.querySelector('.thing[data-thing="drawer"]').dispatchEvent(new PointerEvent('pointerenter')), 4000)`, wait: 5000 },
-    { name: '33-morning-clock', query: '&morning=1', setup: `setTimeout(() => ${click('clock')}, 500)`, wait: 1500 },
-    { name: '39-morning-photo', query: '&morning=1', setup: `setTimeout(() => { ${click('clock')}; setTimeout(() => document.querySelector('.cu-behind').click(), 300); }, 500)`, wait: 1800 },
+    { name: '33-morning-clock', query: '&morning=1', setup: `setTimeout(() => { ${key}; ${click('clock')}; }, 500)`, wait: 1500 },
+    { name: '45-morning-clock-unlocking', query: '&morning=1', setup: `setTimeout(() => { ${take}; ${click('clock')}; setTimeout(() => document.querySelector('.cu-unlock').click(), 300); }, 500)`, wait: 2050, pause: true },
+    { name: '47-morning-clock-opened', query: '&morning=1', setup: `setTimeout(() => { ${take}; ${click('clock')}; setTimeout(() => document.querySelector('.cu-unlock').click(), 300); }, 500)`, wait: 2550, pause: true },
+    { name: '46-morning-clock-with-key', query: '&morning=1', setup: `setTimeout(() => { ${take}; ${click('clock')}; }, 500)`, wait: 1500 },
+    { name: '42-morning-clock-locked', query: '&morning=1', setup: `setTimeout(() => ${click('clock')}, 500)`, wait: 1500 },
+    { name: '43-morning-key-taken', query: '&morning=1', setup: `setTimeout(() => { ${click('logbook')}; setTimeout(() => document.querySelector('.cu-take').click(), 300); }, 500)`, wait: 1500 },
+    { name: '39-morning-photo', query: '&morning=1', setup: `setTimeout(() => { ${key}; ${click('clock')}; setTimeout(() => document.querySelector('.cu-behind').click(), 300); }, 500)`, wait: 1800 },
     { name: '40-morning-nudge', query: '&morning=1', setup: `setTimeout(() => ${g}.dispatch({ type: 'MORNING_ANSWER', value: '2710' }), 4000)`, wait: 4600, pause: true },
     { name: '34-morning-galvanometer', query: '&morning=1', setup: `setTimeout(() => ${click('galvanometer')}, 500)`, wait: 1500 },
     { name: '35-morning-key', query: '&morning=1', setup: `setTimeout(() => ${click('key')}, 500)`, wait: 1500 },
     { name: '37-morning-sounder', query: '&morning=1', setup: `setTimeout(() => ${click('sounder')}, 500)`, wait: 1500 },
     { name: '38-morning-line', query: '&morning=1', setup: `setTimeout(() => ${click('wires')}, 500)`, wait: 1500 },
+    { name: '44-morning-phonograph-lit', query: '&morning=1', setup: `setTimeout(() => document.querySelector('.thing[data-thing="record"]').dispatchEvent(new PointerEvent('pointerenter')), 4000)`, wait: 5000 },
     { name: '36-morning-sounder-lit', query: '&morning=1', setup: `setTimeout(() => document.querySelector('.thing[data-thing="sounder"]').dispatchEvent(new PointerEvent('pointerenter')), 4000)`, wait: 5000 },
     { name: '30-morning-360', width: 360, height: 800, query: '&morning=1', wait: 4500 },
     { name: '31-cutscene-logbook', query: '&morning=1&cutscene', wait: 4500 },

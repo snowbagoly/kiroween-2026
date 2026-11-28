@@ -61,8 +61,8 @@ test('morning 1: the desk, its things, the lock in the drawer and the notes insi
   assert.deepEqual(d.time, [7, 10]);
   for (const t of d.things) {
     assert.ok(t.label && t.closeUp?.kind && t.art, t.id);
-    const { x, y, w, h } = t.area;
-    assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1600 && y + h <= 900, `${t.id} lies in slide 6`);
+    assert.ok(t.area, t.id);
+    for (const { x, y, w, h } of [t.area].flat()) assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1600 && y + h <= 900, `${t.id} lies in slide 6`);
   }
   assert.deepEqual(d.riddle, { kind: 'lock', thing: 'drawer', answer: '1411', digits: 4 });
   // The logbook gives the key, the calendar the day [R20.9].
@@ -215,16 +215,21 @@ test('slide 6 names the things a morning lifts: each thing\'s picture is in it [
 
 test('morning 1: every close-up ends with a short thought of the pianist, and no two things overlap [R20.7]', () => {
   const things = MORNINGS[1].things;
-  const all = [...things.map((t) => [t.id, t.closeUp]), ['drawer, opened', things.find((t) => t.id === 'drawer').closeUp.opened]];
+  const thing = (id) => things.find((t) => t.id === id);
+  const all = [...things.map((t) => [t.id, t.closeUp]), ['drawer, opened', thing('drawer').closeUp.opened], ['clock, locked', thing('clock').closeUp.locked]];
   for (const [id, cu] of all) {
     assert.ok(cu.thought?.length >= 1 && cu.thought.length <= 3, `${id} has a thought`);
-    for (const line of [cu.title, ...(cu.lines ?? []), ...cu.thought]) {
+    for (const line of [cu.title, ...(cu.lines ?? []), ...cu.thought, ...(cu.withKey ?? []), cu.gives?.thought, cu.unlock?.thought, cu.unlock?.action].filter(Boolean)) {
       assert.ok(!line.includes(';'), `${id}: no semicolons`);
       assert.ok(line.length <= 160, `${id}: keep it short`);
     }
   }
   const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  for (const [i, a] of things.entries()) for (const b of things.slice(i + 1)) assert.ok(!overlap(a.area, b.area), `${a.id} and ${b.id}`);
+  for (const [i, a] of things.entries()) {
+    for (const b of things.slice(i + 1)) {
+      for (const ra of [a.area].flat()) for (const rb of [b.area].flat()) assert.ok(!overlap(ra, rb), `${a.id} and ${b.id}`);
+    }
+  }
 });
 
 test('morning 1: the likely wrong guesses get a nudge of their own, the rest the plain thoughts in turn [R20.8]', () => {
@@ -301,7 +306,7 @@ test('judge: a jump out of a morning leaves it behind, and a second "Morning 1" 
   g.dispatch({ type: 'MORNING_CUTSCENE' });
   const again = g.dispatch({ type: 'JUDGE_MORNING', n: 1 });
   assert.ok(again.some((e) => e.type === 'MORNING_STARTED'));
-  assert.deepEqual(g.state.morning, { n: 1, looked: [], solved: false, cutscene: false, wrong: 0 });
+  assert.deepEqual(g.state.morning, { n: 1, looked: [], items: [], unlocked: [], solved: false, cutscene: false, wrong: 0 });
 });
 
 test('cutscene: after "Go back to bed" the logbook slide shows the drawer still shut [R20.8]', async () => {
@@ -310,4 +315,97 @@ test('cutscene: after "Go back to bed" the logbook slide shows the drawer still 
   assert.match(shut, /data-scene="logbookShut"/);
   assert.ok(!/>1<\/text>.*>4<\/text>/s.test(shut), 'not at 1 4 1 1');
   assert.match(storyHtml([ARC_SLIDES.logbook]), /data-scene="logbook"/);
+});
+
+test('morning 1: the clock\'s case is locked, and its key is in the logbook [R20.9]', () => {
+  const d = MORNINGS[1];
+  const thing = (id) => d.things.find((t) => t.id === id);
+  assert.equal(thing('logbook').closeUp.gives.item, 'clockKey');
+  assert.equal(thing('clock').closeUp.needs, 'clockKey');
+  assert.ok(thing('clock').closeUp.locked.thought.length);
+  // The photograph, and so the date, is only behind the locked case: nothing else in the room gives the day.
+  assert.ok(!thing('clock').closeUp.locked.behind);
+  const m = createMorning(d);
+  assert.equal(m.locked('clock'), true);
+  assert.equal(m.locked('coat'), false);
+  assert.equal(m.take('clockKey'), false, 'not before the logbook is opened');
+  assert.equal(m.take('nothing'), false);
+  m.look('logbook');
+  assert.equal(m.unlock('clock'), false, 'not without the key');
+  assert.equal(m.take('clockKey'), true);
+  assert.equal(m.take('clockKey'), false, 'only once');
+  assert.equal(m.locked('clock'), true, 'holding the key is not enough: it must be turned');
+  assert.equal(m.unlock('coat'), false, 'nothing to unlock');
+  assert.equal(m.unlock('clock'), true);
+  assert.equal(m.unlock('clock'), false, 'only once');
+  assert.equal(m.locked('clock'), false);
+  assert.deepEqual(m.state.items, ['clockKey']);
+  assert.deepEqual(m.state.unlocked, ['clock']);
+});
+
+test('game: the key is taken from the open logbook, and the clock opens [R20.9]', () => {
+  const g = afterNightOne();
+  assert.deepEqual(g.dispatch({ type: 'MORNING_TAKE', item: 'clockKey' }), [], 'the logbook is still shut');
+  g.dispatch({ type: 'MORNING_LOOK', id: 'logbook' });
+  assert.deepEqual(g.dispatch({ type: 'MORNING_TAKE', item: 'clockKey' }).map((e) => [e.type, e.item]), [['MORNING_TAKEN', 'clockKey']]);
+  assert.deepEqual(g.state.morning.items, ['clockKey']);
+  assert.deepEqual(g.dispatch({ type: 'MORNING_UNLOCK', id: 'clock' }).map((e) => [e.type, e.id]), [['MORNING_UNLOCKED', 'clock']]);
+  assert.deepEqual(g.dispatch({ type: 'MORNING_UNLOCK', id: 'clock' }), [], 'once');
+  assert.deepEqual(g.state.morning.unlocked, ['clock']);
+});
+
+test('morning 1: the key lies on the log page until taken, and the locked clock shows no card [R20.9]', async () => {
+  const { closeUpHtml } = await import('../src/office/morning.js');
+  const thing = (id) => MORNINGS[1].things.find((t) => t.id === id);
+  const log = thing('logbook').closeUp;
+  assert.match(closeUpHtml(log), /class="cu-key"/);
+  assert.ok(closeUpHtml(log).includes(`aria-label="${log.gives.label}"`));
+  assert.doesNotMatch(closeUpHtml({ ...log, gives: null }), /class="cu-key"/);
+  const clock = thing('clock').closeUp;
+  assert.doesNotMatch(closeUpHtml(clock.locked), /class="cu-card"/);
+  assert.match(closeUpHtml(clock.locked), /class="clock"/);
+  // The locked case door, hinged, with its keyhole and the key that turns in it; the open clock has none.
+  for (const part of ['case-door', 'keyhole', 'door-key']) assert.match(closeUpHtml(clock.locked), new RegExp(`class="${part}"`));
+  assert.doesNotMatch(closeUpHtml(clock), /class="case-door"/);
+  assert.equal(clock.unlock.action, 'Turn the key');
+  assert.match(closeUpHtml(clock), /Wound Sun\. 1 Nov\./);
+});
+
+test('morning 1: the phonograph can be pointed at all over: horn, cabinet and table [R20.7]', () => {
+  const rects = [MORNINGS[1].things.find((t) => t.id === 'record').area].flat();
+  const hit = (px, py) => rects.some(({ x, y, w, h }) => px >= x && px <= x + w && py >= y && py <= y + h);
+  // The horn's bell, its neck, the record, the cabinet and a table leg, in slide 6's picture.
+  for (const [px, py] of [[440, 410], [560, 500], [550, 573], [550, 610], [478, 720]]) assert.ok(hit(px, py), `${px} ${py}`);
+});
+
+test('morning 1: the calendar\'s crosses come apart day by day, and point on to November [R20.9]', async () => {
+  const { drawCalendar } = await import('../src/office/drawings.js');
+  const cal = MORNINGS[1].things.find((t) => t.id === 'calendar').closeUp;
+  assert.equal(cal.shaky, true);
+  assert.equal(cal.next, 'Nov.');
+  const { body } = drawCalendar(cal);
+  assert.equal(drawCalendar(cal).body, body, 'the same every time');
+  const crosses = [...body.matchAll(/<path data-day="(\d+)" stroke-width="([\d.]+)" transform="rotate\((-?[\d.]+) ([\d.]+) ([\d.]+)\)" d="([^"]+)"/g)];
+  assert.equal(crosses.length, 27);
+  const width = (day) => +crosses[day - 1][2];
+  const lean = (day) => Math.abs(+crosses[day - 1][3]);
+  const strokes = (day) => crosses[day - 1][6].split('M').length - 1;
+  assert.ok(width(27) > width(14) && width(14) > width(1), 'pressed harder as it goes');
+  assert.equal(strokes(1), 2, 'a neat cross at first');
+  assert.equal(lean(1), 0, 'square in its box at first');
+  assert.ok(strokes(27) > strokes(20) && strokes(20) > strokes(1), 'gone over again later');
+  // Disorder you can see: the late crosses lean and drift far more than the early ones.
+  const avg = (days, f) => days.reduce((sum, d) => sum + f(d), 0) / days.length;
+  const early = [1, 2, 3, 4, 5, 6, 7];
+  const late = [21, 22, 23, 24, 25, 26, 27];
+  assert.ok(avg(late, lean) > 10 && avg(early, lean) < 5, 'they lean more and more');
+  const cells = Array.from({ length: 27 }, (_, i) => ({ day: i + 1, x: 10 + ((4 + i) % 7) * 10.5 + 5.25, y: 48 + Math.floor((4 + i) / 7) * 10 + 5 }));
+  const drift = (day) => Math.hypot(+crosses[day - 1][4] - cells[day - 1].x, +crosses[day - 1][5] - cells[day - 1].y);
+  assert.ok(avg(late, drift) > 3 * avg(early, drift) + 0.3, 'and drift off the middle of their boxes');
+  assert.match(body, /class="next-month"/);
+  assert.match(body, />Nov\.<\/text>/);
+  // It says the day is in November, never which: that is the photograph's [R20.9].
+  assert.ok(!cal.thought.some((l) => /14|fourteen/i.test(l)));
+  // A plain calendar (the office at night) stays as it was.
+  assert.doesNotMatch(drawCalendar({ crossedTo: 3 }).body, /data-day|next-month/);
 });

@@ -435,6 +435,10 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     // Looking around, the riddle, then the cutscene; at its end, the next night [R20.7, R20.8].
     morning: {
       MORNING_LOOK(e) { if (s.morning.rules.look(e.id)) emit('MORNING_LOOKED', { id: e.id }); },
+      // Taking a thing found in a close-up, such as the clock key in the logbook [R20.9].
+      MORNING_TAKE(e) { if (s.morning.rules.take(e.item)) emit('MORNING_TAKEN', { item: e.item }); },
+      // Unlocking a thing with an item taken, such as the clock's case with its key [R20.9].
+      MORNING_UNLOCK(e) { if (s.morning.rules.unlock(e.id)) emit('MORNING_UNLOCKED', { id: e.id }); },
       MORNING_ANSWER(e) {
         const r = s.morning.rules.answer(e.value);
         if (r === 'solved') emit('MORNING_SOLVED', { n: s.morning.n });
