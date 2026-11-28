@@ -2,8 +2,8 @@
 import { inDaylight, withDayParts } from './day.js';
 
 // 4. On the train: looking out of the compartment window at the marsh going by, rain on the glass.
-// By day: a clear blue sky with the sun up on the left, the marsh green and gold, the pools holding
-// the sky, birds over it, no rain, and the sun coming in across the compartment.
+// By day: a clear blue sky with the sun up on the left, the marsh green and gold with wild flowers
+// and no pools or trees, birds over it, no rain, and the sun coming in across the compartment.
 export const trainScene = (_prefix = 'of', { day = false } = {}) => {
   const svg = `
   <svg class="slide${day ? ' by-day' : ''}" data-scene="train" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 800px 430px">
@@ -92,7 +92,6 @@ export const trainScene = (_prefix = 'of', { day = false } = {}) => {
                 <path d="M760 640 C800 634 870 634 900 640 C910 645 880 649 840 649 C800 649 762 647 760 640Z"/>
               </g>
               <g fill="none" stroke="#1e1915" stroke-linecap="round" data-tree='[{"x": 260, "y": 532, "length": 22, "seed": 101, "lean": -0.3, "depth": 5, "thin": 0.9}, {"x": 300, "y": 535, "length": 14, "seed": 102, "lean": -0.3, "depth": 5, "thin": 0.9}, {"x": 1050, "y": 528, "length": 30, "seed": 103, "lean": -0.35, "depth": 6, "thin": 0.9}, {"x": 1420, "y": 534, "length": 18, "seed": 104, "lean": -0.3, "depth": 5, "thin": 0.9}]'></g>
-              <!--day:trees-->
               <!--day:flowers-->
               <g fill="#1b1612" data-reeds='[{"x": [0, 1600], "base": 560, "h": [6, 16], "n": 260, "seed": 105, "depth": 30}, {"x": [0, 1600], "base": 610, "h": [10, 26], "n": 200, "seed": 106, "depth": 40}]'></g>
             </g>
@@ -170,10 +169,12 @@ export const trainScene = (_prefix = 'of', { day = false } = {}) => {
     </g>
   </svg>`;
   if (!day) return svg;
-  // The pools are taken out rather than hidden: the marsh is drawn once and repeated with <use>, and
-  // a class rule does not reach into the repeat.
-  const noPools = svg.replace(/<g class="night-only" fill="#6e5640"[\s\S]*?<\/g>/, '');
-  return withDayParts(inDaylight(noPools, TRAIN_KEEP), TRAIN_DAY);
+  // The pools and the bare trees are taken out rather than hidden: the marsh is drawn once and
+  // repeated with <use>, and a class rule does not reach into the repeat. By day only flowers stay.
+  const marsh = svg
+    .replace(/<g class="night-only" fill="#6e5640"[\s\S]*?<\/g>/, '')
+    .replace(/<g fill="none" stroke="#1e1915" stroke-linecap="round" data-tree='[^']*'><\/g>/, '');
+  return withDayParts(inDaylight(marsh, TRAIN_KEEP), TRAIN_DAY);
 };
 
 // By day: a blue sky, white clouds, a green and gold marsh, pools of blue, the poles weathered wood,
@@ -212,29 +213,7 @@ function trainFlowers(x0, x1, y0, y1, n, r, seed) {
   return out;
 }
 
-// A leafy tree: a trunk and a crown of overlapping rounds, lit from the sun on the left.
-function trainTree(x, base, h, [dark, mid, light]) {
-  const w = h * 0.7;
-  const top = base - h;
-  return `<g>
-    <rect x="${(x - h * 0.04).toFixed(1)}" y="${(base - h * 0.45).toFixed(1)}" width="${(h * 0.08).toFixed(1)}" height="${(h * 0.45).toFixed(1)}" fill="#5a4630"/>
-    <ellipse cx="${x}" cy="${(top + h * 0.38).toFixed(1)}" rx="${(w / 2).toFixed(1)}" ry="${(h * 0.34).toFixed(1)}" fill="${dark}"/>
-    <ellipse cx="${(x - w * 0.18).toFixed(1)}" cy="${(top + h * 0.3).toFixed(1)}" rx="${(w * 0.32).toFixed(1)}" ry="${(h * 0.24).toFixed(1)}" fill="${mid}"/>
-    <ellipse cx="${(x + w * 0.16).toFixed(1)}" cy="${(top + h * 0.24).toFixed(1)}" rx="${(w * 0.26).toFixed(1)}" ry="${(h * 0.2).toFixed(1)}" fill="${mid}"/>
-    <ellipse cx="${(x - w * 0.22).toFixed(1)}" cy="${(top + h * 0.22).toFixed(1)}" rx="${(w * 0.16).toFixed(1)}" ry="${(h * 0.12).toFixed(1)}" fill="${light}"/>
-  </g>`;
-}
-const TREE_GREEN = ['#4e6a2c', '#6a8a3a', '#8aaa4c'];
-const TREE_GOLD = ['#8a6a24', '#b8902e', '#d8b24a'];
-const TREE_RUSSET = ['#7a4224', '#a45a2e', '#c87a40'];
-
 const TRAIN_DAY = {
-  // Trees dotted over the marsh: small ones far off, bigger ones nearer, within one repeat.
-  trees: [
-    [120, 528, 26, TREE_GREEN], [420, 530, 22, TREE_GOLD], [640, 527, 30, TREE_GREEN], [880, 531, 20, TREE_RUSSET],
-    [1180, 529, 28, TREE_GOLD], [1330, 530, 24, TREE_GREEN], [1520, 528, 22, TREE_RUSSET],
-    [200, 575, 46, TREE_RUSSET], [560, 582, 54, TREE_GREEN], [960, 578, 48, TREE_GOLD], [1260, 584, 58, TREE_GREEN],
-  ].map(([x, base, h, colours]) => trainTree(x, base, h * 1.7, colours)).join(''),
   flowers: `<g opacity=".95">${trainFlowers(20, 1580, 515, 560, 90, 1.8, 7)}${trainFlowers(20, 1580, 562, 660, 150, 3, 11)}</g>`,
   verge: `<g>${trainFlowers(10, 790, 688, 712, 60, 7, 13)}</g>`,
   // The sun, up on the left, and a few birds flying over the marsh.
