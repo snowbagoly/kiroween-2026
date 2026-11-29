@@ -196,6 +196,7 @@ function stationFlowers(x0, x1, y0, y1, n, r, seed) {
     const cy = y0 + rnd() * (y1 - y0);
     const c = COLOURS[Math.floor(rnd() * COLOURS.length)];
     const size = r * (0.6 + ((cy - y0) / (y1 - y0)) * 0.9);
+    if (cx > 620 && cx < 842 && cy < 722) continue; // not against the station house
     for (let j = 0; j < 3 + Math.floor(rnd() * 4); j++) {
       out += `<circle cx="${(cx + (rnd() - 0.5) * 30 * size).toFixed(1)}" cy="${(cy + (rnd() - 0.5) * 6 * size).toFixed(1)}" r="${(size * (0.7 + rnd() * 0.6)).toFixed(2)}" fill="${c}"/>`;
     }
@@ -220,18 +221,26 @@ const STATION_DAY = {
   // The station house in the morning sun: whitewashed walls on a brick plinth, grey slates, a brick
   // stack with a pot, the window's sash with sky in the glass, a green door in the lean-to, and the
   // company's board over the door.
-  house: `<g>
+  house: `<defs>
+      <filter id="st-ao" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="5"/></filter>
+      <linearGradient id="st-foot" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3a3a24" stop-opacity="0"/><stop offset="1" stop-color="#3a3a24" stop-opacity=".45"/></linearGradient>
+    </defs>
+    <ellipse cx="716" cy="713" rx="112" ry="8" fill="#3c4424" opacity=".5" filter="url(#st-ao)"/>
+    <ellipse cx="728" cy="712.5" rx="90" ry="3.5" fill="#2c3218" opacity=".55" filter="url(#st-ao)"/>
+    <g>
       <path fill="#efe6d2" d="M650 712 L650 628 L705 576 L760 628 L760 712Z"/>
       <path fill="#dccfb2" d="M705 576 L760 628 L760 712 L730 712 L730 600Z" opacity=".5"/>
       <rect x="650" y="700" width="110" height="12" fill="#a8644c"/>
       <path fill="#e4d8bc" d="M760 712 L760 650 L812 662 L812 712Z"/>
       <rect x="760" y="702" width="52" height="10" fill="#a8644c"/>
-      <path fill="#5e6674" d="M638 630 L705 566 L772 630 L764 632 L705 576 L646 632Z"/>
-      <path fill="#6e7684" d="M758 646 L816 658 L816 664 L758 652Z"/>
-      <rect x="726" y="572" width="12" height="30" fill="#a8644c"/>
-      <path stroke="#d2ab92" stroke-width=".7" d="M726 578 h12 M726 584 h12 M726 590 h12 M726 596 h12"/>
+      <path fill="#a8644c" d="M726 572 H738 V600 L726 589Z"/>
+      <path fill="#8a4e3a" d="M734 572 H738 V600 L734 596.2Z"/>
+      <path stroke="#d2ab92" stroke-width=".7" d="M726 578 h12 M726 584 h12 M730.5 590 h7.5"/>
       <rect x="723" y="569" width="18" height="5" fill="#e6d8b8"/>
       <rect x="728" y="561" width="5" height="8" fill="#b5653e"/>
+      <path fill="#5e6674" d="M638 630 L705 566 L772 630 L764 632 L705 576 L646 632Z"/>
+      <path fill="#6e7684" d="M758 646 L816 658 L816 664 L758 652Z"/>
       <rect x="668" y="653" width="25" height="31" fill="#f8f4ea"/>
       <rect x="670" y="655" width="21" height="27" fill="#9cbad6"/>
       <path fill="#ffffff" opacity=".45" d="M672 682 L680 655 H684 L676 682Z"/>
@@ -243,6 +252,7 @@ const STATION_DAY = {
       <rect x="770" y="664" width="30" height="6" fill="#3a2a1a"/>
       <text x="785" y="668.6" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="4" fill="#efe2c0">STATION 7</text>
       <path fill="none" stroke="#2a241e" stroke-width="1.2" d="M690 590 L694 588 V594"/>
+      <rect x="650" y="690" width="162" height="22" fill="url(#st-foot)"/>
     </g>`,
   // Swallows lined up on the wires where the crows sat, a few more along the span.
   birds: [
