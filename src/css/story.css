@@ -298,12 +298,15 @@
   transition: opacity 1.2s ease;
 }
 .intro.between .intro-letter { opacity: 0; }
-.intro-letter p {
-  margin: 0;
-  clip-path: inset(0 100% 0 0);
-  animation: write var(--write) linear forwards;
+.intro-letter p { margin: 0; text-wrap: balance; } /* a wrapped line splits into even rows, never one word left alone */
+/* Each row the line wraps to is written in turn (intro.js writeLine) [R17.3]. */
+.intro-letter .row {
+  display: block;
+  clip-path: inset(-.4em 100% -.4em -.4em);
+  animation: write var(--write) linear var(--after, 0ms) forwards;
 }
-@keyframes write { to { clip-path: inset(0 0 0 0); } }
+/* It ends a little outside the row, so a last letter's flourish and the glow are never cut off. */
+@keyframes write { to { clip-path: inset(-.4em -.6em -.4em -.4em); } }
 
 .intro-hint {
   position: absolute;

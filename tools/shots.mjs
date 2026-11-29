@@ -55,9 +55,12 @@ function morningShots() {
     { name: '44-morning-phonograph-lit', query: '&morning=1', setup: `setTimeout(() => document.querySelector('.thing[data-thing="record"]').dispatchEvent(new PointerEvent('pointerenter')), 4000)`, wait: 5000 },
     { name: '36-morning-sounder-lit', query: '&morning=1', setup: `setTimeout(() => document.querySelector('.thing[data-thing="sounder"]').dispatchEvent(new PointerEvent('pointerenter')), 4000)`, wait: 5000 },
     { name: '30-morning-360', width: 360, height: 800, query: '&morning=1', wait: 4500 },
-    { name: '31-cutscene-logbook', query: '&morning=1&cutscene', wait: 4500 },
-    { name: '41-cutscene-solved', query: '&morning=1', setup: `${g}.dispatch({ type: 'JUDGE_SKIP' }); ${g}.dispatch({ type: 'MORNING_CUTSCENE' })`, wait: 4500 },
-    { name: '32-cutscene-label', query: '&morning=1&cutscene', setup: `setTimeout(() => ${space}, 1500)`, wait: 6000 },
+    { name: '49-cutscene-night', query: '&morning=1&cutscene', wait: 4500 },
+    { name: '31-cutscene-logbook', query: '&morning=1&cutscene', setup: `setTimeout(() => ${space}, 1500)`, wait: 6000 },
+    { name: '41-cutscene-solved', query: '&morning=1', setup: `${g}.dispatch({ type: 'JUDGE_SKIP' }); ${g}.dispatch({ type: 'MORNING_CUTSCENE' }); setTimeout(() => ${space}, 1500)`, wait: 6000 },
+    { name: '32-cutscene-label', query: '&morning=1&cutscene', setup: `setTimeout(() => ${space}, 1500); setTimeout(() => ${space}, 3000)`, wait: 7500 },
+    // A letter line that wraps, caught half written: the second row waits for the first [R17.1].
+    { name: '48-cutscene-row-by-row', width: 1100, height: 700, query: '&morning=1&cutscene', wait: 9300, pause: true },
   ];
 }
 

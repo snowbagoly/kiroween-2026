@@ -92,3 +92,13 @@ test('messages: the parts of a story keep their order [R12.5]', async () => {
     }
   }
 });
+
+// The operator writes to their sister Ada by post, never by wire, so the thing on the line never learns
+// who they write to, and on Day 3 it asks [R20.2a, R20.5]. No telegram may carry her name, not in the
+// text, the address or the signature.
+test('messages: no telegram ever carries ADA', () => {
+  for (const m of MESSAGES) {
+    const words = [m.text, m.to, m.from].join(' ').toUpperCase().split(/[^A-Z]+/);
+    assert.ok(!words.includes('ADA'), m.id);
+  }
+});
