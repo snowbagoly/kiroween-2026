@@ -481,5 +481,11 @@
 /* ---- The slides by day (Day Shift) [R19] ---- */
 /* The same drawings in daylight colours (slides/day.js); the night's own details are not drawn. */
 .slide.by-day .night-only { display: none; }
+.slide:not(.by-day) .day-only { display: none; }
+.slide.by-day :is(.lamp-flame, .lamp-smoke, .lamp-reflection, .window-rain, [data-drops], .cling, .cling-layer) { display: none; }
+.slide.by-day .window-clouds { animation: clouds 150s linear infinite; }
+.slide.by-day .sun-dust circle { animation: dust 17s ease-in-out infinite alternate; }
+.slide.by-day .sun-dust circle:nth-child(2n) { animation-duration: 21s; animation-delay: -6s; }
+.slide.by-day .sun-dust circle:nth-child(3n) { animation-duration: 13s; animation-delay: -9s; }
 .slide.by-day .hall-light { animation: none; }
 .slide.by-day .clouds { opacity: .55; }
