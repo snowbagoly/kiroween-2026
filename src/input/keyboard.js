@@ -1,12 +1,15 @@
 // Sending input: Space down and up become dots and dashes, then letters [design 5, R3.2, R3.3, R3.4, R3.8].
 // No browser calls in the press reader: the clock and timers are passed in, so tests can drive it.
-import { decode, MAX_SYMBOLS } from '../core/morse.js';
+import { decode, pressLine, wantedSymbol, MAX_SYMBOLS } from '../core/morse.js';
 import { createHand } from '../core/hand.js';
 
 // Shared by keyboard and touch: both call pressStart() and pressEnd().
 // `hand` reads each press and learns from it; its letter gap ends the letter.
+// `expected()` is the letter the player is meant to send, or null: the dot/dash line of each press moves
+// a little towards the symbol that letter needs next (`line`), so a near miss is read right [R3.3c].
 export function createPressReader({
   hand = createHand(),
+  expected = () => null,
   clock = { now: () => performance.now() },
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
@@ -24,6 +27,9 @@ export function createPressReader({
     timer = null;
   }
 
+  // The dot/dash line for the press being made now, or the next one [R3.3c].
+  const lineNow = () => pressLine(hand.threshold, wantedSymbol(pattern, expected()));
+
   function finishLetter() {
     stopTimer();
     if (!pattern) return;
@@ -36,6 +42,8 @@ export function createPressReader({
     get pressing() { return t0 !== null; },
     get pattern() { return pattern; },
     get hand() { return hand; },
+    // The dot/dash line for the press being made now (or the next one), in ms [R3.3c].
+    get line() { return lineNow(); },
 
     pressStart() {
       if (t0 !== null) return false; // already down: a repeat, ignore it
@@ -49,7 +57,7 @@ export function createPressReader({
       if (t0 === null) return null;
       const ms = clock.now() - t0;
       t0 = null;
-      const symbol = hand.classify(ms);
+      const symbol = hand.classify(ms, lineNow()); // the line as it was during the press, before it learns
       pattern += symbol;
       onPressEnd({ ms, symbol });
       onSymbol({ symbol, pattern });

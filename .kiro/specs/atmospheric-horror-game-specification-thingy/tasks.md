@@ -197,6 +197,10 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Needs: T8, T19, T32. A run of mistakes costs one life at a time: after a costly mistake, faults in a row within 3 s are free (`FAULT_GRACE_MS` in `core/game.js`, design 7). The night's crow becomes a barn owl (`playOwl`, design 9), in the director, the captions, the Judge panel and the dev page. The office in play is papered with story slide 6's wallpaper, one tile for both (`WALLPAPER` in `office/drawings.js`, design 8), by night and by day. The window is larger and the codebook card a little smaller, clear of the lamp.
   Done when: unit and property tests pass (a fault costs a life exactly outside the grace, free faults are not counted, every horror effect has a sound, the wall text at 4.5:1 on the wallpaper, slide and office share the tile); screenshots of the office at night, by day and at 360 px. [R5.4a, R6.1, R10.4, R11.4, R13.3]
 
+- [x] **T55. The line moves for the wanted symbol**
+  Needs: T5, T6. While a letter is sent, each press's dot/dash line moves 10% towards the symbol the letter needs next (`wantedSymbol`, `pressLine` and `meterFill` in `core/morse.js`, `expected` and `line` in `createPressReader`, a `line` for `hand.classify`, design 5). A near miss counts as the wanted symbol at once. The hold meter crosses its mark at the moved line, so the player is not shown it. Works in play and on the tutorial's letter sheet.
+  Done when: unit and property tests pass (a press is moved only within 10% and only to the wanted symbol, a press clear of the line or off the letter's path is never moved, the meter is past the mark exactly for a dash). [R3.3c]
+
 ## Phase 8. The story across the three nights (28.11 to 30.11)
 
 - [ ] **T47. The story's telegrams**
@@ -251,7 +255,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 |---|---|
 | R1 | T10, T11, T39 |
 | R2 | T16, T33 |
-| R3 | T5, T6, T12, T33, T34 |
+| R3 | T5, T6, T12, T33, T34, T55 |
 | R4 | T13, T14, T34 |
 | R5 | T8, T10, T13, T34, T38, T54 |
 | R6 | T17, T18, T19, T20, T22, T36, T37, T47, T54 |

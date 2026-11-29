@@ -182,11 +182,12 @@ Medians keep one stray press (a key held for seconds) from throwing the hand off
 1. On `keydown` of Space with `event.repeat === false` and no press active, store `t0 = clock.now()`, start the tone, press the key [R3.2, R3.8]. Ignore `event.repeat === true` events completely [R3.8].
 2. On `keyup`, compute `d = now - t0`. `hand.classify(d)` gives the dot or dash and learns from it. Stop the tone. Append to the current pattern and to the tape. Start a letter-gap timer of `hand.letterGap` [R3.4].
 3. A new press cancels the timer. When the timer fires, `decode(pattern)` returns a letter or `null`. The tape pencils the letter (or a red `?`) under the group [R3.4a].
+3a. **The line moves for the wanted symbol** [R3.3c]: the reader asks `expected()` (from `main.js`: the form's next letter in play, A on the tutorial's letter sheet, else null). `wantedSymbol(pattern, expected)` (`core/morse.js`) is the symbol that letter needs next, or null when there is none or the pattern has left the letter's path. `pressLine(threshold, wanted)` is this press's line: `threshold * 0.9` for a dash, `threshold * 1.1` for a dot (`NEAR_LINE` = 0.1), else the threshold. A new player's line is then 216 or 264 ms. `hand.classify(d, line)` reads the press against it and learns the real length. The reader's `line` gives it to the hold meter, which draws `meterFill(ms, line, threshold)`: the mark stays in the middle, and the bar fills a touch faster or slower up to it, so it turns into a dash exactly at the mark. On release it is drawn once more at the real length, so the bar always agrees with the symbol read.
 4. If `pattern.length > 4` the pattern is decoded at once as wrong, since no letter has more than 4 symbols.
 5. The window `blur` event cancels any running press, so a held key never gets stuck.
 6. Compare with the expected letter. Right: the letter fades on the form, move on [R3.5]. Wrong: `LIFE_LOST`, red strike on the tape, red tally on the form, same letter again [R3.6].
 
-The hold meter shows the current press growing, with a mark at `hand.threshold`, during the tutorial and in play [R2.3].
+The hold meter shows the current press growing, with a mark at `hand.threshold`, during the tutorial and in play [R2.3]. It is drawn against the press's own line (step 3a) [R3.3c].
 
 **Touch** (`input/pointer.js`, T27, not built yet) will use `pointerdown` and `pointerup` on the on-screen Morse key and the same `hand.classify` [R15.1]. Both inputs will call the same `pressStart()` and `pressEnd()` functions.
 
@@ -453,6 +454,8 @@ As before. New: the story's letter is real text with `aria-live="polite"`, so a 
 | Property (for any random input) | Covers |
 |---|---|
 | For any hand, a press below its threshold is a dot and at or above it is a dash | R3.3 |
+| For any 1 to 3 presses and expected letter, each press is read as typed, or as the wanted symbol when within 10% of the line | R3.3c |
+| For any letter and step, the wanted symbol is the letter's next one, the line moves at most 10%, and the meter is past its mark exactly when the press is a dash, and never shrinks | R3.3c |
 | For any steady hand (dot d from 60 to 300 ms, dash at 2.5 to 4 times d, with 10% jitter), after 20 presses the threshold lies between d and the dash | R3.3 |
 | For any list of presses, the dash is always at least 1.8 times the dot, and neither is NaN | R3.3 |
 | The letter gap is always between 450 and 1600 ms | Glossary |

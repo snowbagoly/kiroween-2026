@@ -7,14 +7,14 @@ import { createSettingsStore, setSetting, setHand } from './core/settings.js';
 import { createHand } from './core/hand.js';
 import { createAudioEngine } from './audio/engine.js';
 import { playLetter, armDownAt } from './audio/sequencer.js';
-import { MORSE } from './core/morse.js';
+import { MORSE, meterFill } from './core/morse.js';
 import { createNightSound, KEY_TONE_HZ } from './audio/office-sound.js';
 import { createDayMusic } from './audio/music-day.js';
 import { HORROR_SOUNDS } from './audio/horror-voices.js';
 import { mountCaptions } from './audio/captions.js';
 import { createHorrorDirector, intensityFor } from './director/horror.js';
 import { createThoughts, SHOW_MS } from './director/thoughts.js';
-import { createTutorial, HEARD_LETTER } from './core/tutorial.js';
+import { createTutorial, HEARD_LETTER, TUTORIAL_LETTER } from './core/tutorial.js';
 import { createReplayCounter, replayLabel, NEXT_LETTER_PAUSE_MS, IDLE_REPLAY_MS } from './core/receive.js';
 import { playTone, playTick, playTock, playStatic, playBell, playChurchBell, playStamp, playRustle } from './audio/voices.js';
 import { wallMinutes, startHourFor } from './core/day-clock.js';
@@ -115,6 +115,11 @@ let meterRaf = 0;
 
 const reader = createPressReader({
   hand,
+  // The letter to send: the dot/dash line moves a little towards the symbol it needs [R3.3c].
+  expected: () => {
+    if (inTutorial()) return tutor?.sheet?.id === 'letter' ? TUTORIAL_LETTER : null;
+    return canPlay() && role() === 'send' ? st().message?.letters?.[st().pos] ?? null : null;
+  },
   onPressStart: () => {
     lastInputAt = now();
     audio.unlock();
@@ -123,11 +128,11 @@ const reader = createPressReader({
     startMeter();
     game.dispatch({ type: 'INPUT', t: now() });
   },
-  onPressEnd: () => {
+  onPressEnd: ({ ms, symbol }) => {
     tone?.stop();
     tone = null;
     if (desk) setKeyDown(desk.stage, false);
-    stopMeter();
+    stopMeter(symbol ? ms : null);
   },
   onSymbol: ({ symbol }) => {
     office?.tape.symbol(symbol);
@@ -279,28 +284,37 @@ function showHand() {
   placeMeterMarks();
 }
 
+let meterLine = 0; // this press's dot/dash line, as the reader reads it [R3.3c]
+let meterTh = 0; // the hand's threshold when the press began (the hand learns as it ends)
+function drawMeter(ms) {
+  const dash = ms >= meterLine;
+  for (const m of meterBars()) {
+    const bar = m.querySelector('.press-bar');
+    bar.style.width = `${meterFill(ms, meterLine, meterTh) * 100}%`; // against this press's line [R3.3c]
+    bar.classList.toggle('dash', dash);
+    const label = m.querySelector('.press-label');
+    if (label) label.textContent = dash ? 'dash' : 'dot';
+  }
+}
+
 function startMeter() {
   const t0 = now();
+  meterLine = reader.line;
+  meterTh = hand.threshold;
   cancelAnimationFrame(meterRaf);
   const step = () => {
     if (!reader.pressing) return;
-    const ms = now() - t0;
-    const dash = ms >= hand.threshold;
-    for (const m of meterBars()) {
-      const bar = m.querySelector('.press-bar');
-      bar.style.width = `${Math.min(1, ms / meterScale()) * 100}%`;
-      bar.classList.toggle('dash', dash);
-      const label = m.querySelector('.press-label');
-      if (label) label.textContent = dash ? 'dash' : 'dot';
-    }
+    drawMeter(now() - t0);
     meterRaf = requestAnimationFrame(step);
   };
   meterRaf = requestAnimationFrame(step);
 }
 
-function stopMeter() {
+// The bar keeps its last length for a moment so the player can see what the press was: drawn once more
+// at the press's real length, so it always agrees with the symbol read, even between frames.
+function stopMeter(ms = null) {
   cancelAnimationFrame(meterRaf);
-  // The bar keeps its last length for a moment so the player can see what the press was.
+  if (ms !== null) drawMeter(ms);
 }
 
 function drawSheet() {
