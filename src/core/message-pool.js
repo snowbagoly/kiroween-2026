@@ -35,7 +35,7 @@ export const POOL = [
   m('d2-03', 2, 'receive', 'GALE COMING FROM WEST', 'Station 7', 'Harbour Office'),
   m('d2-04', 2, 'receive', 'PAY BEARER TEN SHILLINGS', 'Mr T. Hale', 'Barclay & Sons'),
   m('d2-05', 2, 'receive', 'RECD YR WIRE STOP AMT SENT ULT NOT ARRIVED', 'Mr R. Dunn, Fenton', 'J. Pell & Co', ABBR),
-  m('d2-06', 2, 'receive', 'NEW OPERATOR ARRIVES MONDAY', 'Station 7', 'Head Office'),
+  m('d2-06', 2, 'receive', 'LINESMAN ARRIVES MONDAY', 'Station 7', 'Head Office'),
   m('d2-07', 2, 'receive', 'DOCTOR NEEDED AT MARSH FARM', 'Dr Hollis', 'Mrs Finch'),
   m('d2-08', 2, 'receive', 'HERRING FLEET IN STOP PRICES FALLING', 'Mr S. Wren, Fish Market', 'Harbour Office'),
   m('d2-09', 2, 'receive', 'ALL CLEAR', 'Station 7', 'Signal Box 4'),
@@ -52,7 +52,7 @@ export const POOL = [
   m('d2-20', 2, 'receive', 'STOP SENDING STOP STOP SENDING', 'Station 7', 'Signal Box 4', ODD),
   m('d2-21', 2, 'receive', 'THE OPERATOR BEFORE YOU DID NOT LISTEN EITHER', 'Night Operator, Station 7', 'Head Office', ODD),
   m('d2-22', 2, 'receive', 'BEHIND YOU', 'Night Operator, Station 7', 'Station 7', ODD),
-  m('d2-23', 2, 'receive', 'HAS MY HUSBAND BEEN MOVED', 'Head Office', 'Mrs E. Vane', ODD),
+  m('d2-23', 2, 'receive', 'HAS MY HUSBAND BEEN MOVED', 'Head Office', 'Mrs M. Vane', ODD),
 
   // Day 3: both.
   m('d3-01', 3, 'either', 'LINE DOWN NEAR HOLLOW END STOP MEN SENT', 'Station 7', 'Linesman'),

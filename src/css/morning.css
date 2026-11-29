@@ -224,7 +224,7 @@
 /* The notes in the drawer: a page torn from his log. */
 .morning-card .cu-notes { padding: .4rem 0 .4rem 1rem; border-left: 2px solid rgb(150 50 40 / .45); }
 .morning-card .cu-notes p + p { margin-top: .6rem; }
-/* Below the rules, in a shakier hand: "I have none left." [R20.9] */
+/* Below the rules, in a shakier hand: "I have no questions left." [R20.9] */
 .morning-card .cu-notes p:last-child { margin-top: 1.1rem; font-size: 1.35rem; rotate: -1.5deg; opacity: .85; }
 
 /* The lock: four brass number wheels. */

@@ -3,14 +3,14 @@
 // rules in core/morning.js and core/game.js can use it.
 
 // Vane's notes, found in his drawer on Morning 1: the thing's rules as he found them, and below them, in a
-// shakier hand, the last line [R20.9, design 21 "The rules"]. The third is the way out he never saw: a word
-// kept off the wire, as the operator keeps their sister's name, in letters sent by post [R20.2].
+// shakier hand, the last line [R20.9, design 21 "The rules"]. The terms are the way out he never found: he
+// asked it about the world, and it had heard every answer. It has never had an answer of its own [R20.2].
 export const VANE_NOTES = [
   'It must answer every call. It cannot keep silent.',
   'It can only give back what it has heard. It cannot make anything.',
   'It knows only what comes down the wire. Never what is kept off it.',
-  'It keeps to its terms, to the letter. Send it a word it has never heard, and it must let you go.',
-  'It has heard every word ever sent down this wire. I have none left.',
+  'It keeps to its terms, to the letter. Ask it a question it cannot answer, and it must let you go.',
+  'It has heard every answer ever sent down this wire. I have no questions left.',
 ];
 
 // Each thing: its id, its name for screen readers, where it is in slide 6's picture (the office,
@@ -34,14 +34,15 @@ export const MORNINGS = {
         closeUp: {
           kind: 'page', title: 'Station 7. Log.', chaos: true, // his hand loses its hold, entry by entry
           lines: [
-            // He finds its rules one by one, and loses its terms [design 21 "The rules"].
+            // He finds its rules one by one, and loses its terms: every question he asks, it has heard
+            // answered on the wire [design 21 "The rules"].
             '14 Oct. Mile nine answered my call. There is no station at mile nine.',
             '20 Oct. It sends back what I send. Late, and in my own hand.',
             '22 Oct. Head Office asks why I wired them at three in the morning. I was asleep.',
             '24 Oct. Played our waltz to keep my nerve. The sounder tapped along in three-four time.',
-            '26 Oct. It offered terms. A word it has never heard, and I go free. If not, it keeps my hand.',
-            '26 Oct, later. Sent it ~~nonsense~~ gibberish. It sent back: NOT A WORD.',
-            '27 Oct. Every word I know, it has heard. Even her name. Locked my ~~no~~ notes away. Set the lock to the one day I never forget.',
+            '26 Oct. It offered terms. A question it cannot answer, and I go free. If not, it keeps my hand.',
+            '26 Oct, later. Asked it the price of ~~corn~~ wheat. It knew. Asked it the time. It knew.',
+            '27 Oct. It has heard every answer. I have no questions left. Locked my ~~no~~ notes away. Set the lock to the one day I never forget.',
           ],
           thought: ['His hand is so steady on the first page. By the last, it runs right off the lines.', 'The one day he never forgets. A date, then. But whose?'],
           // Slipped in at the last page: the key to the clock's case [R20.9].
@@ -176,31 +177,43 @@ export const MORNINGS = {
       '1114': 'Month first? He puts the day first everywhere else.',
       '1901': 'That is the year. The lock wants a day.',
     },
-    cutscene: ['logbook', 'label'],
+    cutscene: ['night', 'logbook', 'label'],
   },
 };
 
 // The mornings' cutscene slides, in the story's slide format (story/intro.js) [R20.8]. Their lines are a
 // second letter to Ada, begun the morning after the first broke off at the sounder.
 export const ARC_SLIDES = {
+  // The night the first letter broke off, told to Ada over story slide 6's office.
+  night: {
+    scene: 'office', music: true, indoors: true, wind: 0.3, rain: 0.35, wires: 0.3, roomTone: true,
+    lines: [
+      'Dear Ada,',
+      'the sounder called me to the key, and I sent telegrams until dawn.',
+      'Most were ordinary. The last was not: Head Office, asking the man before me why he has not reported.',
+    ],
+  },
+  // What his log says: the first rules, and the bargain he lost [design 21 "The rules"].
   logbook: {
     scene: 'logbook', music: true, indoors: true, wind: 0.15, rain: 0.25, drips: 0.4, roomTone: true,
     sounds: [[600, 'paperRustle']],
     lines: [
-      'Dear Ada,',
-      'the man before me was called Vane. Something on the line offered him terms.',
-      'A word it had never heard, and it would let him go. He had none left.',
+      'This morning I read his log. His name is Vane.',
+      'Something on the line answered him, and sent his words back in his own hand.',
+      'It offered him a bargain: one question it could not answer, and he would go free.',
+      'He asked and asked. It answered every one.',
     ],
   },
   label: {
     scene: 'label', music: true, indoors: true, wind: 0.15, rain: 0.2, roomTone: true,
     lines: [
-      'His record says “Our waltz. E. and M.” I remember them, Ada.',
-      'They danced every Saturday at the Rooms, and always asked for it.',
-      'A man recorded me there one June night.',
-      'I never heard it until last night.',
-      // A hint for the end [R20.2]: the letters to Ada go by post, never down the wire.
-      'I will post this myself. I would not trust it to the wire.',
+      'His record is labelled “Our waltz. E. and M.”',
+      'I remember them, Ada. They danced to it every Saturday.',
+      'That June a man recorded me playing it.',
+      'I never heard the record until last night.',
+      // The letters to Ada go by post, never down the wire: it never learns who the operator writes to,
+      // and on Day 3 it asks [R20.2a, R20.5].
+      'I will post this myself. Some things should not go down the wire.',
     ],
   },
 };
