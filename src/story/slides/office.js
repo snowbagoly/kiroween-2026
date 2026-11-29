@@ -288,14 +288,14 @@ function officeDay(p, chair) {
       <ellipse cx="6" cy="2" rx="86" ry="8" fill="#000" opacity=".35" filter="url(#${p}-soft)"/>
       ${SLEEVES.map(([x, h, c], i) => `<path fill="${c}" stroke="#7a5a32" stroke-width=".8" d="M${x - 30} -34 L${x - 26} ${-34 - h} L${x + 34} ${-38 - h} L${x + 30} -34Z" transform="rotate(${(i - 2.5) * 1.6} ${x} -34)"/>`).join('')}
       <circle cx="18" cy="-78" r="12" fill="#3a8a4a"/><circle cx="18" cy="-78" r="1.8" fill="#2a1a10"/>
-      <path fill="#9a6a3a" d="M-80 -40 H86 V0 H-80Z"/><path fill="#7a5028" d="M86 -40 L98 -46 V-6 L86 0Z"/>
-      <path fill="none" stroke="#6a4424" stroke-width="2" d="M-80 -27 H86 M-80 -14 H86"/>
-      <path fill="none" stroke="#c89a60" stroke-width="1" opacity=".6" d="M-80 -40 H86"/>
-      <g transform="translate(-104 -2) rotate(-14)">
+      <g transform="translate(-46 -22) scale(.9)">
         <circle cy="-40" r="38" fill="#16110e"/><circle cy="-40" r="30" fill="none" stroke="#3a322a" stroke-width="1.2"/>
         <circle cy="-40" r="20" fill="none" stroke="#3a322a" stroke-width="1.2"/><circle cy="-40" r="12" fill="#d8402e"/>
         <circle cy="-40" r="1.6" fill="#e8d6b0"/><path fill="none" stroke="#fff" stroke-width="2" opacity=".18" d="M-26 -60 A34 34 0 0 1 4 -76"/>
       </g>
+      <path fill="#9a6a3a" d="M-80 -40 H86 V0 H-80Z"/><path fill="#7a5028" d="M86 -40 L98 -46 V-6 L86 0Z"/>
+      <path fill="none" stroke="#6a4424" stroke-width="2" d="M-80 -27 H86 M-80 -14 H86"/>
+      <path fill="none" stroke="#c89a60" stroke-width="1" opacity=".6" d="M-80 -40 H86"/>
     </g>`;
   return {
     calendar: `<g transform="rotate(-2 838 240)">
