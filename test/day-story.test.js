@@ -28,6 +28,7 @@ test('day story: drawn by day only in Day Shift', () => {
   const night = storyHtml();
   assert.equal((day.match(/class="slide by-day"/g) ?? []).length, 6);
   assert.ok(!night.includes('by-day'));
+  assert.match(day, /<section class="intro by-day /, 'the show is marked by day, so the projector does not flicker');
   assert.ok(!day.includes('<!--day:'), 'every day mark is filled');
 });
 

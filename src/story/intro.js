@@ -121,7 +121,7 @@ export const storyMs = (slides = STORY_SLIDES) => slides.reduce((t, s, i) => t +
 // `day`: the Day Shift story, the same slides by day [R19].
 export function storyHtml({ day = false } = {}) {
   const slides = (day ? DAY_STORY_SLIDES : STORY_SLIDES).map((s) => SCENE_ART[s.scene]('of', { day })).join('');
-  return `<section class="intro active started" aria-label="The story">
+  return `<section class="intro${day ? ' by-day' : ''} active started" aria-label="The story">
   ${PAINTS}
   <div class="lantern">
     <svg class="lantern-defs" width="0" height="0" aria-hidden="true"><defs>

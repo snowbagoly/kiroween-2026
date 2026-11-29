@@ -481,6 +481,8 @@
 /* ---- The slides by day (Day Shift) [R19] ---- */
 /* The same drawings in daylight colours (slides/day.js); the night's own details are not drawn. */
 .slide.by-day .night-only { display: none; }
+/* The projector's flicker is the night's: by day the picture holds steady. */
+.intro.by-day .lantern { animation: none; filter: sepia(.2); }
 .slide:not(.by-day) .day-only { display: none; }
 .slide.by-day :is(.lamp-flame, .lamp-smoke, .lamp-reflection, .window-rain, [data-drops], .cling, .cling-layer) { display: none; }
 .slide.by-day .window-clouds { animation: clouds 150s linear infinite; }
