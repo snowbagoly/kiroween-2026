@@ -206,7 +206,7 @@ export const officeScene = (p = 'of', { day = false } = {}) => {
       <!--day:sun-->
     </g>
   </svg>`;
-  return day ? withDayParts(inDaylight(svg, OFFICE_KEEP), officeDay(p, inDaylight(chair, OFFICE_KEEP))) : svg;
+  return day ? withDayParts(inDaylight(svg, OFFICE_KEEP), officeDay(p, inDaylight(officeChairBack(p), OFFICE_KEEP))) : svg;
 };
 
 // The chair: a bentwood chair, its back legs and backrest one bent piece, a caned seat, and a ring
@@ -232,6 +232,33 @@ const officeChair = (p) => `
           <path stroke-width="1.2" d="M-23 -10 C-26 -56 -20 -88 -2 -93"/>
           <path stroke-width="1.4" d="M-50 -1 Q-40 -11 -18 -13"/>
           <path stroke-width="1.4" d="M-40 8 L-50 128 M-38 70 Q-30 64 -16 63"/>
+        </g>
+`;
+
+// The same chair seen from behind, as it stands facing the desk: the front legs and the ring are
+// furthest away, then the seat, and nearest of all the bent piece of the back legs and backrest,
+// with the sun from the window on its left edges.
+const officeChairBack = (p) => `
+        <g fill="url(#${p}-contact)" stroke="none">
+          <ellipse cx="-36" cy="116" rx="10" ry="3"/><ellipse cx="36" cy="116" rx="10" ry="3"/>
+          <ellipse cx="-38" cy="130" rx="12" ry="4"/><ellipse cx="38" cy="130" rx="12" ry="4"/>
+        </g>
+        <g stroke="#2e1c10">
+          <path stroke-width="5" d="M-32 -6 L-36 116 M32 -6 L36 116"/>
+          <ellipse cx="0" cy="66" rx="38" ry="8" stroke-width="3"/>
+        </g>
+        <ellipse cx="0" cy="0" rx="50" ry="13" fill="url(#${p}-cane)"/>
+        <ellipse cx="0" cy="0" rx="50" ry="13" stroke="#43291a" stroke-width="5"/>
+        <path stroke="#2e1c10" stroke-width="4" d="M-46 6 Q0 20 46 6"/>
+        <g stroke="#3a2416">
+          <path stroke-width="6" d="M-38 130 C-38 70 -40 30 -40 10 C-44 -60 -24 -114 0 -114 C24 -114 44 -60 40 10 C40 30 38 70 38 130"/>
+          <path stroke-width="4" d="M-26 8 C-30 -52 -14 -93 0 -93 C14 -93 30 -52 26 8"/>
+          <path stroke-width="3" d="M-32 -30 Q0 -40 32 -30"/>
+        </g>
+        <g stroke="#b07a42" opacity=".7">
+          <path stroke-width="1.6" d="M-42 10 C-46 -60 -26 -112 -2 -112"/>
+          <path stroke-width="1.2" d="M-28 6 C-32 -52 -16 -91 -2 -91"/>
+          <path stroke-width="1.4" d="M-40 14 C-40 40 -40 80 -40 128"/>
         </g>
 `;
 
@@ -276,7 +303,7 @@ function officeDay(p, chair) {
       </g>`,
     // His records by the phonograph.
     records: crate,
-    // The chair set straight in front of the knee-hole, ready for him.
+    // The chair set straight at the knee-hole, facing the desk, ready for him.
     chair: `<ellipse cx="1000" cy="842" rx="70" ry="10" fill="#000" opacity=".3" filter="url(#${p}-soft)"/>
       <g transform="translate(1000 712) scale(.92)" fill="none" stroke-linecap="round">${chair}</g>`,
     // The sun through the window: a broad beam falling down to the right across the floor and the end
