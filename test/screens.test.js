@@ -71,3 +71,9 @@ test('screens: the end cards are company notices with strips of tape [R8.1, R5.5
   assert.match(late, /TELEGRAMS NOT SENT STOP/);
   assert.doesNotMatch(cardHtml('gameOver', { mode: 'day', stats }), /DEAD/);
 });
+
+test('screens: the story offer says first day in Day Shift, first night otherwise', () => {
+  assert.match(cardHtml('storyOffer', { mode: 'night' }), /Before your first night/);
+  assert.match(cardHtml('storyOffer', { mode: 'day' }), /Before your first day/);
+  assert.match(cardHtml('storyOffer', {}), /Before your first night/);
+});
