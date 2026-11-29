@@ -78,11 +78,12 @@ test('morning 1: the desk, its things, the lock in the drawer and the notes insi
   assert.equal(thing('clock').closeUp.lines.at(-1), 'Wound Sun. 1 Nov.');
   assert.deepEqual(thing('drawer').closeUp.opened.lines, VANE_NOTES);
   // The notes are the thing's rules, and below them his last line [R20.9, design 21 "The rules"].
-  assert.equal(VANE_NOTES.length, 4);
+  assert.equal(VANE_NOTES.length, 5);
   assert.match(VANE_NOTES[0], /must answer every call/);
   assert.match(VANE_NOTES[1], /only give back what it has heard/);
-  assert.match(VANE_NOTES[2], /a word it has never heard, and it must let you go/);
-  assert.match(VANE_NOTES[3], /I have none left/);
+  assert.match(VANE_NOTES[2], /only what comes down the wire/);
+  assert.match(VANE_NOTES[3], /a word it has never heard, and it must let you go/);
+  assert.match(VANE_NOTES[4], /I have none left/);
   // The log finds the rules, the gibberish fails, and the terms are offered on the 26th.
   const log = thing('logbook').closeUp.lines.join(' ');
   for (const bit of ['NOT A WORD', '26 Oct. It offered terms', 'Every word I know, it has heard']) assert.ok(log.includes(bit), bit);
@@ -92,6 +93,15 @@ test('morning 1: the desk, its things, the lock in the drawer and the notes insi
   assert.ok(at('It offered terms') < at('gibberish'));
   assert.deepEqual(d.cutscene, ['logbook', 'label']);
   for (const id of d.cutscene) assert.ok(ARC_SLIDES[id].lines.length >= 2, id);
+  // A second letter to Ada, picking up where the first broke off; short enough that each slide's letter
+  // stays within about five written rows under the picture.
+  assert.equal(ARC_SLIDES[d.cutscene[0]].lines[0], 'Dear Ada,');
+  // The answer at the end is her name, which has never gone down the wire [R18.4, R20.2]: the letters hint
+  // that they go by post, and the room never wires it.
+  assert.ok(ARC_SLIDES[d.cutscene.at(-1)].lines.at(-1).includes('wire'));
+  assert.ok(!JSON.stringify(d.things).includes('Ada'), 'Ada is only ever in the letters');
+  for (const id of d.cutscene) assert.ok(ARC_SLIDES[id].lines.join(' ').length <= 260, `${id}: keep the letter short`);
+  for (const id of d.cutscene) for (const line of ARC_SLIDES[id].lines) assert.ok(!line.includes(';'), `${id}: no semicolons`);
   assert.equal(morningAfter(3), null);
 });
 
@@ -276,7 +286,7 @@ test('morning 1: the log\'s writing comes apart entry by entry, but stays readab
   for (let k = 1; k < INK_LEVELS; k++) assert.ok(INK_FILTERS.includes(`id="cu-ink-${k}"`));
   // Struck out and begun again, and screen readers get the plain words.
   assert.match(html, /<s class="scrawl"/);
-  assert.ok(lastLine.includes('<span class="cu-sr">27 Oct. Every word I know, it has heard. It knows my hand better than I do. Locked my notes away.'));
+  assert.ok(lastLine.includes('<span class="cu-sr">27 Oct. Every word I know, it has heard. Even her name. Locked my notes away.'));
   // Readable: no letter lifts more than 2.5 px or turns more than 9 degrees.
   for (const m of html.matchAll(/translate: 0 (-?[\d.]+)px; rotate: (-?[\d.]+)deg; font-size/g)) assert.ok(Math.abs(+m[1]) <= 2.5 && Math.abs(+m[2]) <= 9, m[0]);
 });

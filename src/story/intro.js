@@ -114,11 +114,31 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, slides =
   const clear = () => { timers.forEach(clearTimeout); timers = []; };
   const { ambience } = sound;
 
+  // A line that wraps is written row by row, as a pen would, not wiped in across both rows at once: it is
+  // laid out word by word, split into the rows the words fall on, and each row is written after the one
+  // above it, at the same pace [R17.3].
   function writeLine(text) {
     const el = document.createElement('p');
-    el.textContent = text;
-    el.style.setProperty('--write', `${text.length * WRITE_MS_PER_CHAR}ms`);
+    const words = text.split(' ').map((w) => Object.assign(document.createElement('span'), { textContent: w }));
+    words.forEach((w, i) => el.append(...(i ? [' ', w] : [w])));
     letterEl.append(el);
+    const rows = [];
+    let top = null;
+    for (const w of words) {
+      if (top === null || w.offsetTop > top + 2) { rows.push([]); top = w.offsetTop; }
+      rows.at(-1).push(w.textContent);
+    }
+    let delay = 0;
+    el.replaceChildren(...rows.map((row) => {
+      const r = document.createElement('span');
+      r.className = 'row';
+      r.textContent = row.join(' ');
+      const ms = r.textContent.length * WRITE_MS_PER_CHAR;
+      r.style.setProperty('--write', `${ms}ms`);
+      r.style.setProperty('--after', `${delay}ms`);
+      delay += ms + WRITE_MS_PER_CHAR; // the space the row broke at
+      return r;
+    }));
   }
 
   // Between slides the picture, the letter and its sounds fade out together; in the dark the next

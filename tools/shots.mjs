@@ -58,6 +58,8 @@ function morningShots() {
     { name: '31-cutscene-logbook', query: '&morning=1&cutscene', wait: 4500 },
     { name: '41-cutscene-solved', query: '&morning=1', setup: `${g}.dispatch({ type: 'JUDGE_SKIP' }); ${g}.dispatch({ type: 'MORNING_CUTSCENE' })`, wait: 4500 },
     { name: '32-cutscene-label', query: '&morning=1&cutscene', setup: `setTimeout(() => ${space}, 1500)`, wait: 6000 },
+    // A letter line that wraps, caught half written: the second row waits for the first [R17.1].
+    { name: '48-cutscene-row-by-row', width: 1100, height: 700, query: '&morning=1&cutscene', wait: 7900, pause: true },
   ];
 }
 

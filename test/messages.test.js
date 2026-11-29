@@ -92,3 +92,12 @@ test('messages: the parts of a story keep their order [R12.5]', async () => {
     }
   }
 });
+
+// The end of the story is the operator's sister's name, the one word that has never gone down the wire
+// [R18.4, R20.2]. No telegram in the game may carry it, not in the text, the address or the signature.
+test('messages: no telegram ever carries ADA', () => {
+  for (const m of MESSAGES) {
+    const words = [m.text, m.to, m.from].join(' ').toUpperCase().split(/[^A-Z]+/);
+    assert.ok(!words.includes('ADA'), m.id);
+  }
+});

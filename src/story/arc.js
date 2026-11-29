@@ -3,10 +3,12 @@
 // rules in core/morning.js and core/game.js can use it.
 
 // Vane's notes, found in his drawer on Morning 1: the thing's rules as he found them, and below them, in a
-// shakier hand, the last line [R20.9, design 21 "The rules"].
+// shakier hand, the last line [R20.9, design 21 "The rules"]. The third is the way out he never saw: a word
+// kept off the wire, as the operator keeps their sister's name, in letters sent by post [R20.2].
 export const VANE_NOTES = [
   'It must answer every call. It cannot keep silent.',
   'It can only give back what it has heard. It cannot make anything.',
+  'It knows only what comes down the wire. Never what is kept off it.',
   'It keeps to its terms, to the letter. Send it a word it has never heard, and it must let you go.',
   'It has heard every word ever sent down this wire. I have none left.',
 ];
@@ -39,7 +41,7 @@ export const MORNINGS = {
             '24 Oct. Played our waltz to keep my nerve. The sounder tapped along in three-four time.',
             '26 Oct. It offered terms. A word it has never heard, and I go free. If not, it keeps my hand.',
             '26 Oct, later. Sent it ~~nonsense~~ gibberish. It sent back: NOT A WORD.',
-            '27 Oct. Every word I know, it has heard. It knows my hand better than I do. Locked my ~~no~~ notes away. Set the lock to the one day I never forget.',
+            '27 Oct. Every word I know, it has heard. Even her name. Locked my ~~no~~ notes away. Set the lock to the one day I never forget.',
           ],
           thought: ['His hand is so steady on the first page. By the last, it runs right off the lines.', 'The one day he never forgets. A date, then. But whose?'],
           // Slipped in at the last page: the key to the clock's case [R20.9].
@@ -54,7 +56,7 @@ export const MORNINGS = {
         closeUp: {
           kind: 'letter', title: 'A letter in the coat pocket, never sent',
           lines: ['Dearest M.,', 'do not come out here. If a wire comes in my name, do not believe it.', 'I am sorry to miss your birthday. Keep the photograph safe.', 'E.'],
-          thought: ['The wool still smells of his pipe. He never posted it, so M. never had it.', 'Her birthday, and a photograph to keep safe. I wonder where he kept his own.'],
+          thought: ['The wool still smells of his pipe. He wrote to her rather than wire it, and then never posted it.', 'Her birthday, and a photograph to keep safe. I wonder where he kept his own.'],
         },
       },
       {
@@ -178,22 +180,27 @@ export const MORNINGS = {
   },
 };
 
-// The mornings' cutscene slides, in the story's slide format (story/intro.js) [R20.8].
+// The mornings' cutscene slides, in the story's slide format (story/intro.js) [R20.8]. Their lines are a
+// second letter to Ada, begun the morning after the first broke off at the sounder.
 export const ARC_SLIDES = {
   logbook: {
     scene: 'logbook', music: true, indoors: true, wind: 0.15, rain: 0.25, drips: 0.4, roomTone: true,
     sounds: [[600, 'paperRustle']],
     lines: [
-      'The man before me was called Vane. He kept his log until the 27th of October, and then it stops.',
-      'Something on the line offered him terms: a word it had never heard, and it would let him go. He had none left.',
+      'Dear Ada,',
+      'the man before me was called Vane. Something on the line offered him terms.',
+      'A word it had never heard, and it would let him go. He had none left.',
     ],
   },
   label: {
     scene: 'label', music: true, indoors: true, wind: 0.15, rain: 0.2, roomTone: true,
     lines: [
-      'His record has a label. Our waltz. E. and M., Excelsior Rooms, June 1899.',
-      'I remember them, Ada. They danced every Saturday, and always asked for it.',
-      'A man from a gramophone company recorded me one night that summer. I never heard the record.',
+      'His record says “Our waltz. E. and M.” I remember them, Ada.',
+      'They danced every Saturday at the Rooms, and always asked for it.',
+      'A man recorded me there one June night.',
+      'I never heard it until last night.',
+      // A hint for the end [R20.2]: the letters to Ada go by post, never down the wire.
+      'I will post this myself. I would not trust it to the wire.',
     ],
   },
 };
