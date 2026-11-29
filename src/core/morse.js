@@ -19,6 +19,34 @@ export function classifyPress(ms, threshold = DASH_MIN_MS) {
   return ms < threshold ? '.' : '-';
 }
 
+// The line moves a little for the symbol the letter needs [R3.3c]: a press within NEAR_LINE (a share
+// of the threshold) on the wrong side of it is read as the wanted symbol, at once.
+export const NEAR_LINE = 0.1;
+
+// The symbol the expected letter needs next, after `pattern` so far; null when there is none, or when
+// the pattern has already left the letter's path.
+export function wantedSymbol(pattern, expected) {
+  const want = encode(expected);
+  if (!want || typeof pattern !== 'string' || !want.startsWith(pattern)) return null;
+  return want[pattern.length] ?? null;
+}
+
+// The dot/dash line for one press: 10% earlier when a dash is wanted, 10% later when a dot is.
+export function pressLine(threshold, wanted) {
+  if (wanted === '-') return threshold * (1 - NEAR_LINE);
+  if (wanted === '.') return threshold * (1 + NEAR_LINE);
+  return threshold;
+}
+
+// How full the hold meter is (0 to 1) after `ms`. The meter is full at twice the hand's threshold, with
+// the mark in the middle. It is drawn against this press's `line`: up to the mark it fills a touch faster
+// or slower, so it crosses the mark exactly when the press becomes a dash, and the mark never moves [R3.3c].
+export function meterFill(ms, line, threshold) {
+  if (!(ms > 0)) return 0;
+  if (ms <= line) return (ms / line) * 0.5;
+  return Math.min(1, 0.5 + ((ms - line) / Math.max(1, threshold * 2 - line)) * 0.5);
+}
+
 export function isLetterGap(ms, gap = LETTER_GAP_MS) {
   return ms >= gap;
 }
