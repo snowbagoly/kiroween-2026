@@ -800,7 +800,7 @@ function renderStoryOffer() {
   view.querySelector('.story-offer')?.remove();
   view.insertAdjacentHTML('beforeend', '<div class="card-layer story-offer"></div>');
   const layer = view.querySelector('.story-offer');
-  showCard(layer, 'storyOffer', {}, (action) => {
+  showCard(layer, 'storyOffer', { mode: st().mode }, (action) => {
     if (layer.querySelector('[name="always-skip"]')?.checked) { data = setSetting(data, 'skipStory', true); store.save(data); }
     onAction(action);
   });
