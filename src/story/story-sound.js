@@ -3,9 +3,9 @@
 // that keeps track of it, so the whole story can be silenced and freed when it ends.
 import { Ambience } from './ambience.js';
 import { Piano } from '../audio/piano.js';
-import { createPhonograph } from '../audio/phonograph.js';
+import { createPhonograph, DAY_RECORD } from '../audio/phonograph.js';
 import { playLetter } from '../audio/sequencer.js';
-import { midiToHz } from '../audio/scores.js';
+import { midiToHz, DAY_NOCTURNE, DAY_NOCTURNE_CHORDS, DAY_NOCTURNE_BEAT_SECONDS } from '../audio/scores.js';
 import { encode } from '../core/morse.js';
 
 const CLOCK_STRIKE_GAP = 1.4; // seconds between the strokes when the office clock strikes the hour
@@ -152,10 +152,15 @@ export function createStorySound(engine, { music = true, rng = Math.random } = {
   s.setRoomTone = (level, tc = 0.5) => roomTone.gain.setTargetAtTime(level, ctx.currentTime, tc);
   s.ambience = new Ambience(s);
 
-  // The record stays silent until the letter says the needle is set down [R17.4].
-  s.dropNeedle = () => {
+  // The nocturne under the slides; by day the same tune in Eb major [R17.4, R19].
+  s.playMusic = ({ day = false } = {}) => (day
+    ? s.piano.play(DAY_NOCTURNE, DAY_NOCTURNE_CHORDS, DAY_NOCTURNE_BEAT_SECONDS)
+    : s.piano.play());
+  // The record stays silent until the letter says the needle is set down [R17.4]. By day it is his
+  // own record, the Day Shift waltz [R19].
+  s.dropNeedle = ({ day = false } = {}) => {
     if (s.record) return;
-    s.record = createPhonograph(engine, { on: music, rng });
+    s.record = createPhonograph(engine, { on: music, rng, ...(day ? { record: DAY_RECORD } : {}) });
     s.record.start();
     s.clack(0.5, 300);
   };

@@ -223,7 +223,7 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, day = fa
     slide.lines.forEach((line, n) => {
       later(t, () => {
         writeLine(line);
-        if (n === slide.needleAt) { sound.dropNeedle(); root.classList.add('needle-down'); }
+        if (n === slide.needleAt) { sound.dropNeedle({ day }); root.classList.add('needle-down'); }
       });
       t += line.length * WRITE_MS_PER_CHAR + LINE_PAUSE_MS;
     });
@@ -267,7 +267,7 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, day = fa
   root.addEventListener('click', next);
 
   sound.setRoomTone(0, 0.01); // the show does not start in the office
-  if (SLIDES[from].music) sound.piano.play();
+  if (SLIDES[from].music) sound.playMusic({ day });
   void root.offsetWidth; // so the first slide comes up out of the dark
   play(from, { fromDark: true });
   return { get index() { return index; }, next, skip: finish, root };
