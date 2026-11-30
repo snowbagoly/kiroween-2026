@@ -169,6 +169,15 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// A phone or tablet, or an upright phone-sized window: the tutorial talks about taps [R15].
+const phoneMode = () => window.matchMedia?.('(pointer: coarse), (max-width: 600px)').matches ?? false;
+// On a phone the dial sheet goes on with a tap anywhere but a button, as any key does [R15.1].
+window.addEventListener('pointerdown', (e) => {
+  if (!inTutorial() || tutor?.sheet?.kind !== 'key' || now() < tutorReadyAt) return;
+  if (e.target.closest?.('button, a, .options-dialog, .options-backdrop')) return;
+  tutorResult(tutor.key());
+});
+
 // The codebook card: a click holds it up close, a click or Esc puts it back [R3.1a]. No letter key,
 // since the letters are needed for typing received messages.
 let codebookZoom = null;
@@ -322,7 +331,7 @@ function stopMeter(ms = null) {
 
 function drawSheet() {
   if (!desk || !tutor?.sheet) return;
-  showCard(desk.layer, 'tutorial', { sheet: tutor.sheet, index: tutor.index, total: 5, hint: tutorHint }, onAction);
+  showCard(desk.layer, 'tutorial', { sheet: tutor.sheet, index: tutor.index, total: 5, hint: tutorHint, touch: phoneMode() }, onAction);
   placeMeterMarks();
   document.activeElement?.blur?.();
   updateReplay(); // the A to Z keys show on the typing sheet [R15.2]

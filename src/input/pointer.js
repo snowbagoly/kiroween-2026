@@ -9,13 +9,13 @@ export function attachPointer(target, reader, { enabled = () => true } = {}) {
     e.preventDefault?.(); // no text select, no zoom, no scroll while pressing [R15.4]
     id = e.pointerId;
     try { target.setPointerCapture?.(id); } catch { /* a box-less target: the up still bubbles */ } // the press ends even when the finger slides off the key
-    reader.pressStart();
+    reader.pressStart(e.timeStamp);
   };
   const up = (e) => {
     if (e.pointerId !== id) return;
     e.preventDefault?.();
     id = null;
-    reader.pressEnd();
+    reader.pressEnd(e.timeStamp);
   };
   // The browser took the touch away (a call, a system gesture): drop the press so the key never sticks.
   const cancel = (e) => {

@@ -1,4 +1,5 @@
 // Screens [design 4]. The start screen fills the page; the others are cards over the desk.
+import { touchText } from '../core/tutorial.js';
 
 const MODE_BUTTONS = [
   { mode: 'night', label: 'Night Shift', line: 'scares and strange messages' },
@@ -107,11 +108,11 @@ export function cardHtml(screen, info = {}) {
       const sh = info.sheet;
       if (!sh) return '';
       const meter = sh.kind === 'press'
-        ? `<div class="press-meter" aria-hidden="true"><div class="press-bar"></div><span class="press-mark"></span><span class="press-label">press Space</span></div>`
+        ? `<div class="press-meter" aria-hidden="true"><div class="press-bar"></div><span class="press-mark"></span><span class="press-label">${info.touch ? 'tap the key' : 'press Space'}</span></div>`
         : '';
       const replay = sh.kind === 'type' ? btn('tutorial-replay', 'Play it again') : '';
       return `<h2>Note ${info.index + 1} of ${info.total}</h2>
-        <p class="sheet-text">${sh.text}</p>
+        <p class="sheet-text">${info.touch ? touchText(sh.text) : sh.text}</p>
         ${meter}
         <p class="sheet-hint" role="status">${info.hint ?? ''}</p>
         <div class="card-buttons">${replay}${btn('tutorial-done', 'Put the sheets away')}</div>`;

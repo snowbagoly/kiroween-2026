@@ -79,3 +79,11 @@ test('touch: the listeners can be removed', () => {
   h.off();
   assert.deepEqual(Object.keys(h.listeners), []);
 });
+
+test('touch: a press is timed by the events, so a busy page does not turn a dot into a dash', () => {
+  const h = harness();
+  h.fire('pointerdown', { timeStamp: 0 });
+  h.wait(400); // the first touch starts the sound and the page is busy
+  h.fire('pointerup', { timeStamp: 80 });
+  assert.deepEqual(h.log, ['start', 'end', '.']);
+});

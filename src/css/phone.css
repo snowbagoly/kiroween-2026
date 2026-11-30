@@ -17,9 +17,8 @@
       "form    form"
       "work    work"
       "sounder gauge"
-      "key     key"
-      "code    code";
-    grid-template-rows: auto auto auto auto auto auto auto auto;
+      "key     key";
+    grid-template-rows: auto auto auto auto auto auto auto;
     column-gap: 12px;
     row-gap: 0;
     padding: 2.6rem 12px 0;
@@ -45,7 +44,7 @@
   /* The room: the window on the left, the clock and the lamp on the right. */
   .office .window-wrap { display: block; grid-area: win; justify-self: start; align-self: start; width: 100%; max-width: 140px; margin: 6px 0 0 8px; }
   .office .room-window { width: 100%; height: auto; }
-  .office .room-clock { display: block; grid-area: clock; justify-self: center; height: 96px; margin-top: 10px; }
+  .office .room-clock { display: block; grid-area: clock; justify-self: start; margin-left: 6px; height: 96px; margin-top: 10px; }
   /* The lamp stands on the desk, between the sounder and the galvanometer. */
   .office .desk-lamp { display: block; grid-area: sounder / 1 / sounder / 3; position: relative; left: auto; bottom: auto; justify-self: center; align-self: end; height: 112px; margin-bottom: 4px; z-index: 2; }
   .office .room-calendar, .office .sunlight { display: none; }
@@ -79,7 +78,10 @@
     -webkit-touch-callout: none;
   }
   .office .station, .office .office-sounder { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .office .codebook-spot { grid-area: code; justify-self: center; padding: 22px 0 2rem; }
+  /* The codebook hangs small beside the clock; a tap holds it up close, as on a computer [R3.1a]. */
+  .office .codebook-spot { grid-area: clock; justify-self: end; align-self: start; margin: 8px 2px 0 0; padding: 0; z-index: 2; rotate: 2deg; }
+  .office .codebook-spot .morse-chart { width: 260px; zoom: .4; cursor: zoom-in; }
+  .codebook-zoom .morse-chart { zoom: 1.2; }
 
   /* While a message is received, the A to Z keys replace the Morse key [R15.2]. */
   .office.typing .office-key { display: none; }
