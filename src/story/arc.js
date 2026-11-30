@@ -111,7 +111,9 @@ export const MORNINGS = {
         closeUp: {
           kind: 'lock', title: 'Locked. Four brass wheels.',
           thought: ['Four brass wheels. Whatever he kept in here, he did not want it found.', 'He would have set it to numbers he could never forget.'],
+          // Solved: the drawer's notes, and the button that pins them up and goes on [R20.8].
           opened: {
+            kind: 'notes', action: 'Pin it up by the codebook',
             title: 'In the drawer: a page torn from his log', lines: VANE_NOTES,
             thought: ['He tore this page out of his log and locked it away. Away from whom?', 'Her birthday is nine days from now. She will spend it waiting for a wire.'],
           },
@@ -179,6 +181,109 @@ export const MORNINGS = {
     },
     cutscene: ['night', 'logbook', 'label'],
   },
+  // Morning 2 follows Vane out onto the marsh [R20.10, design 21]: his last note in the office window's
+  // frame, then the causeway at mile nine (story/slides/marsh.js, viewBox 1600 x 900). The things are in
+  // the order he left them. The riddle is the test set's tape: his last exchange with it, its last answer
+  // left in dots and dashes. The player reads it with the codebook and pencils a letter under each group.
+  2: {
+    date: 'Friday, 6 November 1903',
+    scene: 'marsh',
+    label: 'The morning: mile nine, on the marsh',
+    skip: 'Walk back',
+    hint: 'Look around. Tab and Enter work too.',
+    // The tape read and taken, the scene stays a moment: the wind drops, and the heron lifts off.
+    lingerMs: 5500,
+    // Shown over the office before the marsh, with one button that goes out [R20.10].
+    note: {
+      kind: 'note', title: 'Tucked in the window frame', action: 'Follow him',
+      lines: ['28 Oct. Two o’clock.', 'I cannot answer it, and I will not sit here till three.', 'The causeway runs by the wire to Fenton.', 'E.V.'],
+      thought: ['He ran, in the dark. The causeway is the only way across the marsh, and it runs beside the wire the whole way.'],
+    },
+    things: [
+      {
+        // Its cross-arm, its shaft above and below the watch (down to the test set), and the mile post.
+        id: 'posts', label: 'The ninth pole, and the mile post at its foot', art: '.ninth-pole',
+        area: [{ x: 690, y: 150, w: 190, h: 110 }, { x: 764, y: 260, w: 32, h: 120 }, { x: 764, y: 510, w: 32, h: 166 }, { x: 796, y: 632, w: 64, h: 92 }],
+        closeUp: {
+          kind: 'find', picture: 'posts', title: 'Mile nine',
+          thought: ['Nine. There is no station at mile nine, his log said. Only the pole.', 'The wire sings a little in the wind. I do not stand under it for long.'],
+          // An ear to the pole: the hum turns into the waltz, then one click (main.js, wireWaltz near).
+          listen: { action: 'Put your ear to the pole', thought: 'The wood hums. Then it is three notes I know, his waltz, slow. Then one click, like a key, and only the wind.' },
+        },
+      },
+      {
+        // Above, the tenth pole is snapped; in the dyke's still water it stands whole [R20.10].
+        id: 'broken', label: 'The tenth pole, snapped, its top bowed to the ground', art: '.broken-pole', area: { x: 1236, y: 490, w: 180, h: 140 },
+        closeUp: {
+          kind: 'find', picture: 'broken', title: 'The tenth pole',
+          thought: ['Snapped clean through, the top hanging by its splinters. The wire drags in the grass.', 'In the water it stands whole, the wire tied on. I look up again. It is still broken.'],
+          gives: { item: 'tape2', code: '-- ... / .--. ..', action: 'Take the scrap', label: 'A piece of the paper tape', thought: 'Another piece, snagged on the fallen wire. As if the wire would not let it go.' },
+        },
+      },
+      {
+        id: 'lantern', label: 'A lantern on its side in the reeds', art: '.marsh-lantern', area: { x: 150, y: 752, w: 190, h: 118 },
+        closeUp: {
+          kind: 'find', picture: 'lantern', title: 'His lantern',
+          thought: ['His lantern, burnt dry. He went in the dark.', 'He did not wait for morning. He would not sit there till three.'],
+          gives: { item: 'tape1', code: '.-. --- ---', action: 'Take the scrap', label: 'A piece of the paper tape', thought: 'A scrap of the tape, caught in the reeds. Its marks are even as print.' },
+        },
+      },
+      {
+        id: 'boots', label: 'A pair of boots at the edge of the dyke', art: '.marsh-boots', area: { x: 940, y: 742, w: 160, h: 90 },
+        closeUp: {
+          kind: 'find', picture: 'boots', title: 'At the edge of the dyke',
+          thought: ['His boots, side by side, as if he had only stepped out of them.', 'The water is brown and still. I do not look at it for long.'],
+          gives: { item: 'tape3', code: '.- -. .. ... -', wet: true, action: 'Take the scrap', label: 'A wet piece of the paper tape', thought: 'The last of it, at the water’s edge, wet through. The ink has run, but I can read it.' },
+        },
+      },
+      {
+        // The thing took his hand and left the watch: it gives love back word for word, and never knew
+        // what the watch was for [R20.2a].
+        id: 'watch', label: 'A watch hanging from the pole’s step', art: '.marsh-watch', area: { x: 744, y: 380, w: 84, h: 130 },
+        closeUp: {
+          kind: 'find', picture: 'watch', title: 'His watch, hanging from the step',
+          lines: ['E. from M.', 'Ever yours.'],
+          thought: ['Stopped at three, the hour it always comes.', 'It took his hand and left his watch behind. It never knew what the watch was for.'],
+        },
+      },
+      {
+        id: 'testset', label: 'A linesman’s test set at the foot of the pole', art: '.marsh-testset', area: { x: 640, y: 676, w: 140, h: 92 },
+        closeUp: {
+          kind: 'tape', title: 'A linesman’s test set, at the ninth pole',
+          // The tape, row by row as it came off the inker: Vane's questions in his own shaky hand, its
+          // answers dead even. He pencilled the letters over the first of it.
+          rows: [
+            { hand: 'vane', text: 'WHAT DO YOU WANT' },
+            { hand: 'it', text: 'THE HAND THAT WROTE THE WALTZ' },
+            { hand: 'vane', text: 'WHO' },
+          ],
+          // Its last answer, never pencilled over: ROOMS PIANIST, one slot under each letter. It is torn off
+          // after "WHO", and the wind took the rest along the causeway in three pieces (`gives` above):
+          // each shows on the tape once it is found, in its place.
+          last: '.-. --- --- -- ... / .--. .. .- -. .. ... -',
+          pieces: ['tape1', 'tape2', 'tape3'],
+          thought: ['A linesman’s test set. He came out here to ask it, face to face.', 'The tape is torn off after his last question. The wind has had the rest of it.'],
+          // With every piece found.
+          whole: ['All of it, pieced together. He wrote down the first of it.', 'The last answer he never did.'],
+          opened: {
+            action: 'Take the tape',
+            thought: ['ROOMS PIANIST. The Rooms wired me at my lodgings. It read the wire as it passed.', 'It wanted the hand that wrote the waltz. Mine.'],
+          },
+        },
+      },
+    ],
+    // Every word of the answer is something it heard on the wire: the Rooms wired the pianist at their
+    // lodgings on 26 October, and Station 7 relays every telegram on the line [R20.2, R20.10].
+    // The tape can only be read once its three pieces are found [R20.10].
+    riddle: { kind: 'word', thing: 'testset', answer: 'ROOMSPIANIST', needs: ['tape1', 'tape2', 'tape3'], missing: 'Part of the tape is still out there. The wind took it along the causeway.' },
+    wrong: ['That is not what the tape says. Dot by dot, then.', 'Not quite. Letter by letter, as on the key.'],
+    wrongFor: {
+      ROOMS: 'There is more after it.',
+      PIANIST: 'There is a word before it.',
+      WALTZ: 'That is what it wants. Not who.',
+    },
+    cutscene: ['tape', 'dawnLetter'],
+  },
 };
 
 // The mornings' cutscene slides, in the story's slide format (story/intro.js) [R20.8]. Their lines are a
@@ -214,6 +319,27 @@ export const ARC_SLIDES = {
       // The letters to Ada go by post, never down the wire: it never learns who the operator writes to,
       // and on Day 3 it asks [R20.2a, R20.5].
       'I will post this myself. Some things should not go down the wire.',
+    ],
+  },
+  // Morning 2: the tape in the operator's gloved hand, the ninth pole behind in the fog [R20.10].
+  tape: {
+    scene: 'tape', music: true, wind: 0.5, wires: 0.7,
+    sounds: [[500, 'paperRustle'], [7000, 'curlew']],
+    lines: [
+      'Vane asked the line what it wanted, and the answer came back: the hand that wrote the waltz.',
+      'The Rooms wired me at my lodgings, and the wire passed through his station. Then the advertisement went in, in Vane’s hand.',
+      'Ada, I was sent for.',
+    ],
+  },
+  // The letter to Ada on the desk at dawn, finished, to post by hand: it repeats love word for word and
+  // knows nothing of what it means [R20.2a, R20.10].
+  dawnLetter: {
+    scene: 'dawnLetter', music: true, indoors: true, wind: 0.15, roomTone: true,
+    sounds: [[600, 'paperRustle']],
+    lines: [
+      'Every telegram on this line passes this desk: every goodnight, every IS HE WITH YOU.',
+      'Whatever is out there can give them all back, word for word. I do not think it knows what a single one of them means.',
+      'I will walk this letter to the post myself.',
     ],
   },
 };

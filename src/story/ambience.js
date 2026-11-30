@@ -32,6 +32,11 @@ export const SOUND_SETTINGS = {
   crows: { level: .3, pitch: 520 },
   crowTakesFright: { level: .34, pitch: 600 },
   curlew: { level: .022, pitch: 1800 },
+  // Mile nine [R20.10]: the wire's singing settles into the waltz's first three notes (scores.js, bar 1
+  // and 2: Bb, Gb, B, two beats, one, two, at 0.8 s a beat); the heron lifting off when the tape is read.
+  wireWaltz: { level: .011, beat: .8, near: 4.5 },
+  wireClick: { level: .16 },
+  heron: { level: .5, pitch: 260 },
   rainGust: { level: .08, seconds: 1.6 },
 };
 const CHUFF_ACCENTS = [1, .55, .8, .5]; // a real engine's beats are never quite even
@@ -498,10 +503,12 @@ export class Ambience {
     }
   }
 
-  // A pencil drawn round in a ring: a dry, grainy scratch that swells and fades with the stroke.
-  pencilScratch() {
+  // A pencil drawn round in a ring: a dry, grainy scratch that swells and fades with the stroke. A shorter
+  // one (`secs`) is a letter pencilled onto the tape at mile nine [R20.10].
+  pencilScratch(secs) {
     const { ctx } = this;
-    const { level, pitch, seconds } = SOUND_SETTINGS.pencil;
+    const { level, pitch } = SOUND_SETTINGS.pencil;
+    const seconds = secs ?? SOUND_SETTINGS.pencil.seconds;
     const t = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = this.sounder.white;
@@ -784,6 +791,83 @@ export class Ambience {
       node.start(t + 2);
       node.stop(t + 3.4);
     }
+  }
+
+  // The wire at mile nine humming the waltz [R20.10]: it can only give back what it has heard, and Vane
+  // played it the waltz (his log, 24 Oct.). Thin beating tones like the wire's own, gliding from note to
+  // note, while the wire's own singing dips under them; then it slides back into the wind.
+  // With an ear to the pole (`near`) it is much louder and closer, and after it one dry click comes down
+  // the wire, like a key.
+  wireWaltz({ near = false } = {}) {
+    const { beat } = SOUND_SETTINGS.wireWaltz;
+    const level = SOUND_SETTINGS.wireWaltz.level * (near ? SOUND_SETTINGS.wireWaltz.near : 1);
+    const { ctx } = this;
+    const t = ctx.currentTime + .1;
+    const notes = [[70, 2], [66, 1], [71, 2]];
+    const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+    const seconds = notes.reduce((sum, [, b]) => sum + b * beat, 0);
+    const out = this.envelope(t, level, .6, seconds - .6, 1.4, this.scene.outside);
+    for (const [ratio, gain] of [[1, 1], [1.006, .7], [2, .18]]) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      let at = t;
+      for (const [note, beats] of notes) {
+        osc.frequency.setTargetAtTime(hz(note) * ratio, at, at === t ? .001 : .09);
+        at += beats * beat;
+      }
+      osc.connect(g).connect(out);
+      osc.start(t);
+      osc.stop(t + seconds + 1.6);
+    }
+    // The wire's own singing dips while the tune is in it, and comes back after.
+    if (this.wiresGain && this.wiresLevel) {
+      const loud = SOUND_SETTINGS.wires.level * this.wiresLevel;
+      this.wiresGain.gain.setTargetAtTime(loud * .35, t, .4);
+      this.wiresGain.gain.setTargetAtTime(loud, t + seconds, 1.2);
+    }
+    if (near) this.wireClick(t + seconds + .5);
+  }
+
+  // One click down the wire: a short knock of noise through a narrow band, with a faint ring after it.
+  wireClick(at) {
+    const { ctx } = this;
+    const { level } = SOUND_SETTINGS.wireClick;
+    this.burst(at, { freq: 1900, q: 3, level, decay: .05 });
+    const ring = ctx.createOscillator();
+    const g = ctx.createGain();
+    ring.frequency.value = 2380;
+    g.gain.setValueAtTime(level * .12, at);
+    g.gain.exponentialRampToValueAtTime(.0001, at + .5);
+    ring.connect(g).connect(this.scene.outside);
+    ring.start(at);
+    ring.stop(at + .55);
+  }
+
+  // The heron lifting off the dyke [R20.10]: a harsh croak, far off, then a few slow wingbeats.
+  heronTakesOff() {
+    const { level, pitch } = SOUND_SETTINGS.heron;
+    const { ctx } = this;
+    const t = ctx.currentTime + .05;
+    const far = ctx.createBiquadFilter();
+    far.type = 'lowpass';
+    far.frequency.value = 2400;
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = .5;
+    far.connect(panner).connect(this.scene.outside);
+    const out = this.echo(far, .28, .25);
+    const croak = ctx.createOscillator();
+    croak.type = 'sawtooth';
+    croak.frequency.setValueAtTime(pitch, t);
+    croak.frequency.exponentialRampToValueAtTime(pitch * .7, t + .45);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 900;
+    band.Q.value = 2.5;
+    croak.connect(band).connect(this.envelope(t, level * .05, .03, .3, .15, out));
+    croak.start(t);
+    croak.stop(t + .55);
+    for (let i = 0; i < 5; i++) this.burst(t + .7 + i * .42, { freq: 320, q: .8, level: level * .06 * (1 - i * .15), attack: .08, decay: .3, out: far, brown: true });
   }
 
   // ---------- The office ----------

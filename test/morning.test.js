@@ -7,6 +7,11 @@ import { createGame, FAULT_GRACE_MS } from '../src/core/game.js';
 import { defaultData } from '../src/core/settings.js';
 
 const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
+// Morning 2's torn tape, its three pieces found: in the reeds by the lantern, on the broken pole's wire,
+// by the boots [R20.10]. For the rules (look, take) and for the game (MORNING_LOOK, MORNING_TAKE).
+const TAPE_PIECES = [['lantern', 'tape1'], ['broken', 'tape2'], ['boots', 'tape3']];
+const gatherTape = (m) => { for (const [id, item] of TAPE_PIECES) { m.look(id); m.take(item); } return m; };
+const gatherTapeIn = (g) => { for (const [id, item] of TAPE_PIECES) { g.dispatch({ type: 'MORNING_LOOK', id }); g.dispatch({ type: 'MORNING_TAKE', item }); } };
 
 function playDay(g) {
   g.dispatch({ type: 'CONTINUE' });
@@ -143,7 +148,7 @@ test('game: no morning in Day Shift, with the story always skipped, or in Judge 
   }
 });
 
-test('game: no morning after Night 2 until Morning 2 is built, and "Restart this day" never plays the morning again [R20.13]', () => {
+test('game: Morning 2 comes after Night 2, and "Restart this day" never plays the morning again [R20.10, R20.13]', () => {
   const g = afterNightOne();
   g.dispatch({ type: 'MORNING_CUTSCENE' });
   g.dispatch({ type: 'MORNING_DONE' });
@@ -158,7 +163,17 @@ test('game: no morning after Night 2 until Morning 2 is built, and "Restart this
   assert.equal(g.state.day, 2);
   playDay(g);
   g.dispatch({ type: 'NEXT_DAY' });
-  assert.equal(g.state.screen, morningAfter(2) ? 'morning' : 'dayIntro');
+  assert.equal(g.state.screen, 'morning');
+  assert.equal(g.state.morning.n, 2);
+  // The tape, its pieces found, read and copied out; then the cutscene, and Day 3.
+  gatherTapeIn(g);
+  assert.deepEqual(g.dispatch({ type: 'MORNING_ANSWER', value: 'ROOMS' }).map((e) => e.type), ['MORNING_WRONG']);
+  assert.deepEqual(g.dispatch({ type: 'MORNING_ANSWER', value: 'rooms pianist' }).map((e) => e.type), ['MORNING_SOLVED']);
+  g.dispatch({ type: 'MORNING_CUTSCENE' });
+  g.dispatch({ type: 'MORNING_DONE' });
+  assert.equal(g.state.screen, 'dayIntro');
+  assert.equal(g.state.day, 3);
+  assert.equal(morningAfter(3), null, 'no morning after Night 3: the epilogue is its own screen');
 });
 
 test('game: Options "End game" in the morning goes back to the start [R1.4]', () => {
@@ -418,4 +433,285 @@ test('morning 1: the calendar\'s crosses come apart day by day, and point on to 
   assert.ok(!cal.thought.some((l) => /14|fourteen/i.test(l)));
   // A plain calendar (the office at night) stays as it was.
   assert.doesNotMatch(drawCalendar({ crossedTo: 3 }).body, /data-day|next-month/);
+});
+
+// ---- Morning 2, mile nine [T50, R20.10] ----------------------------------------------------------
+
+const m2 = MORNINGS[2];
+const m2thing = (id) => m2.things.find((t) => t.id === id);
+
+test('morning 2: the note in the window frame, then the marsh, its things in the order he left them [R20.10]', () => {
+  assert.equal(m2.date, 'Friday, 6 November 1903');
+  assert.equal(m2.scene, 'marsh');
+  assert.equal(m2.skip, 'Walk back');
+  assert.equal(m2.note.action, 'Follow him');
+  assert.deepEqual(m2.note.lines, ['28 Oct. Two o’clock.', 'I cannot answer it, and I will not sit here till three.', 'The causeway runs by the wire to Fenton.', 'E.V.']);
+  assert.match(m2.note.thought[0], /^He ran, in the dark\./);
+  assert.deepEqual(m2.things.map((t) => t.id), ['posts', 'broken', 'lantern', 'boots', 'watch', 'testset']);
+  // It took his hand and left the watch: it never knew what the watch was for [R20.2a].
+  assert.deepEqual(m2thing('watch').closeUp.lines, ['E. from M.', 'Ever yours.']);
+  assert.ok(m2thing('watch').closeUp.thought.some((l) => /never knew what the watch was for/.test(l)));
+  assert.ok(m2thing('posts').closeUp.thought.some((l) => /no station at mile nine/.test(l)));
+  assert.ok(m2thing('broken').closeUp.thought.some((l) => /In the water it stands whole/.test(l)));
+  assert.deepEqual({ ...m2.riddle, needs: undefined, missing: undefined }, { kind: 'word', thing: 'testset', answer: 'ROOMSPIANIST', needs: undefined, missing: undefined });
+  assert.deepEqual(m2.cutscene, ['tape', 'dawnLetter']);
+  // Her name and Ada are never out on the marsh, only "M." and the letters [R20.2].
+  for (const name of ['Maud', 'Ada']) assert.ok(!JSON.stringify(m2.things).includes(name), name);
+});
+
+test('morning 2: every close-up ends with a short thought, no semicolons, and no two things overlap [R20.7, R20.10]', () => {
+  const all = [['note', m2.note], ...m2.things.map((t) => [t.id, t.closeUp]), ['testset, solved', m2thing('testset').closeUp.opened]];
+  for (const [id, cu] of all) {
+    assert.ok(cu.thought?.length >= 1 && cu.thought.length <= 3, `${id} has a thought`);
+    for (const line of [cu.title, cu.action, ...(cu.lines ?? []), ...cu.thought].filter(Boolean)) {
+      assert.ok(!line.includes(';'), `${id}: no semicolons`);
+      assert.ok(line.length <= 160, `${id}: keep it short`);
+    }
+  }
+  const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  for (const [i, a] of m2.things.entries()) {
+    assert.ok(a.label && a.art && a.area, a.id);
+    for (const { x, y, w, h } of [a.area].flat()) assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1600 && y + h <= 900, `${a.id} lies in the picture`);
+    for (const b of m2.things.slice(i + 1)) {
+      for (const ra of [a.area].flat()) for (const rb of [b.area].flat()) assert.ok(!overlap(ra, rb), `${a.id} and ${b.id}`);
+    }
+  }
+});
+
+test('morning 2: the tape\'s last answer spells ROOMS PIANIST, and his pencilled rows are the questions and its first answer [R20.10]', async () => {
+  const { decode, encodeText, tapeMarks } = await import('../src/core/morse.js');
+  const tape = m2thing('testset').closeUp;
+  assert.equal(tape.last, '.-. --- --- -- ... / .--. .. .- -. .. ... -');
+  const words = tape.last.split(' / ').map((w) => w.split(' ').map(decode).join(''));
+  assert.deepEqual(words, ['ROOMS', 'PIANIST']);
+  assert.equal(words.join(''), m2.riddle.answer);
+  assert.equal(encodeText('rooms pianist'), tape.last);
+  assert.deepEqual(tape.rows.map((r) => [r.hand, r.text]), [['vane', 'WHAT DO YOU WANT'], ['it', 'THE HAND THAT WROTE THE WALTZ'], ['vane', 'WHO']]);
+  // Timed as the code is: a dot 1, a dash 3, 1 inside a letter, 3 between letters, 7 between words.
+  const { marks, letters, length } = tapeMarks('.- / -');
+  assert.deepEqual(marks, [{ at: 0, len: 1 }, { at: 2, len: 3 }, { at: 12, len: 3 }]);
+  assert.deepEqual(letters.map((l) => [l.at, l.pattern, l.word]), [[0, '.-', 0], [12, '-', 1]]);
+  assert.equal(length, 15);
+});
+
+test('morning 2: the torn tape can only be read once its three pieces are found, and a try before that is no try [R20.10]', () => {
+  const m = createMorning(m2);
+  assert.deepEqual(m2.riddle.needs, ['tape1', 'tape2', 'tape3']);
+  assert.equal(m.answer('ROOMS PIANIST'), 'missing');
+  assert.equal(m.take('tape1'), false, 'not before the lantern is looked at');
+  m.look('lantern');
+  assert.equal(m.take('tape1'), true);
+  m.look('broken');
+  m.take('tape2');
+  assert.equal(m.answer('ROOMS PIANIST'), 'missing');
+  assert.equal(m.state.wrong, 0, 'not counted as a wrong try');
+  m.look('boots');
+  m.take('tape3');
+  assert.equal(m.answer('ROOMS PIANIST'), 'solved');
+  // The pieces, in order, make up its last answer, letter for letter; the wet one is by the water.
+  const codeOf = (item) => m2.things.find((t) => t.closeUp.gives?.item === item).closeUp.gives;
+  const letters = (code) => code.split(/\s+/).filter((c) => c && c !== '/');
+  assert.deepEqual(m2thing('testset').closeUp.pieces.flatMap((item) => letters(codeOf(item).code)), letters(m2thing('testset').closeUp.last));
+  assert.equal(codeOf('tape3').wet, true);
+  assert.equal(m2thing('boots').closeUp.gives.item, 'tape3');
+  // The game: a try before the tape is whole gets the riddle's own thought, not a nudge.
+  const g = createGame({ judge: true });
+  g.dispatch({ type: 'JUDGE_MORNING', n: 2 });
+  const [wrong] = g.dispatch({ type: 'MORNING_ANSWER', value: 'ROOMS PIANIST' });
+  assert.equal(wrong.type, 'MORNING_WRONG');
+  assert.equal(wrong.missing, true);
+  assert.match(m2.riddle.missing, /wind/);
+});
+
+test('morning 2: the scraps lie in the scene by their things, and the tape card shows a gap for each piece still out there [R20.10]', async () => {
+  const { marshScene } = await import('../src/story/slides/marsh.js');
+  const { closeUpHtml, tapeLineHtml } = await import('../src/office/morning.js');
+  const html = marshScene('t');
+  for (const [, item] of TAPE_PIECES) assert.equal(html.split(`data-gives="${item}"`).length - 1, 1, item);
+  // On a find's card, the scrap with its marks, until it is taken.
+  const lantern = closeUpHtml(m2thing('lantern').closeUp);
+  assert.match(lantern, /class="cu-scrap"/);
+  assert.equal((lantern.split('class="cu-scrap"')[1].match(/<rect /g) ?? []).length, 9, 'R O O: .-. --- ---');
+  assert.match(closeUpHtml(m2thing('boots').closeUp), /class="cu-scrap wet"/);
+  assert.doesNotMatch(closeUpHtml({ ...m2thing('lantern').closeUp, gives: null }), /cu-scrap/);
+  // The last answer with the first two pieces still out: 5 torn letters, 7 slots.
+  const line = tapeLineHtml(m2thing('testset').closeUp.last, { slots: true, missing: [0, 1, 2, 3, 4, 5, 6] });
+  assert.equal(line.split('tape-gone').length - 1, 7);
+  assert.equal((line.match(/class="slot"/g) ?? []).length, 5);
+});
+
+test('morning 2: the ninth pole lifts from its cross-arm down to its mile post, and an ear to it hears the waltz [R20.10]', () => {
+  const posts = m2thing('posts');
+  const areas = [posts.area].flat();
+  // Every height from the cross-arm to the foot of the mile post is covered: by the pole, or the watch
+  // hanging on it, or the test set at its foot.
+  const others = [m2thing('watch').area, m2thing('testset').area];
+  for (let y = 160; y < 720; y += 5) {
+    const hit = [...areas, ...others].some((a) => y >= a.y && y < a.y + a.h && a.x <= 790 && a.x + a.w >= 770);
+    assert.ok(hit, `the pole at y ${y}`);
+  }
+  assert.match(posts.closeUp.listen.action, /ear to the pole/);
+  assert.match(posts.closeUp.listen.thought, /three notes/);
+});
+
+test('morning 2: the word riddle solves only with its answer, case and spaces ignored, and the likely copies get a nudge [R20.8, R20.10]', () => {
+  for (const right of ['ROOMS PIANIST', 'rooms pianist', ' Rooms  Pianist ', 'ROOMSPIANIST']) {
+    assert.equal(gatherTape(createMorning(m2)).answer(right), 'solved', right);
+  }
+  const m = gatherTape(createMorning(m2));
+  for (const wrong of ['', 'ROOMS', 'PIANIST', 'WALTZ', 'ROOMS PIANO', 'PIANIST ROOMS']) assert.equal(m.answer(wrong), 'wrong', wrong);
+  assert.equal(wrongThought(m2, 'ROOMS'), 'There is more after it.');
+  assert.equal(wrongThought(m2, 'rooms'), 'There is more after it.');
+  assert.equal(wrongThought(m2, 'PIANIST'), 'There is a word before it.');
+  assert.equal(wrongThought(m2, 'waltz'), 'That is what it wants. Not who.');
+  assert.equal(wrongThought(m2, 'ROOMS PIANO', 1), m2.wrong[0]);
+  assert.equal(wrongThought(m2, 'ROOMS PIANO', 2), m2.wrong[1]);
+  assert.equal(wrongThought(m2, 'ROOMS PIANO', 3), m2.wrong[0]);
+  for (const k of Object.keys(m2.wrongFor)) assert.notEqual(k, m2.riddle.answer);
+});
+
+test('morning 2: the close-ups draw: the note, the finds, and the tape with a slot under each letter and the codebook [R20.10]', async () => {
+  const { closeUpHtml } = await import('../src/office/morning.js');
+  const text = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+  for (const [id, cu] of [['note', m2.note], ...m2.things.map((t) => [t.id, t.closeUp])]) {
+    const html = closeUpHtml(cu);
+    assert.match(html, /class="cu-title"/, id);
+    for (const line of [...(cu.lines ?? []), ...cu.thought]) assert.ok(text(html).includes(line), `${id}: ${line}`);
+  }
+  assert.match(closeUpHtml(m2.note), /class="cu-note"/);
+  for (const t of m2.things.filter((x) => x.closeUp.kind === 'find')) assert.match(closeUpHtml(t.closeUp), /class="cu-picture"/, t.id);
+  const tape = m2thing('testset').closeUp;
+  const html = closeUpHtml(tape);
+  const slots = [...html.matchAll(/<input class="slot"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(slots.length, 12);
+  assert.match(slots[0], /aria-label="Letter 1 of 12: dot dash dot"/);
+  assert.ok(slots.every((x) => !/value=/.test(x)), 'empty until it is solved');
+  assert.equal((html.match(/class="tape-word"/g) ?? []).length, 4 + 6 + 1 + 2, 'every word on its own piece of tape');
+  assert.match(html, /class="morse-chart"/, 'the codebook beside it');
+  // His pencil over the first rows, a letter over each group; none over the last answer.
+  assert.equal((html.match(/class="tape-pencil"/g) ?? []).length, 'WHATDOYOUWANT'.length + 'THEHANDTHATWROTETHEWALTZ'.length + 'WHO'.length);
+  const solved = closeUpHtml({ ...tape, ...tape.opened, filled: true });
+  assert.deepEqual([...solved.matchAll(/class="slot"[^>]*value="([A-Z])" readonly/g)].map((m) => m[1]).join(''), 'ROOMSPIANIST');
+  assert.ok(text(solved).includes(tape.opened.thought[0]));
+  assert.doesNotMatch(solved, /cu-help/);
+});
+
+test('morning 2: the marsh draws every thing it lifts, the ninth pole and the poles back towards the station [R20.10]', async () => {
+  const { marshScene, MARSH_POLES, MARSH_FINDS } = await import('../src/story/slides/marsh.js');
+  const html = marshScene('t');
+  for (const t of m2.things) assert.match(html, new RegExp(`class="${t.art.slice(1)}"`), t.id);
+  assert.equal(MARSH_POLES[0].k, 9);
+  // Smaller and smaller back towards the station.
+  for (let i = 1; i < MARSH_POLES.length; i++) assert.ok(MARSH_POLES[i].h < MARSH_POLES[i - 1].h);
+  assert.match(html, />9<\/text>/, 'the mile post');
+  for (const t of m2.things.filter((x) => x.closeUp.picture)) assert.ok(MARSH_FINDS[t.closeUp.picture], t.id);
+  assert.equal(marshScene('t'), html, 'the same every time');
+});
+
+test('morning 2: the cutscene, the tape in hand and the letter at dawn, in the story player [R20.8, R20.10]', async () => {
+  const { storyHtml } = await import('../src/story/intro.js');
+  const html = storyHtml(m2.cutscene.map((id) => ARC_SLIDES[id]), 'The morning');
+  for (const id of m2.cutscene) assert.match(html, new RegExp(`data-scene="${ARC_SLIDES[id].scene}"`), id);
+  assert.match(html, /Dearest Ada,/);
+  assert.match(html, /Miss Ada/);
+  assert.equal(ARC_SLIDES.tape.lines.at(-1), 'Ada, I was sent for.');
+  assert.ok(ARC_SLIDES.dawnLetter.lines.some((l) => /I do not think it knows what a single one of them means/.test(l)));
+  // The letter goes by hand, never down the wire [R20.2a].
+  assert.match(ARC_SLIDES.dawnLetter.lines.at(-1), /post myself/);
+  for (const id of m2.cutscene) {
+    assert.ok(ARC_SLIDES[id].lines.join(' ').length <= 260, `${id}: keep the letter short`);
+    for (const line of ARC_SLIDES[id].lines) assert.ok(!line.includes(';'), `${id}: no semicolons`);
+  }
+});
+
+test('judge: "Morning 2" jumps there with two nights played, solves it, and goes on to Day 3 [R13.3a, R20.10]', () => {
+  const g = createGame({ judge: true });
+  g.dispatch({ type: 'JUDGE_MORNING', n: 2 });
+  assert.equal(g.state.screen, 'morning');
+  assert.equal(g.state.morning.n, 2);
+  assert.deepEqual(g.state.days.map((d) => d.day), [1, 2]);
+  assert.deepEqual(g.dispatch({ type: 'JUDGE_SKIP' }).map((e) => e.type), ['MORNING_SOLVED']);
+  assert.deepEqual(g.dispatch({ type: 'MORNING_CUTSCENE' }).map((e) => [e.type, e.skipped]), [['MORNING_CUTSCENE', false]]);
+  g.dispatch({ type: 'MORNING_DONE' });
+  assert.equal(g.state.screen, 'dayIntro');
+  assert.equal(g.state.day, 3);
+});
+
+test('judge: the panel has a "Morning 2" button [R13.3a]', async () => {
+  const { panelHtml } = await import('../src/judge/judge.js');
+  assert.match(panelHtml(), /data-judge="morning-2">Morning 2</);
+});
+
+test('story slide 3: the advert has the line meant for the pianist [R20.2, R17.1]', async () => {
+  const { advertScene } = await import('../src/story/slides/advert.js');
+  assert.match(advertScene(), /A musical ear an advantage\./);
+});
+
+test('morning 2: the marsh grows uneasy: prints that stop at his boots, no birds on the last span, the tenth pole broken above and whole in the water [R20.10]', async () => {
+  const { marshScene, marshNearEdge, MARSH_POLES } = await import('../src/story/slides/marsh.js');
+  const html = marshScene('t');
+  // His prints come from the station side and stop at the boots; none go on into the dyke.
+  const prints = [...html.matchAll(/data-at="([\d.-]+) ([\d.-]+)"/g)].map((m) => [+m[1], +m[2]]);
+  assert.ok(prints.length > 20, 'a line of prints');
+  assert.ok(prints[0][0] < 100, 'from the station side');
+  const [lx, ly] = prints.at(-1);
+  assert.ok(lx > 930 && lx < 980 && ly > 800 && ly < 835, `the last by the boots: ${lx} ${ly}`);
+  for (const [x, y] of prints) assert.ok(x < 820 || y < marshNearEdge(x), `no print in the water: ${x} ${y}`);
+  // Starlings on the wire back to the eighth pole, none on the span to the ninth.
+  const flocks = [...html.matchAll(/<g class="starlings">([\s\S]*?)<\/g>/g)].map((m) => [...m[1].matchAll(/translate\(([\d.-]+) /g)].map((t) => +t[1]));
+  assert.equal(flocks.length, 3);
+  const eighth = MARSH_POLES.find((pole) => pole.k === 8);
+  const tie8 = eighth.x + eighth.h * 0.2 * 0.62; // where the wire is tied on
+  for (const xs of flocks) for (const x of xs) assert.ok(x <= tie8, `a bird back past the eighth pole: ${x}`);
+  // Above, the tenth pole is snapped and bowed over; in the dyke's water it stands whole.
+  assert.match(html, /<g class="broken-pole">/);
+  assert.match(html, /<g clip-path="url\(#t-dyke\)">\s*<!--[^>]*-->\s*<g class="tenth-pole"/);
+  // Eight poles back towards the station (the last few beyond the frame, for a wider screen); none fade.
+  assert.equal([...html.matchAll(/<g class="far-pole">/g)].length, 8);
+  assert.doesNotMatch(html, /data-fade|fog-closing/);
+  // Dead trees and scrub out on the right, behind the causeway; the willow on the bank, in front of it.
+  assert.ok(html.indexOf('class="marsh-scrub"') < html.indexOf('class="marsh-willow"'));
+  assert.ok((html.split('class="marsh-scrub"')[1].split('class="far-poles"')[0].match(/data-tree=/g) ?? []).length >= 8);
+  assert.match(html, /class="far-town"/);
+  // The causeway's turf, the cart track's ruts, the clutter in the grass, bog cotton, mile post 8, and crows far off.
+  for (const cls of ['turf', 'ruts', 'clutter', 'bog-cotton', 'milepost-8', 'marsh-crows']) assert.match(html, new RegExp(`class="[^"]*${cls}`), cls);
+  assert.match(html.split('class="milepost-8"')[1].split('</g>')[0], />8<\/text>/);
+  assert.match(html, /class="heron-fly"/);
+  assert.equal(MORNINGS[2].lingerMs, 5500);
+});
+
+test('morning 2: the causeway\'s turf is a few paths of blades, none in the water and none at the pole\'s foot, the same every time [R20.10]', async () => {
+  const { marshScene, marshNearEdge } = await import('../src/story/slides/marsh.js');
+  const html = marshScene('t');
+  assert.equal(html, marshScene('t'), 'from seeds');
+  const turf = html.split('<g class="turf"')[1].split('</g>')[0];
+  const paths = turf.match(/<path /g) ?? [];
+  assert.ok(paths.length <= 12, `a dozen paths at most: ${paths.length}`);
+  // Each blade a thin filled point, as the reeds are: its foot from M to the last point before Z.
+  const bases = [...turf.matchAll(/M([\d.-]+) ([\d.-]+)Q[^Z]* ([\d.-]+) ([\d.-]+)Z/g)].flatMap((m) => [[+m[1], +m[2]], [+m[3], +m[4]]]);
+  assert.ok(bases.length / 2 > 4000 && bases.length / 2 < 10000, `blades: ${bases.length / 2}`);
+  for (const [x, y] of bases) {
+    assert.ok(x <= 820 || y < marshNearEdge(x), `no grass in the dyke: ${x} ${y}`);
+    assert.ok(((x - 792) / 110) ** 2 + ((y - 727) / 28) ** 2 >= 1, `bare at the pole's foot: ${x} ${y}`);
+  }
+});
+
+test('morning 2: each crow flaps in its own time, and only without reduced motion [R20.10, R10.3]', async () => {
+  const { marshScene } = await import('../src/story/slides/marsh.js');
+  const crows = marshScene('t').split('<g class="marsh-crows"')[1];
+  const style = crows.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(style, /^@media \(prefers-reduced-motion: no-preference\)\{/);
+  const cycles = [0, 1, 2].map((i) => +style.match(new RegExp(`\\.t-crow${i}-wing\\{animation:t-crow${i}-wing ([\\d.]+)s`))[1]);
+  assert.equal(new Set(cycles).size, 3, `three different cycles: ${cycles}`);
+  // Two wings each, the right one the left one mirrored, so one rotation flaps both.
+  for (const i of [0, 1, 2]) assert.equal(crows.split(`class="t-crow${i}-wing"`).length - 1, 2);
+});
+
+test('morning 2: the boots stand on the causeway in the scene, and on the soft bank above the water in the close-up [R20.10]', async () => {
+  const { MARSH_FINDS } = await import('../src/story/slides/marsh.js');
+  const scene = MARSH_FINDS.boots('s', { ground: false }).body;
+  const close = MARSH_FINDS.boots('c').body;
+  assert.doesNotMatch(scene, /c-water|s-water/, 'no water under them in the scene');
+  assert.match(close, /mask="url\(#c-ground\)"/, 'the bank fades out at its edges');
+  assert.match(close, /clip-path="url\(#c-in-water\)"/, 'their reflection only in the water');
 });
