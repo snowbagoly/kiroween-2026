@@ -165,15 +165,17 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
   const fit = () => {
     const screenH = window.visualViewport?.height ?? window.innerHeight;
     if (isPhoneUpright(window.innerWidth, screenH)) {
+      // Scaled with a transform, not CSS zoom: phone browsers handle zoom and text sizes their own way.
       const measure = (w) => {
-        Object.assign(office.style, { zoom: '', width: `${w}px`, height: '', marginTop: '' });
+        Object.assign(office.style, { zoom: '', transform: '', width: `${w}px`, height: '', marginTop: '' });
         return office.scrollHeight;
       };
       const f = fitPhone(window.innerWidth, screenH, measure);
-      Object.assign(office.style, { zoom: f.zoom, width: `${f.width}px`, height: `${f.height}px` });
+      Object.assign(office.style, { width: `${f.width}px`, height: `${f.height}px`, transform: f.zoom < 1 ? `scale(${f.zoom})` : '' });
       return;
     }
     const f = fitOffice(window.innerWidth, window.innerHeight);
+    office.style.transform = '';
     office.style.zoom = f ? f.zoom : '';
     office.style.width = f ? `${f.width}px` : '';
     office.style.height = f ? `${OFFICE_HEIGHT}px` : '';

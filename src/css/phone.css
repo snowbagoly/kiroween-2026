@@ -11,7 +11,15 @@
   html:has(.office), html:has(.office) body { overflow: hidden; overscroll-behavior: none; }
   /* A card taller than the screen (a long notice) scrolls inside itself instead. */
   .card-layer { overflow-y: auto; }
+  /* Phones must not blow up the text sizes on their own. */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* The stage is the screen; the office is scaled from its top left corner (office/room.js). */
+  .stage.office-stage { position: fixed; inset: 0; overflow: hidden; } /* beats .stage in index.html */
   .office {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
     min-height: 0;
     overflow: hidden;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -84,9 +92,10 @@
   }
   .office .station, .office .office-sounder { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* The codebook hangs small beside the clock; a tap holds it up close, as on a computer [R3.1a]. */
-  .office .codebook-spot { grid-area: clock; justify-self: end; align-self: start; margin: 8px 2px 0 0; padding: 0; z-index: 2; rotate: 2deg; }
-  .office .codebook-spot .morse-chart { width: 260px; zoom: .4; cursor: zoom-in; }
-  .codebook-zoom .morse-chart { zoom: 1.2; }
+  /* Shrunk with a transform in a box of its shrunk size; CSS zoom is not to be trusted on phones. */
+  .office .codebook-spot { grid-area: clock; justify-self: end; align-self: start; position: relative; width: 104px; height: 126px; margin: 22px 2px 0 0; padding: 0; z-index: 2; rotate: 2deg; }
+  .office .codebook-spot .morse-chart { position: absolute; top: 0; left: 0; width: 260px; transform: scale(.4); transform-origin: 0 0; cursor: zoom-in; }
+  .codebook-zoom .morse-chart { zoom: 1; width: 260px; transform: scale(1.25); }
 
   /* While a message is received, the A to Z keys replace the Morse key [R15.2]. */
   .office.typing .office-key { display: none; }
