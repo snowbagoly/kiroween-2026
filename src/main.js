@@ -21,7 +21,7 @@ import { wallMinutes, startHourFor } from './core/day-clock.js';
 import { createPressReader, attachKeyboard } from './input/keyboard.js';
 import { mountMorseChart } from './office/codebook.js';
 import { mountOffice, setKeyDown, setSounderDown } from './office/room.js';
-import { mountBird } from './office/daylight.js';
+import { mountBird, mountRainbow } from './office/daylight.js';
 import { mountForm, mountTape, wordStarts, formatTime } from './office/forms.js';
 import { mountLight } from './office/light.js';
 import { playStory } from './story/intro.js';
@@ -657,6 +657,7 @@ function renderStart() {
   clearTimeout(thoughtTimer);
   desk = null;
   office?.bird?.stop();
+  office?.rainbow?.stop();
   office?.unmount();
   office = null;
   reader.reset();
@@ -675,6 +676,7 @@ function buildDesk(s) {
   startOffice?.unmount();
   startOffice = null;
   office?.bird?.stop();
+  office?.rainbow?.stop();
   office?.unmount();
   office = null;
   view.innerHTML = '<div class="play"><div class="stage"></div></div><div class="card-layer" hidden></div>';
@@ -695,6 +697,8 @@ function buildDesk(s) {
       busy: () => reader.pressing || playingNow() || !!reader.pattern || options?.isOpen || document.hidden,
       still: () => reduceMotion(),
     });
+    // And now and then a rainbow [R19].
+    office.rainbow = mountRainbow(office.office.querySelector('.room-window'), { still: () => reduceMotion() });
   } else {
     office.light = mountLight(stage, office.office, { calm: () => reduceFlashing() });
     office.faults = createFaults({ max: s.maxLives });
@@ -819,7 +823,7 @@ function renderStoryOffer() {
   view.querySelector('.story-offer')?.remove();
   view.insertAdjacentHTML('beforeend', '<div class="card-layer story-offer"></div>');
   const layer = view.querySelector('.story-offer');
-  showCard(layer, 'storyOffer', {}, (action) => {
+  showCard(layer, 'storyOffer', { mode: st().mode }, (action) => {
     if (layer.querySelector('[name="always-skip"]')?.checked) { data = setSetting(data, 'skipStory', true); store.save(data); }
     onAction(action);
   });
@@ -839,6 +843,7 @@ function renderStory() {
   storyFrom = 0;
   story = playStory(document.body, sound, {
     from,
+    day: st().mode === 'day', // Day Shift has its own, happy story [R19]
     onDone: () => { story = null; if (st().screen === 'story') game.dispatch({ type: 'STORY_DONE' }); },
   });
 }
@@ -1243,7 +1248,9 @@ if (judge) {
     get speed() { return judgeUi?.speed ?? 1; },
   }, { welcome: !query.has('story') && !query.has('dawn') && !query.has('morning') });
   // Dev query strings for checks, Judge mode only [design 13]: `?story=5` the story from slide 5,
-  // `?dawn` the dawn of Day 1, `?dread=0.9` the late-night room at once.
+  // `?dawn` the dawn of Day 1, `?dread=0.9` the late-night room at once, `?mode=day` Day Shift first
+  // (with `?story=N`, the Day Shift story).
+  if (query.get('mode') === 'day') game.dispatch({ type: 'JUDGE_SET_MODE', mode: 'day' });
   if (query.has('dread')) judgeSetScare(Number(query.get('dread')) || 0);
   if (query.has('story')) judgeStory(Math.max(0, (Number(query.get('story')) || 1) - 1));
   else if (query.has('dawn')) judgeDawn();

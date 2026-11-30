@@ -716,6 +716,9 @@ html:has(.office.daylight), html:has(.office.daylight) body { background: linear
     radial-gradient(ellipse at center, rgb(255 236 190 / .32), rgb(255 230 180 / .18) 65%, transparent 100%);
 }
 .office .window-bird { opacity: 0; }
+/* The rainbow: 4 s to come, it stays 20 s, 6 s to go (office/daylight.js). */
+.office .window-rainbow { opacity: 0; transition: opacity 6s ease-in-out; }
+.office .window-rainbow.shining { opacity: .5; transition-duration: 4s; }
 .office .window-bird.flying { animation: bird-fly 4.2s linear forwards; }
 @keyframes bird-fly {
   0% { translate: var(--from) var(--y); opacity: 1; }

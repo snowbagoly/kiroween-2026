@@ -1,9 +1,13 @@
-// Slide 3 of the story [R17.1].
+// Slide 3 of the story [R17.1], and by day for Day Shift [R19.3].
+import { inDaylight, withDayParts } from './day.js';
 
 // 3. Tuesday's paper, folded back at the Situations Vacant, in the grey light of a wet morning. As the
 // letter says "I saw it", a pencil rings the advertisement for a night operator (story.css). Further
 // down, among the personal notices, the missing operator's wife asks after him; easy to miss.
-export const advertScene = () => {
+// By day the same page in the morning sun: the advert is for a DAY operator, the personal notices
+// carry an engagement and a birth, the news is a regatta and a flower show, and the concerts column
+// says the pianist's every night is sold out.
+export const advertScene = (_prefix = 'of', { day = false } = {}) => {
   const INK = '#2a2620';
   const BODY = 'font-family="\'Times New Roman\', Times, serif" font-size="16"';
   const LINE = 20;     // between lines of small print
@@ -45,14 +49,20 @@ export const advertScene = () => {
     ['WANTED,', ['a respectable YOUTH as junior clerk in', 'a shipping office; must write a good, clear hand.', 'Apply by letter, Box 41, this office.']],
     ['COOK-GENERAL', ['wanted for a small family; no', 'washing; wages £20. Apply Mrs Harding, 14 Albion', 'Terrace, after six o’clock.']],
     // The thing wired this one in Vane's hand, to the one paper the pianist reads, with a line meant for
-    // them [R20.2, design 21 "The bait"].
-    ['WANTED,', ['a NIGHT OPERATOR for a relay station', 'on the Lower Marsh. Lodging found. Instruction', 'given. A musical ear an advantage. Apply Marsh', '& Western Telegraph Co.']],
+    // them [R20.2, design 21 "The bait"]. By day it is a plain day operator wanted [R19].
+    day
+      ? ['WANTED,', ['a DAY OPERATOR for a relay station on', 'the Lower Marsh. Hours ten till six. Instruction', 'given. Apply Marsh & Western Telegraph Co.']]
+      : ['WANTED,', ['a NIGHT OPERATOR for a relay station', 'on the Lower Marsh. Lodging found. Instruction', 'given. A musical ear an advantage. Apply Marsh', '& Western Telegraph Co.']],
     ['STRONG LAD', ['wanted for an ironmonger’s; to live', 'in. Apply Pratt & Sons, Market Street.']],
     ['GOVERNESS', ['(daily) for two little girls; English,', 'French and music. Write G., this office.']],
   ];
   const personal = [
-    ['MRS M. VANE', ['seeks any news of her husband, late', 'of the Marsh & Western Telegraph Co. Write c/o', 'this office.']],
-    ['LOST,', ['on Saturday last, between the Market and', 'St Anne’s Church, a small gold locket with a lock', 'of hair. Reward.']],
+    day
+      ? ['MISS E. ASHBY', ['and MR F. LOWE are happy to', 'announce their engagement; the wedding to be at', 'St Anne’s in the spring.']]
+      : ['MRS M. VANE', ['seeks any news of her husband, late', 'of the Marsh & Western Telegraph Co. Write c/o', 'this office.']],
+    day
+      ? ['BIRTHS.', ['OAKES. On the 1st inst., at Fenton, the', 'wife of George Oakes, of a son. Mother and child', 'both well.']]
+      : ['LOST,', ['on Saturday last, between the Market and', 'St Anne’s Church, a small gold locket with a lock', 'of hair. Reward.']],
   ];
   let y = 178;
   let ringAt = 0;
@@ -70,8 +80,8 @@ export const advertScene = () => {
   }
   const columnEnd = y;
 
-  return `
-  <svg class="slide" data-scene="advert" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 760px ${ringAt}px; --zoom: 1.14">
+  const svg = `
+  <svg class="slide${day ? ' by-day' : ''}" data-scene="advert" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 760px ${ringAt}px; --zoom: 1.14">
     <defs>
       <!-- Cheap newsprint, gone a little yellow at the edges. -->
       <radialGradient id="ad-paper" cx="760" cy="360" r="900" gradientUnits="userSpaceOnUse">
@@ -118,10 +128,10 @@ export const advertScene = () => {
 
         <!-- Left: the news. -->
         <g fill="${INK}">
-          ${heading(218, 160, 'THE GALES.')}
-          <text x="${218 + COL / 2}" y="190" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="12">SHIPPING IN DISTRESS OFF THE COAST.</text>
+          ${heading(218, 160, day ? 'THE REGATTA.' : 'THE GALES.')}
+          <text x="${218 + COL / 2}" y="190" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="12">${day ? 'FINE WEATHER FOR THE HARBOUR RACES.' : 'SHIPPING IN DISTRESS OFF THE COAST.'}</text>
           ${greek(218, 218, 15, 31)}
-          ${heading(218, 534, 'BOROUGH POLICE COURT.', 18)}
+          ${heading(218, 534, day ? 'THE FLOWER SHOW.' : 'BOROUGH POLICE COURT.', 18)}
           ${greek(218, 564, 22, 32)}
         </g>
         ${greek(-150, 132, 47, 33)}
@@ -138,8 +148,10 @@ export const advertScene = () => {
         <g fill="${INK}">
           ${heading(962, 160, 'TO LET.')}
           ${greek(962, 190, 9, 35)}
-          ${heading(962, 386, 'MUSICAL INSTRUMENTS.', 18)}
-          <g ${BODY}>${ad(962, 418, 'PIANOFORTE,', ['walnut, iron frame, full compass,', 'good tone; the owner going abroad. £18. Apply', '9 Park Row.'])}</g>
+          ${day ? heading(962, 386, 'CONCERTS.', 18) : heading(962, 386, 'MUSICAL INSTRUMENTS.', 18)}
+          <g ${BODY}>${day
+            ? ad(962, 418, 'EXCELSIOR ROOMS.', ['Every evening at eight,', 'the celebrated pianist at the Pianoforte. ALL', 'SEATS SOLD for the season.'])
+            : ad(962, 418, 'PIANOFORTE,', ['walnut, iron frame, full compass,', 'good tone; the owner going abroad. £18. Apply', '9 Park Row.'])}</g>
           ${greek(962, 498, 6, 36)}
           ${heading(962, 632, 'APARTMENTS.', 18)}
           ${greek(962, 662, 20, 37)}
@@ -167,13 +179,44 @@ export const advertScene = () => {
         </g>
       </g>
 
+      <!--day:sun-->
       <!-- The daylight, coming and going a little as the clouds pass. -->
-      <g class="daylight">
+      <g class="daylight night-only">
         <rect width="1600" height="900" fill="url(#ad-day)"/>
         <rect x="1060" y="-60" width="70" height="1020" fill="url(#ad-bar-v)" transform="skewX(8)"/>
         <rect x="-60" y="600" width="1720" height="60" fill="url(#ad-bar-h)"/>
       </g>
-      <rect width="1600" height="900" fill="url(#ad-dark)"/>
+      <rect class="night-only" width="1600" height="900" fill="url(#ad-dark)"/>
+      <!--day:edges-->
     </g>
   </svg>`;
+  if (!day) return svg;
+  return withDayParts(inDaylight(svg, ADVERT_KEEP), ADVERT_DAY);
+};
+
+// By day the print stays black, the pencil grey, and the newsprint goes a warm cream.
+const ADVERT_KEEP = {
+  '#2a2620': '#2a2620', '#6a604c': '#6a604c', '#4a4a52': '#4a4a52', '#8a7a5a': '#8a7a5a',
+  '#d4caae': '#f4ecd6', '#c8bc9c': '#ece2c8', '#a8987a': '#d8c8a4', '#1e150d': '#6a4a2e',
+  '#5a2a1a': '#5a2a1a', '#7a3e26': '#7a3e26', '#d8b888': '#d8b888', '#2a2a30': '#2a2a30', '#7a5228': '#7a5228',
+};
+
+const ADVERT_DAY = {
+  // Morning sun from a window up on the left: a warm wash, and the sash bars' shadows lying crisp
+  // across the page.
+  sun: `<defs>
+      <linearGradient id="ad-sun" x1="150" y1="0" x2="1400" y2="900" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#fff4d6" stop-opacity=".45"/><stop offset=".55" stop-color="#fff0cc" stop-opacity=".08"/>
+        <stop offset="1" stop-color="#5a3a1a" stop-opacity=".12"/>
+      </linearGradient>
+    </defs>
+    <g class="daylight">
+      <rect width="1600" height="900" fill="url(#ad-sun)" style="mix-blend-mode: screen"/>
+      <rect x="1060" y="-60" width="26" height="1020" fill="#5a4024" opacity=".14" transform="skewX(8)"/>
+      <rect x="-60" y="610" width="1720" height="22" fill="#5a4024" opacity=".12"/>
+    </g>`,
+  // Only a light falling-off at the very edges.
+  edges: `<defs><radialGradient id="ad-day-edge" cx="760" cy="380" r="1000" gradientUnits="userSpaceOnUse">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a2410" stop-opacity=".35"/></radialGradient></defs>
+    <rect width="1600" height="900" fill="url(#ad-day-edge)"/>`,
 };

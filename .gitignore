@@ -3,3 +3,5 @@ dist/
 .DS_Store
 shots/
 .kiro/test-results.log
+.kiro/video-clips/
+.kiro/project-description.md

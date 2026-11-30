@@ -1,10 +1,14 @@
-// Slide 1 of the story [R17.1].
+// Slide 1 of the story [R17.1], and by day for Day Shift [R19.3].
+import { inDaylight, withDayParts, DAY_SKY } from './day.js';
 
 // 1. The Excelsior Rooms, shut for the winter: a wet street at night, the doors chained, a bill pasted
 // across them, and one last light upstairs, over the shrouded piano, that goes out as the letter
 // says "and their piano with them" (see story.css).
-export const hallScene = () => `
-  <svg class="slide" data-scene="hall" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 920px 440px">
+// By day the same front in the sun: SOLD OUT across the poster, nothing on the door, flowers in boxes under the ballroom
+// windows, the doors not chained, and no rain, fog or lamplight.
+export const hallScene = (_prefix = 'of', { day = false } = {}) => {
+  const svg = `
+  <svg class="slide${day ? ' by-day' : ''}" data-scene="hall" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 920px 440px">
     <defs>
       <linearGradient id="ha-sky" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#0e0f12"/><stop offset=".22" stop-color="#1c1b1d"/><stop offset=".36" stop-color="#3a3029"/>
@@ -72,6 +76,7 @@ export const hallScene = () => `
       <g class="clouds">
         <rect x="-200" y="0" width="2000" height="600" fill="#0f1013" filter="url(#ha-cloud)" mask="url(#ln-cloud-mask)"/>
       </g>
+      <!--day:sun-->
       <!-- The town behind: roofs and chimney pots, a tower, and a few windows still lit. -->
       <path fill="#221d19" d="M-20 330 V262 h60 v-18 h10 v18 h70 l30 -24 l30 24 h40 v-30 h8 v-8 h14 v8 h8 v30 h60 V330Z
         M1240 330 V250 h40 v-14 h8 v14 h50 l40 -30 l40 30 h30 v-22 h10 v22 h60 v-16 h12 v16 h40 v-40 h18 v-50 l14 -24 l14 24 v50 h18 v40 h50 V330Z"/>
@@ -82,17 +87,22 @@ export const hallScene = () => `
 
       <!-- Next door, left and right: plain terraces, dark. -->
       <path fill="#15110e" d="M-20 730 V150 H120 V118 h14 v-10 h40 v10 h14 V150 H336 V730Z"/>
+      <!--day:bricks-left-->
+      <!--day:chimney-left-->
       <g fill="#0c0a08">
         <rect x="40" y="200" width="56" height="88"/><rect x="190" y="200" width="56" height="88"/>
         <rect x="40" y="350" width="56" height="88"/><rect x="190" y="350" width="56" height="88"/>
         <rect x="30" y="540" width="120" height="140"/>
       </g>
+      <!--day:terrace-left-->
       <path fill="#14100d" d="M1264 730 V176 H1440 V150 h12 v-8 h36 v8 h12 V176 H1620 V730Z"/>
+      <!--day:bricks-right-->
       <g fill="#0c0a08">
         <rect x="1330" y="226" width="56" height="86"/><rect x="1490" y="226" width="56" height="86"/>
         <rect x="1330" y="372" width="56" height="86"/><rect x="1490" y="372" width="56" height="86"/>
         <rect x="1310" y="548" width="66" height="182"/><rect x="1440" y="560" width="130" height="120"/>
       </g>
+      <!--day:terrace-right-->
 
       <!-- The Excelsior Rooms. -->
       <rect x="340" y="160" width="920" height="570" fill="url(#ha-stucco)"/>
@@ -119,14 +129,18 @@ export const hallScene = () => `
         <rect x="883" y="231" width="18" height="281"/><rect x="1068" y="231" width="18" height="281"/><rect x="1236" y="231" width="18" height="281"/>
       </g>
       <!-- The ballroom's tall arched windows, dark; two with their inside shutters closed. -->
+      <defs>
       <g id="ha-arch">
         <path fill="none" stroke="#4a3f34" stroke-width="8" d="M-50 222 V48 A50 50 0 0 1 50 48 V222"/>
         <path fill="url(#ha-glass)" d="M-46 222 V48 A46 46 0 0 1 46 48 V222Z"/>
         <rect x="-56" y="222" width="112" height="9" fill="#40362d"/>
       </g>
+      </defs>
       <use href="#ha-arch" x="438" y="248"/><use href="#ha-arch" x="615" y="248"/><use href="#ha-arch" x="800" y="248"/>
       <use href="#ha-arch" x="985" y="248"/><use href="#ha-arch" x="1162" y="248"/>
-      <g fill="#2a221b" stroke="#1a1410" stroke-width="2">
+      <!--day:flowers-->
+      <!--day:dressing-->
+      <g class="night-only" fill="#2a221b" stroke="#1a1410" stroke-width="2">
         <path d="M398 470 V300 H478 V470Z M438 300 V470"/>
         <path d="M1122 470 V300 H1202 V470Z M1162 300 V470"/>
       </g>
@@ -135,7 +149,7 @@ export const hallScene = () => `
       </g>
       <!-- The one still lit: through the glass, the chandelier in its holland bag, and the piano
            under a dust sheet. It goes out with the letter. -->
-      <g class="hall-light">
+      <g class="hall-light night-only">
         <circle cx="985" cy="370" r="150" fill="url(#ha-halo)"/>
         <path fill="url(#ha-room)" d="M939 470 V296 A46 46 0 0 1 1031 296 V470Z"/>
         <path fill="#3a2412" d="M985 250 V300 M976 300 q9 -6 18 0 q8 22 -9 40 q-17 -18 -9 -40z"/>
@@ -165,14 +179,17 @@ export const hallScene = () => `
       <rect x="336" y="506" width="928" height="12" fill="#40362d"/>
       <rect x="336" y="518" width="928" height="5" fill="#120e0b" opacity=".6"/>
       <!-- Ground-floor windows, their shutters closed and barred for the season. -->
+      <defs>
       <g id="ha-shutter">
         <rect x="-4" y="-4" width="108" height="128" fill="#3a3129"/>
         <rect width="100" height="120" fill="#24170e"/>
         <path stroke="#140d07" stroke-width="2" d="M50 0 V120 M12 0 V120 M25 0 V120 M38 0 V120 M62 0 V120 M75 0 V120 M88 0 V120"/>
         <rect x="-6" y="54" width="112" height="9" fill="#1a110a"/>
       </g>
-      <use href="#ha-shutter" x="392" y="562"/><use href="#ha-shutter" x="1108" y="562"/>
-      <use href="#ha-shutter" x="948" y="562"/>
+      </defs>
+      <g class="night-only"><use href="#ha-shutter" x="392" y="562"/><use href="#ha-shutter" x="1108" y="562"/>
+      <use href="#ha-shutter" x="948" y="562"/></g>
+      <!--day:windows-->
 
       <!-- The bill board by the door: tonight's dancing, with CLOSED pasted across it, and the corner
            torn away where it named the man at the pianoforte. -->
@@ -192,7 +209,8 @@ export const hallScene = () => `
       <g class="poster-flap">
         <path fill="#a8987a" d="M640 688 L666 672 L670 694 Z"/>
       </g>
-      <g transform="rotate(-14 612 620)">
+      <!--day:bill-->
+      <g class="night-only" transform="rotate(-14 612 620)">
         <rect x="548" y="606" width="128" height="22" fill="#8e3a26"/>
         <text x="612" y="621.5" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="12" textLength="116" lengthAdjust="spacingAndGlyphs" fill="#e2d2b0">CLOSED FOR THE SEASON</text>
       </g>
@@ -210,9 +228,11 @@ export const hallScene = () => `
         <rect x="812" y="604" width="46" height="36"/><rect x="812" y="650" width="46" height="40"/>
       </g>
       <g fill="#8a6a36"><circle cx="792" cy="646" r="3"/><circle cx="808" cy="646" r="3"/></g>
+      <g class="night-only">
       <path fill="none" stroke="#6a6258" stroke-width="2.4" stroke-dasharray="5 2" d="M786 640 Q800 656 814 640 M786 652 Q800 666 814 652"/>
       <path fill="#4a443c" d="M794 660 h12 v12 h-12z"/><path fill="none" stroke="#4a443c" stroke-width="2" d="M796 660 v-4 a4 4 0 0 1 8 0 v4"/>
-      <g transform="rotate(2 800 626)">
+      </g>
+      <g class="night-only" transform="rotate(2 800 626)">
         <rect x="772" y="602" width="56" height="44" fill="#cdbf9c"/>
         <g font-family="IM Fell English SC, serif" fill="#2a2018" text-anchor="middle">
           <text x="800" y="616" font-size="10" textLength="42" lengthAdjust="spacingAndGlyphs">CLOSED</text>
@@ -232,6 +252,7 @@ export const hallScene = () => `
       <path stroke="#4a4038" stroke-width="1.2" opacity=".6" d="M642 523 H958"/>
       <path stroke="#100d0b" stroke-width="2" d="M800 552 V566"/>
       <path fill="#100d0b" d="M790 566 h20 l-3 24 h-14z M788 564 h24 v4 h-24z"/>
+      <!--day:awning-->
 
       <!-- Area railings along the front. -->
       <g fill="#0d0b09">
@@ -247,7 +268,7 @@ export const hallScene = () => `
         M60 774 V796 M180 774 V796 M300 774 V796 M420 774 V796 M540 774 V796 M660 774 V796 M780 774 V796 M900 774 V796 M1020 774 V796 M1140 774 V796 M1260 774 V796 M1380 774 V796 M1500 774 V796"/>
       <ellipse cx="800" cy="732" rx="120" ry="6" fill="url(#ha-contact)" opacity=".7"/>
       <!-- A puddle on the flags, holding the lamp. -->
-      <ellipse cx="420" cy="772" rx="110" ry="8" fill="#3a3229" opacity=".9"/>
+      <ellipse class="night-only" cx="420" cy="772" rx="110" ry="8" fill="#3a3229" opacity=".9"/>
       <rect x="-20" y="796" width="1640" height="8" fill="#4a4034"/>
       <rect x="-20" y="804" width="1640" height="96" fill="url(#ha-road)"/>
       <rect x="-20" y="804" width="1640" height="96" fill="url(#ha-setts)"/>
@@ -259,12 +280,13 @@ export const hallScene = () => `
       </g>
 
       <!-- Reflections in the wet road: the street lamp, and the last window until it goes out. -->
-      <g class="glimmer">
+      <g class="glimmer night-only">
         <rect x="216" y="808" width="32" height="92" fill="url(#ha-streak)"/>
         <rect x="380" y="768" width="60" height="2" fill="#e9b062" opacity=".5"/><rect x="396" y="773" width="34" height="1.6" fill="#e9b062" opacity=".35"/>
       </g>
-      <g class="hall-light"><rect x="972" y="808" width="26" height="70" fill="url(#ha-streak)" opacity=".5"/></g>
+      <g class="hall-light night-only"><rect x="972" y="808" width="26" height="70" fill="url(#ha-streak)" opacity=".5"/></g>
 
+      <!--day:carriage-->
       <!-- The canopy's columns, out at the kerb. -->
       <g fill="#100d0b">
         <rect x="656" y="542" width="7" height="256"/><rect x="937" y="542" width="7" height="256"/>
@@ -281,20 +303,24 @@ export const hallScene = () => `
         <path d="M208 472 h48 v6 h-48z M214 420 h36 l-6 -10 h-24z M228 410 l4 -10 l4 10z"/>
         <path fill="none" stroke="#0e0b09" stroke-width="2.2" d="M212 470 L218 420 M252 470 L246 420 M232 420 V470"/>
       </g>
-      <g class="gaslight">
+      <!--day:lamp-glass-->
+      <g class="gaslight night-only">
         <ellipse cx="232" cy="450" rx="9" ry="14" fill="url(#ha-flame)"/>
         <rect width="1600" height="900" fill="url(#ha-gaslight)"/>
       </g>
       <ellipse cx="232" cy="802" rx="40" ry="5" fill="url(#ha-contact)"/>
 
-      <ellipse class="fog" cx="800" cy="760" rx="1000" ry="26" fill="#6a5c4a" opacity=".22" filter="url(#ln-blur)"/>
-      <rect width="1600" height="900" fill="url(#ha-dark)"/>
+      <ellipse class="fog night-only" cx="800" cy="760" rx="1000" ry="26" fill="#6a5c4a" opacity=".22" filter="url(#ln-blur)"/>
+      <!--day:sunbeams-->
+      <rect class="night-only" width="1600" height="900" fill="url(#ha-dark)"/>
     </g>
     <!-- Rain, and brighter where it falls through the lamplight. -->
+    <g class="night-only">
     <g class="drizzle drizzle-far" opacity=".1"><rect x="-200" y="-400" width="2000" height="1600" fill="url(#ha-rain)"/></g>
     <g class="drizzle drizzle-near" opacity=".14"><rect x="-200" y="-500" width="2000" height="1700" fill="url(#ha-rain-near)"/></g>
     <g clip-path="url(#ha-lamp-rain)">
       <g class="drizzle drizzle-near" opacity=".4"><rect x="-200" y="-500" width="2000" height="1700" fill="url(#ha-rain-near)"/></g>
+    </g>
     </g>
     <g class="leaves">
       <path class="leaf" fill="#7a5428" style="--y: 610px; --dur: 8.0s; --delay: -1.5s" d="M0 0 c5.8 -7.3 14.6 -5.8 17.5 0 c-4.4 5.8 -13.1 7.3 -17.5 0z"/>
@@ -304,3 +330,203 @@ export const hallScene = () => `
       <path class="leaf" fill="#5c3b1d" style="--y: 780px; --dur: 8.8s; --delay: -4.6s" d="M0 0 c4.6 -5.8 11.6 -4.6 13.9 0 c-3.5 4.6 -10.5 5.8 -13.9 0z"/>
     </g>
   </svg>`;
+  if (!day) return svg;
+  return withDayParts(inDaylight(svg, HALL_KEEP), HALL_DAY);
+};
+
+// Colours kept as they are by day: the sky's own, the clouds white, the print on the bills.
+const HALL_KEEP = {
+  ...DAY_SKY, '#0f1013': '#ffffff', '#2a2018': '#2a2018',
+  // Cream stucco in the sun, and the tall windows full of sky.
+  '#3a3129': '#efe2c4', '#2c251f': '#e2d2ae', '#1e1915': '#cdbb94',
+  '#2a2a2c': '#b7cfe6', '#121315': '#86a5c4', '#0b0b0c': '#6a87a6',
+  // The name in the frieze stays dark enough to read; the terraces either side are brick, their windows sky.
+  '#5e5040': '#7a5f3c',
+  // The doors painted green, the fanlight's glass full of sky, the lyre in the gable gilded.
+  '#1c120a': '#2f5a3e', '#0f0c0a': '#9cbad6', '#4e4236': '#c39a3e', '#15110e': '#a86e56', '#14100d': '#9a6450', '#0c0a08': '#86a2c0',
+};
+
+// The sun's glare in one window, each window its own. Four kinds, taken in turn so that neighbours
+// differ: thin streaks leaning to the right; one broad soft wash; a bright corner where the sky is
+// caught, with a streak below it; or only a faint line. Where, how wide and how bright come from
+// `seed`. `shape` is the glass's outline, so the glare stays inside it.
+function hallGlare(shape, x, y, w, h, seed) {
+  let n = Math.imul(seed ^ 0x9e3779b9, 2654435761) >>> 0;
+  const rnd = () => { n ^= n << 13; n >>>= 0; n ^= n >>> 17; n ^= n << 5; n >>>= 0; return n / 4294967296; };
+  const band = (at, width, lean, top, glow) => {
+    const x0 = x + at * w;
+    const x1 = x0 + width * w;
+    const yTop = y + top * h;
+    return `<path opacity="${glow.toFixed(2)}" d="M${x0.toFixed(1)} ${y + h} L${(x0 + lean * w).toFixed(1)} ${yTop.toFixed(1)} H${(x1 + lean * w).toFixed(1)} L${x1.toFixed(1)} ${y + h}Z"/>`;
+  };
+  const kind = seed % 4;
+  let glare = '';
+  if (kind === 0) {
+    let at = 0.02 + rnd() * 0.2;
+    for (let k = 0; k < 2 + Math.floor(rnd() * 2) && at < 0.8; k++) {
+      const width = 0.05 + rnd() * 0.12;
+      glare += band(at, width, 0.25 + rnd() * 0.2, rnd() * 0.3, (k ? 0.16 : 0.34) + rnd() * 0.12);
+      at += width + 0.1 + rnd() * 0.2;
+    }
+  } else if (kind === 1) {
+    glare = band(0.05 + rnd() * 0.15, 0.35 + rnd() * 0.2, 0.3 + rnd() * 0.15, 0, 0.16 + rnd() * 0.1);
+  } else if (kind === 2) {
+    const reach = 0.35 + rnd() * 0.2;
+    glare = `<path opacity="${(0.3 + rnd() * 0.12).toFixed(2)}" d="M${x} ${y + h * reach} V${y} H${(x + w * (0.5 + rnd() * 0.3)).toFixed(1)}Z"/>`
+      + band(0.45 + rnd() * 0.2, 0.06 + rnd() * 0.06, 0.25, 0.4 + rnd() * 0.2, 0.2);
+  } else {
+    glare = band(0.2 + rnd() * 0.5, 0.04 + rnd() * 0.04, 0.3, 0.1 + rnd() * 0.3, 0.14 + rnd() * 0.08);
+  }
+  return `<defs><clipPath id="ha-glare-${seed}">${shape}</clipPath></defs><g clip-path="url(#ha-glare-${seed})" fill="#ffffff">${glare}</g>`;
+}
+
+// A chimney stack by day: brick, a stone cap, a row of clay pots, and a little smoke from one.
+function hallChimney(x, y, w, h, pots) {
+  const gap = w / pots;
+  const potsSvg = Array.from({ length: pots }, (_, k) => {
+    const px = x + gap * k + gap / 2;
+    return `<path fill="#b5653e" d="M${px - 5} ${y - 4} L${px - 4} ${y - 20} H${px + 4} L${px + 5} ${y - 4}Z"/>
+      <rect x="${px - 6}" y="${y - 23}" width="12" height="4" fill="#c97a52"/><rect x="${px - 5}" y="${y - 6}" width="10" height="3" fill="#8e4a2c"/>`;
+  }).join('');
+  const px = x + gap / 2;
+  return `<g>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#ha-brick)"/>
+    <rect x="${x - 4}" y="${y - 5}" width="${w + 8}" height="7" fill="#e6d8b8"/>
+    <rect x="${x - 4}" y="${y + 2}" width="${w + 8}" height="2" fill="#9a8a6a" opacity=".5"/>
+    ${potsSvg}
+    <g class="smoke" fill="#f2ede4" opacity=".55" filter="url(#ln-blur)">
+      <ellipse cx="${px}" cy="${y - 34}" rx="8" ry="6"/><ellipse cx="${px + 14}" cy="${y - 52}" rx="14" ry="8" opacity=".7"/><ellipse cx="${px + 36}" cy="${y - 66}" rx="20" ry="9" opacity=".45"/>
+    </g>
+  </g>`;
+}
+
+// A sash window in a brick wall by day: stone lintel and sill, white frame, glazing bars, sky in
+// the glass with two streaks of glare (as in the hall's windows).
+function hallSash(x, y, w, h, seed) {
+  const bars = w > 80 ? `M${x + w / 3} ${y} V${y + h} M${x + (2 * w) / 3} ${y} V${y + h}` : `M${x + w / 2} ${y} V${y + h}`;
+  return `<g>
+    <rect x="${x - 6}" y="${y - 10}" width="${w + 12}" height="9" fill="#e6d8b8"/>
+    <rect x="${x - 7}" y="${y + h + 1}" width="${w + 14}" height="7" fill="#e6d8b8"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#86a2c0"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h * 0.45}" fill="#b0c8e0" opacity=".7"/>
+    ${hallGlare(`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`, x, y, w, h, seed)}
+    <path fill="none" stroke="#fbf5e8" stroke-width="3" d="M${x} ${y + h / 2} H${x + w} ${bars}"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#fbf5e8" stroke-width="4"/>
+  </g>`;
+}
+
+// A panelled wooden front door, with its fanlight, step and brass knob.
+function hallDoor(x, y, w, h) {
+  const fan = 30;
+  return `<g>
+    <rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 6}" fill="#e6d8b8"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${fan}" fill="#9cbad6"/>
+    <path fill="none" stroke="#fbf5e8" stroke-width="2.5" d="M${x} ${y + fan} H${x + w} M${x + w / 2} ${y} V${y + fan} M${x + w / 4} ${y} V${y + fan} M${x + (3 * w) / 4} ${y} V${y + fan}"/>
+    <rect x="${x}" y="${y + fan + 2}" width="${w}" height="${h - fan - 2}" fill="#7a4a26"/>
+    <g fill="none" stroke="#4e2e16" stroke-width="2">
+      <rect x="${x + 8}" y="${y + fan + 12}" width="${w / 2 - 12}" height="${(h - fan) * 0.38}"/>
+      <rect x="${x + w / 2 + 4}" y="${y + fan + 12}" width="${w / 2 - 12}" height="${(h - fan) * 0.38}"/>
+      <rect x="${x + 8}" y="${y + fan + 22 + (h - fan) * 0.38}" width="${w / 2 - 12}" height="${(h - fan) * 0.4}"/>
+      <rect x="${x + w / 2 + 4}" y="${y + fan + 22 + (h - fan) * 0.38}" width="${w / 2 - 12}" height="${(h - fan) * 0.4}"/>
+    </g>
+    <path stroke="#9a6236" stroke-width="1" opacity=".6" d="M${x + 3} ${y + fan + 4} V${y + h - 2} M${x + w - 3} ${y + fan + 4} V${y + h - 2}"/>
+    <circle cx="${x + w - 12}" cy="${y + fan + (h - fan) * 0.52}" r="3.2" fill="#c39a3e"/>
+    <rect x="${x - 8}" y="${y + h - 4}" width="${w + 16}" height="6" fill="#d8c6a0"/>
+  </g>`;
+}
+
+const HALL_DAY = {
+  // The sun, up behind the right-hand terrace, and its warmth across the sky.
+  sun: `<defs><radialGradient id="ha-sun" cx="1380" cy="70" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff6d8" stop-opacity=".95"/><stop offset=".12" stop-color="#ffeab0" stop-opacity=".55"/>
+      <stop offset=".5" stop-color="#ffe0a0" stop-opacity=".12"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1600" height="900" fill="url(#ha-sun)"/>`,
+  // Window boxes under the ballroom windows, full of red and white geraniums.
+  flowers: [438, 615, 800, 985, 1162].map((x) => `<g transform="translate(${x} 472)">
+      <rect x="-50" y="0" width="100" height="16" fill="#6a4426"/><rect x="-52" y="-2" width="104" height="4" fill="#82552f"/>
+      <g fill="#3f6a2c"><ellipse cx="-34" cy="-6" rx="14" ry="8"/><ellipse cx="-8" cy="-8" rx="16" ry="9"/><ellipse cx="18" cy="-6" rx="15" ry="8"/><ellipse cx="38" cy="-5" rx="11" ry="7"/></g>
+      <g fill="#c8322a"><circle cx="-38" cy="-12" r="4"/><circle cx="-14" cy="-15" r="4.5"/><circle cx="12" cy="-13" r="4"/><circle cx="34" cy="-11" r="3.6"/></g>
+      <g fill="#f4ece0"><circle cx="-26" cy="-10" r="3"/><circle cx="0" cy="-13" r="3.2"/><circle cx="24" cy="-11" r="3"/></g>
+    </g>`).join(''),
+  // Dressing the front for a full house: gilt letters, capitals on the pilasters, keystones over the
+  // arches, white window frames, and a flag on the gable.
+  dressing: `
+    <text x="801.5" y="211.5" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="34" letter-spacing="12" fill="#5a3f1c" opacity=".55">EXCELSIOR ROOMS</text>
+    <text x="800" y="210" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="34" letter-spacing="12" fill="#c39a3e">EXCELSIOR ROOMS</text>
+    <g fill="#f6eedc">${[346, 514, 699, 883, 1068, 1236].map((x) => `<rect x="${x - 4}" y="231" width="26" height="9"/><rect x="${x - 3}" y="240" width="24" height="3" fill="#c39a3e"/><rect x="${x - 4}" y="497" width="26" height="9"/>`).join('')}</g>
+    ${[438, 615, 800, 985, 1162].map((x, k) => hallGlare(`<path d="M${x - 46} 470 V296 A46 46 0 0 1 ${x + 46} 296 V470Z"/>`, x - 46, 250, 92, 220, 11 + k)).join('')}
+    ${[438, 615, 800, 985, 1162].map((x) => `<path fill="none" stroke="#fbf5e8" stroke-width="3" d="M${x - 46} 470 V296 A46 46 0 0 1 ${x + 46} 296 V470"/>
+      <path fill="#f6eedc" stroke="#c9b48a" stroke-width="1" d="M${x - 9} 240 h18 l-4 14 h-10z"/>`).join('')}
+    ${[362, 1238].map((x) => `<path stroke="#5a4a36" stroke-width="2.5" d="M${x} 126 V84"/>
+      <path fill="#b8332a" d="M${x + 1} 85 h30 l-7 7 l7 7 h-30z"/><circle cx="${x}" cy="83" r="2.5" fill="#c39a3e"/>`).join('')}`,
+  // Brick for the houses either side: courses of stretchers, the joints a little paler.
+  'bricks-left': `<defs><pattern id="ha-brick" width="36" height="16" patternUnits="userSpaceOnUse">
+      <rect width="36" height="16" fill="#a86e56"/>
+      <path fill="none" stroke="#d2ab92" stroke-width="1.6" d="M0 .8 H36 M0 8.8 H36 M.8 0 V8 M18.8 8 V16"/>
+      <rect x="3" y="2.5" width="12" height="4" fill="#b87a60" opacity=".5"/><rect x="22" y="10.5" width="10" height="4" fill="#94604a" opacity=".5"/>
+    </pattern></defs>
+    <path fill="url(#ha-brick)" d="M-20 730 V150 H120 V118 h14 v-10 h40 v10 h14 V150 H336 V730Z"/>`,
+  'bricks-right': `<path fill="url(#ha-brick)" d="M1264 730 V176 H1440 V150 h12 v-8 h36 v8 h12 V176 H1620 V730Z"/>`
+    + hallChimney(1440, 132, 60, 44, 3) + hallChimney(1286, 150, 34, 26, 2),
+  'chimney-left': hallChimney(116, 92, 76, 58, 4) + hallChimney(286, 128, 36, 22, 2),
+  // The brick houses' windows: white sash frames, a stone lintel and sill, glazing bars, and the
+  // same glare as the hall's glass. The right-hand house's door is panelled wood.
+  'terrace-left': [[40, 200, 56, 88], [190, 200, 56, 88], [40, 350, 56, 88], [190, 350, 56, 88], [30, 540, 120, 140]]
+    .map(([x, y, w, h], k) => hallSash(x, y, w, h, 31 + k)).join(''),
+  'terrace-right': [[1330, 226, 56, 86], [1490, 226, 56, 86], [1330, 372, 56, 86], [1490, 372, 56, 86], [1440, 560, 130, 120]]
+    .map(([x, y, w, h], k) => hallSash(x, y, w, h, 41 + k)).join('') + hallDoor(1310, 548, 66, 182),
+  // The street lamp's glass by day: pale panes in the frame, not see-through.
+  'lamp-glass': `<path fill="#e3ebef" opacity=".9" d="M214.5 468 L219.5 422 H244.5 L249.5 468Z"/>
+    <path fill="#ffffff" opacity=".55" d="M218 464 L222 426 h5 L224 464Z"/>
+    <path fill="none" stroke="#5a4a3c" stroke-width="2.2" d="M212 470 L218 420 M252 470 L246 420 M232 420 V470"/>`,
+  // A carriage waiting at the kerb: a brougham, its shafts resting on the road.
+  carriage: `<g transform="translate(1010 -38)">
+      <ellipse cx="110" cy="880" rx="120" ry="8" fill="#000" opacity=".18"/>
+      <path fill="none" stroke="#2a1e16" stroke-width="3.5" stroke-linecap="round" d="M186 834 L282 876 M186 840 L276 880"/>
+      <path fill="#2d3e5a" d="M30 760 H170 Q182 760 184 772 L190 830 H36 Q26 830 26 818 V772 Q26 760 30 760Z"/>
+      <path fill="#22304a" d="M20 830 H196 V842 H20Z"/>
+      <rect x="40" y="772" width="56" height="34" rx="3" fill="#a9c6e0"/>
+      <rect x="108" y="770" width="58" height="52" rx="3" fill="none" stroke="#c39a3e" stroke-width="1.6"/>
+      <rect x="114" y="776" width="46" height="24" rx="2" fill="#a9c6e0"/>
+      <path fill="#fbf5e8" opacity=".6" d="M44 776 h10 l-6 26 h-4z M118 780 h8 l-5 18 h-3z"/>
+      <circle cx="152" cy="808" r="2.4" fill="#c39a3e"/>
+      <circle cx="20" cy="790" r="5" fill="#e3ebef" stroke="#c39a3e" stroke-width="1.5"/>
+      ${[[60, 852, 26], [168, 846, 32]].map(([cx, cy, rad]) => `<g>
+        <circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="#1c1410" stroke-width="5"/>
+        <circle cx="${cx}" cy="${cy}" r="${rad - 3}" fill="none" stroke="#c9a23c" stroke-width="2"/>
+        ${Array.from({ length: 6 }, (_, k) => {
+          const dx = (Math.cos((k * Math.PI) / 6) * (rad - 4)).toFixed(1);
+          const dy = (Math.sin((k * Math.PI) / 6) * (rad - 4)).toFixed(1);
+          return `<path stroke="#c9a23c" stroke-width="2.4" d="M${cx} ${cy} l${dx} ${dy} M${cx} ${cy} l${-dx} ${-dy}"/>`;
+        }).join('')}
+        <circle cx="${cx}" cy="${cy}" r="5" fill="#1c1410"/></g>`).join('')}
+    </g>`,
+  // Sunlight slanting in from the top right corner, in broad soft beams.
+  sunbeams: `<defs><linearGradient id="ha-beam" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4d2" stop-opacity=".5"/><stop offset=".6" stop-color="#fff0c8" stop-opacity=".12"/><stop offset="1" stop-color="#fff0c8" stop-opacity="0"/></linearGradient></defs>
+    <g style="mix-blend-mode: screen">
+      <path fill="url(#ha-beam)" d="M1640 -20 L1500 -20 L700 900 L980 900Z"/>
+      <path fill="url(#ha-beam)" opacity=".7" d="M1640 60 L1640 -20 L1160 900 L1360 900Z"/>
+      <path fill="url(#ha-beam)" opacity=".55" d="M1420 -20 L1330 -20 L360 900 L520 900Z"/>
+    </g>`,
+  // A striped awning over the canopy, scalloped at its edge.
+  awning: `<defs><pattern id="ha-stripes" width="32" height="40" patternUnits="userSpaceOnUse">
+      <rect width="16" height="40" fill="#b8332a"/><rect x="16" width="16" height="40" fill="#f6eedc"/></pattern></defs>
+    <path fill="url(#ha-stripes)" d="M640 516 H960 L966 540 H634Z"/>
+    <path fill="url(#ha-stripes)" d="M634 540 h332 v4 ${Array.from({ length: 20 }, () => 'q-8.3 10 -16.6 0').join(' ')}Z"/>
+    <path stroke="#7a2a22" stroke-width="1.5" d="M640 516 H960"/>`,
+  // The ground-floor windows open for the season: sky in the glass, lace curtains drawn back.
+  windows: [392, 1108, 948].map((x, k) => `<g transform="translate(${x} 562)">
+      <rect x="-4" y="-4" width="108" height="128" fill="#d8c6a0"/>
+      <rect width="100" height="120" fill="#8eaecd"/><rect width="100" height="50" fill="#b9d0e6" opacity=".8"/>
+      <path fill="#f6f0e2" opacity=".9" d="M0 0 H22 C14 40 18 80 6 120 H0Z M100 0 H78 C86 40 82 80 94 120 H100Z"/>
+      ${hallGlare('<rect width="100" height="120"/>', 0, 0, 100, 120, 21 + k)}
+      <path stroke="#7a6248" stroke-width="3" d="M50 0 V120 M0 60 H100"/>
+      <rect x="-6" y="118" width="112" height="7" fill="#c4b088"/>
+    </g>`).join(''),
+  // SOLD OUT pasted across the bill.
+  bill: `<g transform="rotate(-14 612 620)">
+      <rect x="548" y="604" width="128" height="26" fill="#b8332a"/>
+      <text x="612" y="623" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="19" textLength="104" lengthAdjust="spacingAndGlyphs" fill="#fbf1dc">SOLD OUT</text>
+    </g>`,
+};

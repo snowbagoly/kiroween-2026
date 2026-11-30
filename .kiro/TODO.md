@@ -9,6 +9,10 @@ Status: requirements.md drafted, not approved. design.md and tasks.md not starte
 - [ ] Write tasks.md and approve it
 - [ ] Build the game, one task at a time
 - [x] Receiving: ignore typed letters until the current letter's signal has played once, so the player can't guess ahead from the word
+- [ ] Crow sound: iterate a few more times until it sounds right
+- [ ] Wall clock: its hands do not always match the time shown in the top bar; find out why and make them agree
+- [ ] Speed: the words a minute in the statistics do not agree with "your hand · N words a minute" under the tape; use one measure for both, or say what each one counts
+- [ ] Game over: "THE LINE IS DEAD" should appear where it stays once the statistics are shown, not be pushed up when the notice comes in
 - [ ] Package it as a Kiro Crew app (newly created in the Submission Period)
 - [ ] Check it runs on the device you show in the video (computer, and phone if you claim it)
 - [ ] Public URL to the working app. If judges need a login, add it in Devpost (the game needs none)

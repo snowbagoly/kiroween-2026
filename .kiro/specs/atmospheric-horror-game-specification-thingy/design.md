@@ -539,18 +539,19 @@ open -> kept (a question with LOVE, at any time) -> failing (it gives back other
 The show itself is the one from R17 (`story/intro.js`): the same slide player, letter writer, fades, Space and Esc. What changes is the data and the pictures.
 
 - `story/intro.js` gets a second set of six slides beside `STORY_SLIDES`, `DAY_STORY_SLIDES`, with the same scenes in the same order and their own lines and sounds. `playStory(parent, sound, { day: true })` picks it. The game passes `day` when the run is Day Shift.
-- Each slide drawing in `story/slides/*.js` takes `{ day }`. The layouts stay; by day the palette is the daylight office's (pale sky, sun, no rain layer, no fog), and each slide adds its own happy details:
+- Each slide drawing in `story/slides/*.js` takes `{ day }`. The layouts stay. By day, `story/slides/day.js` turns the drawing's colours into daylight ones (`inDaylight`, with a colour map per slide for the parts that need their own colour), the night's details carry `night-only` and are not drawn (`.slide.by-day .night-only`), and the day's own details are laid into `<!--day:name-->` marks in the drawing (`withDayParts`). The projector's flicker is the night's: by day the picture holds steady. Each slide adds its own happy details:
 
 | Slide | By night | By day |
 |---|---|---|
-| hall | shut for the season, rain, the bill flapping | sunshine, "SOLD OUT" pasted across the bill, flower boxes |
-| room | a bare room, the last coins counted | fine rooms, banknotes and coins in piles on the table |
-| advert | "WANTED, a NIGHT OPERATOR", circled | the same page, "WANTED, a DAY OPERATOR", circled |
-| train | the dark marsh, rain on the glass | the marsh in autumn sunshine |
-| station | alone in the rain, a lamp lit, crows | a clear morning, birds on the wires, no lamp |
-| office | the coat on the hook, the record on the phonograph | the office by day, a pile of money on the desk, a stack of records |
+| hall | shut for the season, rain, the bill flapping | sunshine from the top right, "SOLD OUT" pasted across the bill, glare in the windows, a carriage at the kerb |
+| room | a bare room, the last coins counted | fine rooms, a gilt mirror, velvet curtains, a spa town in the window, a heap of sovereigns and bundles of notes on the table |
+| advert | "WANTED, a NIGHT OPERATOR", circled | the same page in the sun, "WANTED, a DAY OPERATOR", circled; only happy news (an engagement, the Excelsior Rooms sold out, a regatta, a flower show, a birth) |
+| train | the dark marsh, rain on the glass | the marsh in sunshine, wild flowers going by, no trees, no pools |
+| station | alone in the rain, a lamp lit, crows | a clear morning, a whitewashed house sitting in the grass, swallows on the wires, wild flowers, no lamp, no reeds or water |
+| office | the coat on the hook, the record on the phonograph | the sun through the window, the lamp unlit, a fresh calendar, a crate of his records by the phonograph, the chair set at the desk facing it |
 
-- Sounds: the day slides use birdsong, the street, the train and paper; no rain and no crows. Under the show a bright piano piece plays in place of the nocturne; on the last slide the needle goes down and the Day Shift waltz starts, and carries on into Day 1.
+- Sounds: the day slides use birdsong, the street, the train and paper; no rain and no crows. Under the show the nocturne plays in Eb major (`DAY_NOCTURNE` in `audio/scores.js`): the same tune with its Gb, Cb and Db raised, a little quicker (0.95 s a beat), with long-short rhythms in the middle of each phrase. On the last slide the needle goes down on his own record: the phonograph plays the Day Shift waltz (`DAY_RECORD` in `audio/phonograph.js`) instead of the night's waltz.
+- The card before the story says "Before your first day" in Day Shift.
 - The letter's lines:
 
 | Slide | Lines |
@@ -562,8 +563,8 @@ The show itself is the one from R17 (`story/intro.js`): the same slide player, l
 | station | The station stands quite alone, with only the birds for company. |
 | office | It is a dear little office, but very quiet. / So I brought some of my own records. / I set the needle down, Ada. / Now the work can begin. |
 
-- The Day Shift office (`office/room.js`, daylight) draws the pile of money and the records on the desk, beside the form.
-- The rainbow (`office/daylight.js`): an arc drawn in the window's sky (`.window-rainbow`, `.day-only`), hidden by default. Like the bird, it comes now and then: every 2 to 5 minutes it fades in over 4 s, stays 20 s and fades out over 6 s. Not with reduced motion.
+- The window (`drawWindow`) by day has wild flowers in the marsh (`.window-flowers`).
+- The rainbow (`office/daylight.js`, `mountRainbow`): one foot of a bow, rising from the marsh on the right and fading into the sky to the left, drawn behind the clouds (`.window-rainbow`, `.day-only`), hidden by default. Like the bird, it comes now and then: every 2 to 5 minutes it fades in over 4 s, stays 20 s and fades out over 6 s (office.css). Not with reduced motion. It is never drawn on the story's slides.
 
 ## 21. The story across the three nights [R20]
 

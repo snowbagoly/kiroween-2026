@@ -130,6 +130,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 
 - [ ] **T27. Phone support** (third cut)
   Needs: T14, T15. Build `input/pointer.js`: touch Morse key, typewriter keyboard A to Z, layout from 360 px wide, chart drawer, touch rules, 44 px targets.
+  Upright layout: draft B in `.kiro/phone-mockup/upright.html` (chosen 30.11.2026). The room with its window and clock stays on top, the telegram form is pinned on the wall, and the tape runs across the desk. The tap area for the key sits at the bottom under the thumb, and the A to Z keyboard takes its place on Day 2 and 3. The draft only fixes the layout; the look still needs to be refined.
   Done when: Day 1 to Day 3 play through in device mode at an iPhone size and an Android size. [R15]
 
 ## Phase 7. The 1903 office (26.11 to 29.11)
@@ -189,8 +190,8 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Needs: T41. The `dayIntro` card shows only "Day N" and that day's line. Add the date, for example "Day 1 · Wednesday, 4 November 1903", in every mode.
   Done when: the card for Day 1, 2 and 3 shows the right date (Wednesday 4, Thursday 5, Friday 6 November 1903), and a test checks it. [R9.8, design 4]
 
-- [ ] **T46. The Day Shift story**
-  Needs: T40, T43. Add `DAY_STORY_SLIDES` to `story/intro.js` and a `{ day }` version of each slide drawing: the hall sold out in the sun, the fine rooms with money on the table, the advert for a day operator, the train in sunshine, the station on a clear morning, the office by day with money and records. Day sounds and a bright piano piece under the show; the Day Shift waltz starts on the last slide. Day Shift passes `day` to the story. In the Day Shift office, draw the money and the records on the desk, and add the rainbow to the window, now and then.
+- [x] **T46. The Day Shift story**
+  Needs: T40, T43. Add `DAY_STORY_SLIDES` to `story/intro.js` and a `{ day }` version of each slide drawing: the hall sold out in the sun, the fine rooms with money on the table, the advert for a day operator, the train in sunshine, the station on a clear morning, the office by day with his records. Day sounds and the nocturne in Eb major under the show; the Day Shift waltz starts on the last slide. Day Shift passes `day` to the story. In the Day Shift office, add wild flowers and, now and then, the rainbow to the window.
   Done when: tests for the day slide data (six slides, same scenes and order, one or two lines each, the day picked only in Day Shift) and for the rainbow's timing (never with reduced motion) pass; the story plays through in Chrome with sound off; screenshots of each day slide and of the office with the rainbow. [R19]
 
 - [x] **T54. Fairer faults, the owl, and the wallpaper in play**

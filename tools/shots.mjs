@@ -107,6 +107,9 @@ function morningTwoShots() {
 const SHOTS = [
   { name: '01-start', wait: 1500, judge: false },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `02-story-slide-${n}`, query: `&story=${n}`, wait: 4500 })),
+  // The letter mid-line on slide 3: the second row must not show before the first is written.
+  { name: '17-story-slide-3-writing', query: '&story=3', wait: 6500, pause: true },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `16-day-story-slide-${n}`, query: `&mode=day&story=${n}`, wait: 4500 })),
   { name: '03-office-day1', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })`, wait: 2000 },
   { name: '04-office-late', query: '&dread=0.9', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3, mode: 'night' })`, wait: 3000 },
   {
@@ -120,6 +123,7 @@ const SHOTS = [
   { name: '08-dawn-notice', query: '&dawn', wait: 8000 },
   { name: '09-one-column-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })`, wait: 2000 },
   { name: '10-day-shift-desk', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
+  { name: '19-day-shift-rainbow', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'day' }); setTimeout(() => window.__nightShift.office().rainbow.show(), 800)`, wait: 6000 },
   { name: '11-day-shift-bird', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'day' }); setTimeout(() => window.__nightShift.office().bird.fly(), 800)`, wait: 2100, pause: true },
   { name: '13-day-shift-1920', width: 1920, height: 1080, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
   { name: '14-day-shift-1100', width: 1100, height: 900, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
@@ -203,7 +207,8 @@ async function take({ send, evalJs }, shot) {
     if (a.effect?.getComputedTiming().iterations === Infinity) { a.pause(); a.currentTime = ${freeze}; } else if (${pause}) a.pause(); else a.finish();
   } catch {} }); true`);
   await sleep(100);
-  const { data } = (await send('Page.captureScreenshot', { format: 'png' })).result;
+  const clip = process.env.CLIP ? (([x, y, w, h]) => ({ x, y, width: w, height: h, scale: 3 }))(process.env.CLIP.split(',').map(Number)) : undefined;
+  const { data } = (await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) })).result;
   writeFileSync(join(OUT, `${shot.name}.png`), Buffer.from(data, 'base64'));
 }
 

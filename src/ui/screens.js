@@ -1,8 +1,13 @@
 // Screens [design 4]. The start screen fills the page; the others are cards over the desk.
 
+const ICONS = {
+  night: '<svg class="mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
+  day: '<svg class="mode-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></svg>',
+};
+
 const MODE_BUTTONS = [
-  { mode: 'night', label: 'Night Shift', line: 'scares and strange messages' },
-  { mode: 'day', label: 'Day Shift', line: 'calm, no scares' },
+  { mode: 'night', label: 'Night Shift', line: 'A haunted post after dark' },
+  { mode: 'day', label: 'Day Shift', line: 'A peaceful post, no hurry' },
 ];
 
 export const MODE_NAMES = { night: 'Night Shift', day: 'Day Shift' };
@@ -18,7 +23,7 @@ export const ROSTER = [
 // name, Station 7, the night duty roster (tonight marked in pencil) and the ways in.
 export function startScreenHtml() {
   const modes = MODE_BUTTONS.map((b) => `<button type="button" class="mode-btn" data-pick="${b.mode}">
-      <span class="mode-name">${b.label}</span><span class="mode-line">${b.line}</span></button>`).join('');
+      <span class="mode-name">${ICONS[b.mode]}${b.label}</span><span class="mode-line">${b.line}</span></button>`).join('');
   const roster = ROSTER.map((r, i) => `<tr${i === 0 ? ' class="tonight"' : ''}><td>Night ${r.day}</td><td>${r.date}</td><td>22:00 to 06:00</td><td class="pencil">${i === 0 ? 'tonight' : ''}</td></tr>`).join('');
   return `<section class="screen start-screen" aria-labelledby="start-title">
     <div class="start-office" aria-hidden="true"></div>
@@ -94,9 +99,9 @@ export const NOTICE_SCREENS = ['dayStats', 'gameOver', 'closing'];
 export function cardHtml(screen, info = {}) {
   const { day = 1, mode = 'night' } = info;
   switch (screen) {
-    // Before the first night: the story, or straight to the desk [R17.6].
+    // Before the first night (or the first day, in Day Shift): the story, or straight to the desk [R17.6, R19].
     case 'storyOffer':
-      return `<h2>Before your first night</h2><p>A letter, written on the way to Station 7.</p>
+      return `<h2>Before your first ${mode === 'day' ? 'day' : 'night'}</h2><p>A letter, written on the way to Station 7.</p>
         <div class="card-buttons">${btn('story-read', 'Read the letter')}${btn('story-skip', 'Go straight to the desk')}</div>
         <label class="always-skip"><input type="checkbox" name="always-skip"> Always go straight to the desk</label>`;
     case 'tutorialDialog':
