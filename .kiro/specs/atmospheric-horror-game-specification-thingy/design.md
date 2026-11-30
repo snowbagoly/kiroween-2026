@@ -37,7 +37,7 @@ src/
     rng.js              seeded random numbers
   input/
     keyboard.js         Space and letter keys; pressStart() and pressEnd() for any input
-    pointer.js          touch Morse key and typewriter keys   [R15]  (T27, not built yet)
+    pointer.js          touch Morse key                       [R15]  (T27)
   audio/
     engine.js           AudioContext, buses, compressor, mute, volume
     voices.js           telegraph tone, sounder, tick, tock, static, bells, stamp, rustle
@@ -189,7 +189,7 @@ Medians keep one stray press (a key held for seconds) from throwing the hand off
 
 The hold meter shows the current press growing, with a mark at `hand.threshold`, during the tutorial and in play [R2.3]. It is drawn against the press's own line (step 3a) [R3.3c].
 
-**Touch** (`input/pointer.js`, T27, not built yet) will use `pointerdown` and `pointerup` on the on-screen Morse key and the same `hand.classify` [R15.1]. Both inputs will call the same `pressStart()` and `pressEnd()` functions.
+**Touch** (`input/pointer.js`, T27) uses `pointerdown` and `pointerup` on the key and the sounder, and the same `hand.classify` [R15.1]. Both inputs call the same `pressStart()` and `pressEnd()` functions. One finger holds the key; a second finger is ignored, and a cancelled touch drops the press so the key never sticks. A mouse click on the key works too.
 
 **Receiving** [R4]: `audio/sequencer.js` plays one letter at a time using the audio clock (`ctx.currentTime`). Timings stay fixed at dot 120 ms, dash 360 ms, 120 ms between symbols: the other station has its own hand, not the player's.
 
@@ -417,7 +417,7 @@ As before, with these changes:
 
 ## 14. Accessibility and phones [R10, R15]
 
-As before. New: the story's letter is real text with `aria-live="polite"`, so a screen reader reads each line. The counter bell, the figure, the omens and the dawn have captions. The phone layout is the office's one-column layout [R15.3].
+As before. New: the story's letter is real text with `aria-live="polite"`, so a screen reader reads each line. The counter bell, the figure, the omens and the dawn have captions. On an upright phone (up to 600 px wide, `css/phone.css`) the office uses draft B of `.kiro/phone-mockup/upright.html` [R15.3]: the room stays on top with the window and the clock, the telegram form is pinned on the wall over the window, and the desk runs across the bottom with the tape, the sounder, the lamp, the galvanometer and the key under the thumb. While a message is received (and on the tutorial's typing sheet) the office gets the class `typing`, and the A to Z keys (`ui/touch-keys.js`, three typewriter rows, 32 by 44 px) take the key's place [R15.2]. They hand each letter to the page as a typed key, so receiving reads it the same way as a real keyboard. The story says "Tap for the next picture" and has a Skip button instead of Esc [R15.7]. Other narrow screens, and phones held sideways, still use the one-column layout (landscape is not done yet).
 
 ## 15. Errors and edge cases
 

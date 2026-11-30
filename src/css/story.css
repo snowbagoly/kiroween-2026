@@ -319,6 +319,14 @@
 }
 .intro.started .intro-hint { opacity: 1; }
 .intro-hint kbd { color: #8a7a5c; border-color: #2f271c; }
+.intro-hint .hint-touch { display: none; }
+.intro-skip { min-height: 44px; padding: 0 18px; margin-left: 4px; font: inherit; color: #b9a679; background: none; border: 1px solid #5c513e; border-radius: 3px; }
+/* Phones have no Space or Esc: the hint says tap, and Skip is a button [R15.7]. */
+@media (pointer: coarse), (max-width: 600px) {
+  .intro-hint { font-size: 14px; }
+  .intro-hint .hint-keys { display: none; }
+  .intro-hint .hint-touch { display: inline; }
+}
 
 
 /* Motion shared by the slides (grown by office/scenery.js). */

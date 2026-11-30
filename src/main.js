@@ -19,6 +19,8 @@ import { createReplayCounter, replayLabel, NEXT_LETTER_PAUSE_MS, IDLE_REPLAY_MS 
 import { playTone, playTick, playTock, playStatic, playBell, playChurchBell, playStamp, playRustle } from './audio/voices.js';
 import { wallMinutes, startHourFor } from './core/day-clock.js';
 import { createPressReader, attachKeyboard } from './input/keyboard.js';
+import { attachPointer } from './input/pointer.js';
+import { mountTouchKeys } from './ui/touch-keys.js';
 import { mountMorseChart } from './office/codebook.js';
 import { mountOffice, setKeyDown, setSounderDown } from './office/room.js';
 import { mountBird } from './office/daylight.js';
@@ -148,7 +150,8 @@ const reader = createPressReader({
     if (canPlay() && role() === 'send') game.dispatch({ type: 'LETTER', letter: r.letter ?? '?', t: now() });
   },
 });
-attachKeyboard(window, reader, { enabled: () => (canPlay() && role() === 'send') || (inTutorial() && tutor?.sheet?.kind === 'press') });
+const keyEnabled = () => (canPlay() && role() === 'send') || (inTutorial() && tutor?.sheet?.kind === 'press');
+attachKeyboard(window, reader, { enabled: keyEnabled });
 
 // Tutorial keys: any key on the dial sheet, a typed letter on the listening sheet.
 window.addEventListener('keydown', (e) => {
@@ -322,6 +325,7 @@ function drawSheet() {
   showCard(desk.layer, 'tutorial', { sheet: tutor.sheet, index: tutor.index, total: 5, hint: tutorHint }, onAction);
   placeMeterMarks();
   document.activeElement?.blur?.();
+  updateReplay(); // the A to Z keys show on the typing sheet [R15.2]
   const slot = desk.stage.querySelector('#galvanometer-slot');
   const dial = tutor.sheet.id === 'dial';
   slot.classList.toggle('pulse', dial);
@@ -394,6 +398,7 @@ function updateReplay() {
   const b = desk?.replay;
   if (!b) return;
   const show = st().screen === 'playing' && role() === 'receive';
+  office?.office.classList.toggle('typing', show || (inTutorial() && tutor?.sheet?.kind === 'type'));
   b.parentElement.hidden = !show;
   b.textContent = replayLabel(recv.counter);
   b.disabled = !recv.counter.canUse();
@@ -685,6 +690,11 @@ function buildDesk(s) {
   // Night Shift is played in the office at night, Day Shift in the same office by day [R11.4, R7.2].
   const daylight = s.mode === 'day';
   office = mountOffice(stage, { max: s.maxLives, lives, day: s.day, daylight, minutes: wallMinutes(s.clock?.minutes ?? 0, startHourFor(s.mode)) });
+  // A touch or click on the key and the sounder is a press of Space [R15.1].
+  attachPointer(office.office.querySelector('.station'), reader, { enabled: keyEnabled });
+  // On a phone, the A to Z keys take the key's place while a message is received [R15.2].
+  mountTouchKeys(office.office.querySelector('.station'), (letter) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: letter.toLowerCase(), cancelable: true })));
   const chart = mountMorseChart(office.codebookSpot);
   chart.addEventListener('click', () => toggleCodebook());
   // The message is a telegram form on the desk, and each press goes onto the paper tape [R3.1, R3.4a].
