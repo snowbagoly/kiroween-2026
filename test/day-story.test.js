@@ -24,7 +24,7 @@ test('day story: nothing sad in the letter', () => {
 });
 
 test('day story: drawn by day only in Day Shift', () => {
-  const day = storyHtml({ day: true });
+  const day = storyHtml(DAY_STORY_SLIDES, 'The story', { day: true });
   const night = storyHtml();
   assert.equal((day.match(/class="slide by-day"/g) ?? []).length, 6);
   assert.ok(!night.includes('by-day'));

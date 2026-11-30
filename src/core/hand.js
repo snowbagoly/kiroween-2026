@@ -40,8 +40,10 @@ export function createHand(saved) {
     get saved() { return { dot: Math.round(dot), dash: Math.round(dash) }; },
 
     // Classifies the press with the hand as it was, then learns from it. Returns '.' or '-'.
-    classify(ms) {
-      const symbol = ms >= hand.threshold ? '-' : '.';
+    // `line` moves the dot/dash line for this one press (core/morse.js pressLine) [R3.3c]; the hand
+    // still learns the press's real length.
+    classify(ms, line = hand.threshold) {
+      const symbol = ms >= line ? '-' : '.';
       recent.push(clamp(Number(ms) || 0, ...PRESS_RANGE));
       if (recent.length > HAND_MEMORY) recent.shift();
       if (recent.length >= LEARN_FROM) learn();

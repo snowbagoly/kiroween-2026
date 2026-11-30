@@ -48,9 +48,11 @@ export const advertScene = (_prefix = 'of', { day = false } = {}) => {
   const ads = [
     ['WANTED,', ['a respectable YOUTH as junior clerk in', 'a shipping office; must write a good, clear hand.', 'Apply by letter, Box 41, this office.']],
     ['COOK-GENERAL', ['wanted for a small family; no', 'washing; wages £20. Apply Mrs Harding, 14 Albion', 'Terrace, after six o’clock.']],
+    // The thing wired this one in Vane's hand, to the one paper the pianist reads, with a line meant for
+    // them [R20.2, design 21 "The bait"]. By day it is a plain day operator wanted [R19].
     day
       ? ['WANTED,', ['a DAY OPERATOR for a relay station on', 'the Lower Marsh. Hours ten till six. Instruction', 'given. Apply Marsh & Western Telegraph Co.']]
-      : ['WANTED,', ['a NIGHT OPERATOR for a relay station', 'on the Lower Marsh. Lodging found. Instruction', 'given. Apply Marsh & Western Telegraph Co.']],
+      : ['WANTED,', ['a NIGHT OPERATOR for a relay station', 'on the Lower Marsh. Lodging found. Instruction', 'given. A musical ear an advantage. Apply Marsh', '& Western Telegraph Co.']],
     ['STRONG LAD', ['wanted for an ironmonger’s; to live', 'in. Apply Pratt & Sons, Market Street.']],
     ['GOVERNESS', ['(daily) for two little girls; English,', 'French and music. Write G., this office.']],
   ];
@@ -166,7 +168,7 @@ export const advertScene = (_prefix = 'of', { day = false } = {}) => {
 
         <!-- The ring in pencil, drawn round once and a little past where it began. -->
         <path class="pencil-ring" pathLength="1" fill="none" stroke="#4a4a52" stroke-width="2.6" stroke-linecap="round" opacity=".85"
-          transform="translate(760 ${ringAt})"
+          transform="translate(760 ${ringAt}) scale(1 1.22)"
           d="M-120 -34 C-40 -43 120 -43 182 -31 C207 -23 206 27 160 35 C80 45 -100 45 -170 33 C-200 25 -200 -27 -100 -37 C-60 -41 -20 -41 10 -40"/>
 
         <!-- The pencil, put down across the corner of the page. -->

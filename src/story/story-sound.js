@@ -182,6 +182,9 @@ export function createStorySound(engine, { music = true, rng = Math.random } = {
 
   // Fades everything out, then stops and frees every node the story made.
   s.dispose = (fade = 1.5) => {
+    // The drips and the ticking reschedule themselves until their level is 0: stop them, or they run on.
+    s.ambience.setDrips(0);
+    s.ambience.setTicking(0);
     s.piano.stop(fade);
     s.record?.stop(fade);
     master.gain.setTargetAtTime(0, real.currentTime, fade / 3);

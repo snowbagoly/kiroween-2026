@@ -298,15 +298,15 @@
   transition: opacity 1.2s ease;
 }
 .intro.between .intro-letter { opacity: 0; }
-.intro-letter p { margin: 0; }
-/* Each row of a line is written in turn (writeLine in story/intro.js). */
-.intro-letter p .row {
+.intro-letter p { margin: 0; text-wrap: balance; } /* a wrapped line splits into even rows, never one word left alone */
+/* Each row the line wraps to is written in turn (intro.js writeLine) [R17.3]. */
+.intro-letter .row {
   display: block;
-  clip-path: inset(-.3em 100% -.3em -.3em);
+  clip-path: inset(-.4em 100% -.4em -.4em);
   animation: write var(--write) linear var(--after, 0ms) forwards;
 }
-/* The script leans, so the last letter reaches past the row's edge: let the clip go a little past it. */
-@keyframes write { to { clip-path: inset(-.3em -.6em -.3em -.3em); } }
+/* It ends a little outside the row, so a last letter's flourish and the glow are never cut off. */
+@keyframes write { to { clip-path: inset(-.4em -.6em -.4em -.4em); } }
 
 .intro-hint {
   position: absolute;

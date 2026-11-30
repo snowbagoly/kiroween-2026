@@ -11,8 +11,8 @@ export const BUSY_RETRY_MS = 500;
 export const STRANGE_BOOST = 0.15;
 
 // Effect types per stage. Day 3 uses the full set [R6.7].
-export const EFFECTS = ['thunder', 'crow', 'knock', 'scream'];
-const STAGE_EFFECTS = { 1: ['thunder', 'crow'], 2: ['thunder', 'crow', 'knock'], 3: EFFECTS };
+export const EFFECTS = ['thunder', 'owl', 'knock', 'scream'];
+const STAGE_EFFECTS = { 1: ['thunder', 'owl'], 2: ['thunder', 'owl', 'knock'], 3: EFFECTS };
 
 const clampUnit = (v) => Math.min(1, Math.max(0, Number(v) || 0));
 const fullSet = (day) => day >= 3;

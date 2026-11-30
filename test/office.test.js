@@ -33,8 +33,11 @@ test('office: scaled to the 900 px design height, one column on narrow screens',
   assert.equal(sq.zoom, 1);
   assert.equal(sq.width, OFFICE_WIDTH.min);
   assert.equal(sq.marginTop, 250);
-  // A very wide screen gets at most the widest office.
-  assert.equal(fitOffice(4000, 900).width, OFFICE_WIDTH.max);
+  assert.equal(sq.side, 0);
+  // A very wide screen keeps the widest room in the middle; the wall and desk fill the rest.
+  const wide = fitOffice(4000, 900);
+  assert.equal(wide.width, 4000);
+  assert.equal(wide.width - 2 * wide.side, OFFICE_WIDTH.max);
 });
 
 test('office: the calendar is crossed off up to the day before (Day 1 is 4 November 1903)', () => {

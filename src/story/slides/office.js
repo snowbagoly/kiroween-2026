@@ -1,5 +1,5 @@
 // Slide 6 of the story [R17.1].
-import { drawCalendar, drawClock, drawGalvanometer, drawKey, drawLamp, drawWindow, svgOf } from '../../office/drawings.js';
+import { drawCalendar, drawClock, drawGalvanometer, drawKey, drawLamp, drawWindow, svgOf, wallpaperTile, WALLPAPER } from '../../office/drawings.js';
 import { inDaylight, withDayParts } from './day.js';
 
 // 6. The office as he left it: coat on the hook, chair pushed back, tea still warm, a record on the
@@ -12,9 +12,9 @@ export const officeScene = (p = 'of', { day = false } = {}) => {
   const svg = `
   <svg class="slide${day ? ' by-day' : ''}" data-scene="office" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 800px 540px; --zoom: 1.32">
     <defs>
+      <!-- The office's wallpaper, the same as in play (office/drawings.js). -->
       <pattern id="${p}-paper" width="80" height="80" patternUnits="userSpaceOnUse">
-        <rect width="80" height="80" fill="#2a2018"/><rect width="34" height="80" fill="#2e231a"/>
-        <path d="M57 18 q6 8 0 16 q-6 -8 0 -16z M57 58 q6 8 0 16 q-6 -8 0 -16z" fill="#33271d"/>
+        ${wallpaperTile(WALLPAPER.night)}
       </pattern>
       <linearGradient id="${p}-floor" x1="0" y1="720" x2="0" y2="900" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="#1c130c"/><stop offset="1" stop-color="#0c0806"/>
@@ -70,27 +70,32 @@ export const officeScene = (p = 'of', { day = false } = {}) => {
       ${svgOf(drawWindow({ id: `${p}-window`, reflection: [181, 205] }), 'x="420" y="120" width="300" height="360"')}
       <!-- Its sill, and the line's wires coming in over the frame. -->
       <rect x="406" y="478" width="328" height="16" fill="#2c1b0e"/>
-      <path fill="none" stroke="#0a0705" stroke-width="1.6" d="M490 108 Q460 60 410 -20 M670 108 Q660 40 620 -20"/>
-      <g fill="#b8ab90"><rect x="485" y="104" width="10" height="9" rx="2"/><rect x="665" y="104" width="10" height="9" rx="2"/></g>
+      <g class="line-wires">
+        <path fill="none" stroke="#0a0705" stroke-width="1.6" d="M490 108 Q460 60 410 -20 M670 108 Q660 40 620 -20"/>
+        <g fill="#b8ab90"><rect x="485" y="104" width="10" height="9" rx="2"/><rect x="665" y="104" width="10" height="9" rx="2"/></g>
+      </g>
 
-      <!-- A calendar: every day of October crossed off in pencil, until three days ago. -->
+      <!-- A calendar: every day of October crossed off in pencil, until three days ago, the crosses wilder day by day, and an arrow on to November. -->
       <rect x="800" y="178" width="94" height="124" fill="#000" opacity=".4" filter="url(#${p}-shadow)"/>
-      <g class="night-only" transform="rotate(-2 838 240)">
-        ${svgOf(drawCalendar({ month: 'October 1903', firstWeekday: 4, days: 31, crossedTo: 27 }), 'x="791" y="162" width="94" height="142"')}
+      <g class="night-only">
+      <g class="calendar-sheet" transform="rotate(-2 838 240)">
+        ${svgOf(drawCalendar({ month: 'October 1903', firstWeekday: 4, days: 31, crossedTo: 27, shaky: true, next: 'Nov.' }), 'x="791" y="162" width="94" height="142"')}
+      </g>
       </g>
       <!--day:calendar-->
 
       <rect x="920" y="272" width="112" height="86" rx="6" fill="#000" opacity=".4" filter="url(#${p}-shadow)"/>
       <!-- The galvanometer, as in the room: the line is up at 8, the needle trembling with it, and its wires
            running down the wall to the desk. -->
-      ${svgOf(drawGalvanometer({ id: `${p}-galvanometer`, needle: .8, wiresTo: 650 }), 'x="904" y="280" width="112" height="86" overflow="visible"')}
+      ${svgOf(drawGalvanometer({ id: `${p}-galvanometer`, needle: .8, wiresTo: 650 }), 'class="galvanometer" x="904" y="280" width="112" height="86" overflow="visible"')}
 
       <!-- The wall clock, at one minute to ten (see story.css). -->
       <path fill="#000" opacity=".45" filter="url(#${p}-shadow)" d="M1210 100 L1254 72 L1298 100 V362 H1210Z"/>
       ${svgOf(drawClock({ id: `${p}-clock` }), 'class="clock" x="1182" y="106" width="100" height="290"')}
 
       <!-- His coat and hat on the hook, as if he'd only stepped out. -->
-      <g class="coat night-only">
+      <g class="night-only">
+      <g class="coat">
         <path fill="#000" opacity=".35" filter="url(#${p}-soft)" d="M1412 300 C1400 330 1392 420 1396 700 H1528 C1530 420 1508 330 1496 300Z"/>
         <path fill="#2a1a0e" d="M1426 262 v10 h8 v-10z"/>
         <path fill="#100b08" d="M1394 300 C1408 286 1446 284 1462 298 C1478 330 1484 420 1494 690 C1460 700 1404 700 1372 690 C1378 420 1384 330 1394 300Z"/>
@@ -100,10 +105,11 @@ export const officeScene = (p = 'of', { day = false } = {}) => {
         <ellipse cx="1430" cy="262" rx="36" ry="7" fill="#0d0907"/>
         <path fill="#0d0907" d="M1404 262 C1404 236 1416 226 1430 226 C1444 226 1456 236 1456 262Z"/>
       </g>
+      </g>
 
       <!--day:records-->
       <!-- The phonograph on its table: cabinet, turntable, record, tone arm and the big brass horn. -->
-      <g transform="translate(550 764) scale(.8) translate(-550 -764)">
+      <g class="phonograph" transform="translate(550 764) scale(.8) translate(-550 -764)">
         <g class="night-only" fill="#000" opacity=".6" filter="url(#${p}-shadow)" transform="translate(-120 -50) scale(1.1)">
           <path d="M470 252 C545 296 588 400 590 497 L604 502 C596 432 524 392 404 410Z"/>
           <ellipse cx="436" cy="330" rx="96" ry="80" transform="rotate(-24 436 330)"/>
@@ -146,10 +152,28 @@ export const officeScene = (p = 'of', { day = false } = {}) => {
       <g fill="url(#${p}-brass)"><circle cx="782" cy="656" r="4"/><circle cx="782" cy="712" r="4"/><circle cx="782" cy="766" r="4"/><circle cx="1178" cy="668" r="4"/><circle cx="1178" cy="750" r="4"/></g>
 
       <!-- On the desk: the logbook open with his pen across it, and forms. -->
-      <g transform="translate(40 0)">
-      <path fill="#cdbf9c" d="M740 584 L838 578 L848 592 L748 598Z"/><path fill="#c2b38e" d="M838 578 L930 584 L926 598 L848 592Z"/>
-      <path fill="none" stroke="#5a4a36" stroke-width=".8" opacity=".6" d="M754 586 L830 582 M756 590 L826 586 M852 584 L918 588 M854 588 L900 591"/>
-      <path stroke="#0d0907" stroke-width="2.4" stroke-linecap="round" d="M870 596 L928 578"/>
+      <g class="logbook" transform="translate(770 590) scale(.72) translate(-736 -592)">
+        <!-- An open ledger lying on the desk, seen low across the desk top: its shadow, the leather cover
+             showing round the pages, the page block's front edge, the two pages rising into the spine. -->
+        <path fill="#000" opacity=".45" filter="url(#${p}-soft)" d="M732 592 L938 590 L944 606 L736 609Z"/>
+        <path fill="#3e1a12" d="M734 585 L840 576 L936 583 L934 601 L842 597 L740 604Z"/>
+        <path fill="none" stroke="#6a3020" stroke-width=".8" opacity=".7" d="M736 586 L840 577 L934 584"/>
+        <!-- The page block: many leaves, their front edges a pale band below each page. -->
+        <path fill="#e4d8b8" d="M744 598 L846 593 L847 597 L745 602Z"/><path fill="#ddd0ac" d="M848 593 L929 597 L929 600 L848 597Z"/>
+        <path fill="none" stroke="#a8987a" stroke-width=".4" opacity=".8" d="M745 600 L846 595 M848 595 L929 598.5"/>
+        <!-- The pages, curving up into the spine. -->
+        <path fill="#d6c9a6" d="M741 584 Q792 577 839 578.5 L846 593 Q797 591 746 598Z"/>
+        <path fill="#cfc19c" d="M842 578.5 Q888 577 931 583.5 L929 597 Q889 590.5 848 593Z"/>
+        <path fill="none" stroke="#2a1c12" stroke-width="1.6" opacity=".5" d="M840 578.5 L846.5 593"/>
+        <path fill="none" stroke="#000" stroke-width="5" opacity=".12" filter="url(#${p}-soft)" d="M840 579 L847 593"/>
+        <!-- His writing: steady on the left page, crooked on the right. -->
+        <path fill="none" stroke="#3a3446" stroke-width=".7" opacity=".55" d="M752 585.5 L830 581.5 M753 588.5 L832 584.5 M754 591.5 L828 587.5 M756 594.5 L812 591.5"/>
+        <path fill="none" stroke="#3a3446" stroke-width=".8" opacity=".6" d="M852 582 q10 -1 20 .5 t22 0 t18 1.5 M853 585.5 q12 1 22 -1 t24 2 t14 -.5 M854 589 q9 -2 20 1 t21 -1.5 t18 2.5 M856 592.5 q14 2 26 -2 t20 3"/>
+        <!-- A ribbon marker hanging over the front edge. -->
+        <path fill="#7a1e1a" d="M845 594 L849 607 L846.5 605 L843.5 608 L842.5 595Z"/>
+        <!-- His pen, laid across the page. -->
+        <path stroke="#0d0907" stroke-width="2.4" stroke-linecap="round" d="M872 595 L928 579"/>
+        <path stroke="#c29a52" stroke-width="2.4" d="M876 594 L884 591.6"/>
       </g>
       <path fill="#bfb08a" d="M1204 592 L1246 588 L1252 599 L1208 602Z"/><path fill="#cdbf9c" d="M1198 580 L1236 577 L1240 587 L1202 590Z" opacity=".85"/>
       <g fill="#000" opacity=".35" filter="url(#${p}-soft)">
@@ -157,7 +181,7 @@ export const officeScene = (p = 'of', { day = false } = {}) => {
         <ellipse cx="1190" cy="588" rx="26" ry="4"/>
       </g>
       <!-- The sounder: two wound coils under a brass lever, which chatters when the line speaks. -->
-      <svg x="914" y="530" width="92" height="64" viewBox="0 0 200 140" overflow="visible">
+      <svg class="sounder" x="914" y="530" width="92" height="64" viewBox="0 0 200 140" overflow="visible">
         <rect x="8" y="112" width="184" height="24" rx="4" fill="url(#${p}-wood)"/>
         <rect x="8" y="112" width="184" height="4" rx="2" fill="#8a5d3a" opacity=".5"/>
         <rect x="34" y="104" width="100" height="10" fill="url(#${p}-brass)"/>
@@ -177,7 +201,7 @@ export const officeScene = (p = 'of', { day = false } = {}) => {
         <g fill="url(#${p}-brass)"><circle cx="20" cy="124" r="5"/><circle cx="180" cy="124" r="5"/></g>
       </svg>
       <!-- The straight key, the same as in the room. -->
-      ${svgOf(drawKey(), 'x="1012" y="540" width="112" height="67" overflow="visible"')}
+      ${svgOf(drawKey(), 'class="key" x="1012" y="540" width="112" height="67" overflow="visible"')}
       <!-- His tea, still faintly steaming. -->
       <g transform="translate(52 0)">
         <ellipse cx="1112" cy="584" rx="22" ry="5" fill="#d8cdb4"/>

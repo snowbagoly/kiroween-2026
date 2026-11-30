@@ -7,14 +7,14 @@ import { createSettingsStore, setSetting, setHand } from './core/settings.js';
 import { createHand } from './core/hand.js';
 import { createAudioEngine } from './audio/engine.js';
 import { playLetter, armDownAt } from './audio/sequencer.js';
-import { MORSE } from './core/morse.js';
+import { MORSE, meterFill } from './core/morse.js';
 import { createNightSound, KEY_TONE_HZ } from './audio/office-sound.js';
 import { createDayMusic } from './audio/music-day.js';
 import { HORROR_SOUNDS } from './audio/horror-voices.js';
 import { mountCaptions } from './audio/captions.js';
 import { createHorrorDirector, intensityFor } from './director/horror.js';
 import { createThoughts, SHOW_MS } from './director/thoughts.js';
-import { createTutorial, HEARD_LETTER } from './core/tutorial.js';
+import { createTutorial, HEARD_LETTER, TUTORIAL_LETTER } from './core/tutorial.js';
 import { createReplayCounter, replayLabel, NEXT_LETTER_PAUSE_MS, IDLE_REPLAY_MS } from './core/receive.js';
 import { playTone, playTick, playTock, playStatic, playBell, playChurchBell, playStamp, playRustle } from './audio/voices.js';
 import { wallMinutes, startHourFor } from './core/day-clock.js';
@@ -25,6 +25,8 @@ import { mountBird, mountRainbow } from './office/daylight.js';
 import { mountForm, mountTape, wordStarts, formatTime } from './office/forms.js';
 import { mountLight } from './office/light.js';
 import { playStory } from './story/intro.js';
+import { MORNINGS, ARC_SLIDES } from './story/arc.js';
+import { mountMorning } from './office/morning.js';
 import { createStorySound } from './story/story-sound.js';
 import { createFaults, strainLevel, CLOSING_DARK } from './director/faults.js';
 import { createDread } from './director/dread.js';
@@ -36,7 +38,8 @@ import { mountJudge } from './judge/judge.js';
 import { MESSAGES } from './core/messages.js';
 
 const query = new URLSearchParams(window.location.search);
-const judge = query.get('judge') === '1'; // read once at boot [design 13]
+// read once at boot [design 13]; `?morning=N` opens a morning straight away, as a Judge page
+const judge = query.get('judge') === '1' || query.has('morning');
 const store = createSettingsStore({ saving: !judge }); // Judge mode never writes [R13.5]
 let data = store.load();
 
@@ -112,6 +115,11 @@ let meterRaf = 0;
 
 const reader = createPressReader({
   hand,
+  // The letter to send: the dot/dash line moves a little towards the symbol it needs [R3.3c].
+  expected: () => {
+    if (inTutorial()) return tutor?.sheet?.id === 'letter' ? TUTORIAL_LETTER : null;
+    return canPlay() && role() === 'send' ? st().message?.letters?.[st().pos] ?? null : null;
+  },
   onPressStart: () => {
     lastInputAt = now();
     audio.unlock();
@@ -120,11 +128,11 @@ const reader = createPressReader({
     startMeter();
     game.dispatch({ type: 'INPUT', t: now() });
   },
-  onPressEnd: () => {
+  onPressEnd: ({ ms, symbol }) => {
     tone?.stop();
     tone = null;
     if (desk) setKeyDown(desk.stage, false);
-    stopMeter();
+    stopMeter(symbol ? ms : null);
   },
   onSymbol: ({ symbol }) => {
     office?.tape.symbol(symbol);
@@ -276,28 +284,37 @@ function showHand() {
   placeMeterMarks();
 }
 
+let meterLine = 0; // this press's dot/dash line, as the reader reads it [R3.3c]
+let meterTh = 0; // the hand's threshold when the press began (the hand learns as it ends)
+function drawMeter(ms) {
+  const dash = ms >= meterLine;
+  for (const m of meterBars()) {
+    const bar = m.querySelector('.press-bar');
+    bar.style.width = `${meterFill(ms, meterLine, meterTh) * 100}%`; // against this press's line [R3.3c]
+    bar.classList.toggle('dash', dash);
+    const label = m.querySelector('.press-label');
+    if (label) label.textContent = dash ? 'dash' : 'dot';
+  }
+}
+
 function startMeter() {
   const t0 = now();
+  meterLine = reader.line;
+  meterTh = hand.threshold;
   cancelAnimationFrame(meterRaf);
   const step = () => {
     if (!reader.pressing) return;
-    const ms = now() - t0;
-    const dash = ms >= hand.threshold;
-    for (const m of meterBars()) {
-      const bar = m.querySelector('.press-bar');
-      bar.style.width = `${Math.min(1, ms / meterScale()) * 100}%`;
-      bar.classList.toggle('dash', dash);
-      const label = m.querySelector('.press-label');
-      if (label) label.textContent = dash ? 'dash' : 'dot';
-    }
+    drawMeter(now() - t0);
     meterRaf = requestAnimationFrame(step);
   };
   meterRaf = requestAnimationFrame(step);
 }
 
-function stopMeter() {
+// The bar keeps its last length for a moment so the player can see what the press was: drawn once more
+// at the press's real length, so it always agrees with the symbol read, even between frames.
+function stopMeter(ms = null) {
   cancelAnimationFrame(meterRaf);
-  // The bar keeps its last length for a moment so the player can see what the press was.
+  if (ms !== null) drawMeter(ms);
 }
 
 function drawSheet() {
@@ -792,9 +809,11 @@ function updateNight() {
 function render() {
   const s = st();
   updateNight();
+  if (s.screen !== 'morning') leaveMorning();
   if (s.screen === 'start') renderStart();
   else if (s.screen === 'storyOffer') renderStoryOffer();
   else if (s.screen === 'story') renderStory();
+  else if (s.screen === 'morning') renderMorning(s);
   else renderRun(s);
 }
 
@@ -828,6 +847,139 @@ function renderStory() {
     onDone: () => { story = null; if (st().screen === 'story') game.dispatch({ type: 'STORY_DONE' }); },
   });
 }
+
+// ---- the mornings between the nights [design 21, R20.6 to R20.8] ------------------------------
+// The office by morning light: no clock, lives, music or horror; only the room's quiet sound. Then the
+// cutscene through the story's slide player, and the next night.
+let morningUi = null;
+let morningSound = null;
+let cutscene = null;
+let cutsceneTimer = null;
+// Out on the marsh [R20.10]: the curlew, and now and then the wire humming the waltz (more readily at the
+// test set); hushed once the tape is read.
+let marshTimers = [];
+let marshHushed = false;
+const marshLater = (ms, f) => marshTimers.push(setTimeout(f, ms));
+function clearMarsh() { marshTimers.forEach(clearTimeout); marshTimers = []; marshHushed = false; }
+function wireHums() { if (!marshHushed && morningUi) morningSound?.ambience.wireWaltz(); }
+function keepHumming(first) { marshLater(first ?? 22000 + Math.random() * 18000, () => { wireHums(); keepHumming(); }); }
+function renderMorning(s) {
+  if (morningUi || cutscene) return;
+  startOffice?.unmount();
+  startOffice = null;
+  scheduleNextMessage(null);
+  toggleCodebook(false);
+  recv.stop();
+  clearTimeout(thoughtTimer);
+  desk = null;
+  office?.bird?.stop();
+  office?.unmount();
+  office = null;
+  reader.reset();
+  view.innerHTML = '';
+  document.documentElement.dataset.mode = 'night';
+  const n = s.morning.n;
+  // Rain on the glass, a little wind, the clock ticking and the room's hum, all quiet [design 9].
+  if (audio.ready) {
+    morningSound = createStorySound(audio, { music: data.settings.music });
+    const { ambience } = morningSound;
+    ambience.newScene(0.5);
+    ambience.setIndoors(true);
+    ambience.setRain(0.25);
+    ambience.setDrips(0.3, 'office');
+    ambience.setTicking(0.7);
+    ambience.fadeIn(3);
+    morningSound.setWind(0.12, 3);
+    morningSound.setRoomTone(0.5, 2);
+  }
+  morningUi = mountMorning(view, MORNINGS[n], {
+    onLook: (id) => {
+      game.dispatch({ type: 'MORNING_LOOK', id });
+      if (id === 'testset' && st().morning?.n === 2 && !st().morning.solved) marshLater(2500, wireHums);
+    },
+    onTake: (item) => game.dispatch({ type: 'MORNING_TAKE', item }),
+    onUnlock: (id) => game.dispatch({ type: 'MORNING_UNLOCK', id }),
+    onKeyTurn: () => morningSound?.ambience.keyTurn(),
+    onAnswer: (value) => game.dispatch({ type: 'MORNING_ANSWER', value }),
+    onCutscene: () => game.dispatch({ type: 'MORNING_CUTSCENE' }),
+    onRustle: () => morningSound?.ambience.paperRustle(),
+    onPencil: () => morningSound?.ambience.pencilScratch(0.22),
+    // An ear to the ninth pole: the hum swells into the waltz's first three notes, then one click [R20.10].
+    onListen: () => { if (!marshHushed) morningSound?.ambience.wireWaltz({ near: true }); },
+    // Out of the office onto the marsh [R20.10]: no rain on the glass, no clock or room; the wind in
+    // the open, the wire singing, and a curlew far off.
+    onScene: (name) => {
+      if (name !== 'marsh' || !morningSound) return;
+      const { ambience } = morningSound;
+      ambience.setIndoors(false);
+      ambience.setRain(0);
+      ambience.setDrips(0);
+      ambience.setTicking(0);
+      ambience.setWires(0.7);
+      morningSound.setWind(0.4, 3);
+      morningSound.setRoomTone(0, 2);
+      clearMarsh();
+      marshLater(6000, () => morningSound?.ambience.curlew());
+      keepHumming(14000);
+    },
+    // The tape read and taken: the heron lifts off, and the wind comes back as it goes.
+    onLinger: () => {
+      marshLater(900, () => morningSound?.ambience.heronTakesOff());
+      marshLater(1800, () => { morningSound?.setWind(0.3, 3); morningSound?.ambience.setWires(0.4); });
+    },
+  });
+}
+// The cutscene: two or three slides with the letter going on under them; Space and Esc as in the
+// story [R20.8]. The nocturne plays again from its start.
+// After "Go back to bed" the drawer is still locked, so the logbook slide shows it shut.
+function playCutscene(n, { skipped = false } = {}) {
+  audio.unlock();
+  clearMarsh();
+  const sound = morningSound ?? createStorySound(audio, { music: data.settings.music });
+  morningSound = null;
+  const slides = MORNINGS[n].cutscene.map((id) => (skipped && id === 'logbook' ? { ...ARC_SLIDES.logbook, scene: 'logbookShut' } : ARC_SLIDES[id]));
+  const handle = playStory(document.body, sound, {
+    slides,
+    breakOff: false,
+    label: 'The morning',
+    // Only this cutscene's own end moves on; one cleared away by leaveMorning does nothing.
+    onDone: () => {
+      if (cutscene !== handle) return;
+      cutscene = null;
+      if (st().screen === 'morning') game.dispatch({ type: 'MORNING_DONE' });
+    },
+  });
+  cutscene = handle;
+  // The room goes once the first slide is up.
+  clearTimeout(cutsceneTimer);
+  cutsceneTimer = setTimeout(() => { morningUi?.unmount(); morningUi = null; }, 2400);
+}
+function leaveMorning() {
+  clearTimeout(cutsceneTimer);
+  clearMarsh();
+  morningUi?.unmount();
+  morningUi = null;
+  morningSound?.dispose(0.5);
+  morningSound = null;
+  const c = cutscene;
+  cutscene = null;
+  c?.skip();
+}
+bus.on('MORNING_WRONG', ({ tries, value, missing }) => morningUi?.wrong(tries, value, missing));
+bus.on('MORNING_TAKEN', ({ item }) => morningUi?.taken(item));
+bus.on('MORNING_UNLOCKED', ({ id }) => morningUi?.unlocked(id));
+bus.on('MORNING_SOLVED', ({ n }) => {
+  morningUi?.solved();
+  // At mile nine the world goes quiet for a while: the wind drops and the wire stops singing [R20.10].
+  if (MORNINGS[n]?.scene === 'marsh' && morningSound) {
+    marshHushed = true;
+    morningSound.setWind(0.03, 1.5);
+    morningSound.ambience.setWires(0);
+  }
+});
+bus.on('MORNING_CUTSCENE', ({ n, skipped }) => playCutscene(n, { skipped }));
+// A morning started while another is on screen (a Judge jump) begins from a clean slate.
+bus.on('MORNING_STARTED', () => leaveMorning());
 
 // ---- game events to pictures and sounds ----------------------------------
 
@@ -1008,6 +1160,7 @@ function playSent(letter, speed) {
 
 // "Type it correctly" [R13.3b]: plays each letter with the same sequencer as the game, then counts it.
 async function autoSolve(scope = 'message') {
+  if (st().screen === 'morning') { game.dispatch({ type: 'JUDGE_SKIP' }); return; } // solves the riddle
   if (solving || st().screen !== 'playing') return;
   solving = true;
   recv.stop();
@@ -1090,9 +1243,10 @@ if (judge) {
     showThought: () => { if (desk) showThought(thoughts.pickAny()); },
     dawn: judgeDawn,
     story: () => judgeStory(0),
+    morning: (n) => { audio.unlock(); game.dispatch({ type: 'JUDGE_MORNING', n }); },
     exit: () => { window.location.href = window.location.pathname; }, // back to the start screen, no Judge
     get speed() { return judgeUi?.speed ?? 1; },
-  }, { welcome: !query.has('story') && !query.has('dawn') });
+  }, { welcome: !query.has('story') && !query.has('dawn') && !query.has('morning') });
   // Dev query strings for checks, Judge mode only [design 13]: `?story=5` the story from slide 5,
   // `?dawn` the dawn of Day 1, `?dread=0.9` the late-night room at once, `?mode=day` Day Shift first
   // (with `?story=N`, the Day Shift story).
@@ -1100,6 +1254,11 @@ if (judge) {
   if (query.has('dread')) judgeSetScare(Number(query.get('dread')) || 0);
   if (query.has('story')) judgeStory(Math.max(0, (Number(query.get('story')) || 1) - 1));
   else if (query.has('dawn')) judgeDawn();
+  // `?morning=1` opens Morning 1; `&cutscene` goes straight on to its cutscene [R20].
+  else if (query.has('morning')) {
+    game.dispatch({ type: 'JUDGE_MORNING', n: Number(query.get('morning')) || 1 });
+    if (query.has('cutscene')) game.dispatch({ type: 'MORNING_CUTSCENE' });
+  }
 }
 
 options = mountOptions(document.body, {
@@ -1110,6 +1269,8 @@ options = mountOptions(document.body, {
     applySettings();
   },
   inRun: () => st().screen !== 'start',
+  // Esc puts a morning's close-up away, or skips the story or a cutscene, without opening Options [R20.7, R17.5].
+  escapeTaken: () => !!morningUi?.open || !!cutscene || !!story,
   handLine,
   onForgetHand: () => { hand.forget(); data = setHand(data, null); store.save(data); showHand(); return handLine(); },
   onEndGame: () => game.dispatch({ type: 'END_GAME' }),

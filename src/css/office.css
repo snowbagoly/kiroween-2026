@@ -18,12 +18,20 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 640px) minmax(0, 1fr);
   justify-items: center;
   column-gap: 32px;
-  padding: 36px 16px 0;
+  /* --side: the wall and desk past the widest room, on each side (fitOffice in office/room.js). The
+     room's lights are placed in it with calc: x% of the room is calc(x% + side * (1 - 2x/100)). */
+  --side: 0px;
+  padding: 36px calc(16px + var(--side)) 0;
   overflow: hidden;
   color: var(--o-text);
   font-family: "Special Elite", "Courier New", monospace;
+  /* The wall: story slide 6's wallpaper (--wallpaper, set by office/room.js), darkening down and away
+     from the lamp. --wall-shade is the least it is darkened, at the top; the contrast test reads it. */
+  --wall-shade: .15;
   background:
-    radial-gradient(ellipse 50% 55% at 12% 72%, rgb(var(--glow) / .08), transparent 70%),
+    radial-gradient(ellipse calc(50% - var(--side)) 55% at calc(12% + var(--side) * .76) 72%, rgb(var(--glow) / .08), transparent 70%),
+    linear-gradient(rgb(0 0 0 / var(--wall-shade)), rgb(0 0 0 / .55) 70%),
+    var(--wallpaper, none) 0 0 / 80px 80px,
     linear-gradient(#161310, #0d0b09 70%);
 }
 .office *, .office *::before, .office *::after { box-sizing: border-box; }
@@ -55,6 +63,7 @@
   filter: drop-shadow(0 10px 16px rgb(0 0 0 / .6));
 }
 .office .window-wrap { position: relative; flex: none; line-height: 0; }
+.office .room-window { height: 290px; } /* the window a little larger than the clock: the marsh is the view */
 .office .window-rain rect { animation: window-rain .7s linear infinite; }
 @keyframes window-rain { to { translate: -38px 140px; } }
 .office .window-dawn { opacity: var(--dawn, 0); }
@@ -63,7 +72,7 @@
 
 .office .desk-lamp {
   position: absolute;
-  left: 8px;
+  left: calc(8px + var(--side));
   bottom: 6px;
   z-index: 3;
   height: 360px;
@@ -84,8 +93,8 @@
   z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 45% 60% at 7% 70%, rgb(var(--glow) / .16), transparent 70%),
-    radial-gradient(ellipse 60% 45% at 50% 45%, rgb(var(--glow) / .05), transparent 70%);
+    radial-gradient(ellipse calc(45% - var(--side) * .9) 60% at calc(7% + var(--side) * .86) 70%, rgb(var(--glow) / .16), transparent 70%),
+    radial-gradient(ellipse calc(60% - var(--side) * 1.2) 45% at 50% 45%, rgb(var(--glow) / .05), transparent 70%);
   animation: lamp-flicker 9s infinite steps(1);
 }
 @keyframes lamp-flicker {
@@ -245,16 +254,16 @@
   font-family: "Special Elite", "Courier New", monospace;
   --o-ink: #1b120a;
 }
-.codebook-zoom .morse-chart { position: relative; zoom: 1.6; cursor: zoom-out; animation: lift .2s ease-out; }
+.codebook-zoom .morse-chart { position: relative; zoom: 1.85; cursor: zoom-out; animation: lift .2s ease-out; } /* as large as before the card on the wall shrank */
 @keyframes lift { from { opacity: 0; transform: scale(.8) rotate(-1.5deg); } }
-@media (max-width: 1050px) { .codebook-zoom .morse-chart { zoom: 1.1; } }
+@media (max-width: 1050px) { .codebook-zoom .morse-chart { zoom: 1.27; } }
 
 .office .codebook-spot { position: relative; z-index: 3; }
 :is(.office, .codebook-zoom) .morse-chart {
-  width: 300px;
+  width: 260px; /* small enough to clear the lamp below the larger window */
   margin: 0;
-  padding: 24px 20px 16px;
-  font-size: 16px;
+  padding: 21px 17px 14px;
+  font-size: 14px;
   color: var(--o-ink);
   background: linear-gradient(160deg, #ddd0aa, #c4b283);
   border: 0;
@@ -274,7 +283,7 @@
   background: radial-gradient(circle at 35% 35%, #f0d79a, #7a5a1e);
   box-shadow: 1px 2px 2px rgb(0 0 0 / .6);
 }
-:is(.office, .codebook-zoom) .morse-chart h2 { font: 18px "IM Fell English SC", serif; letter-spacing: .15em; border-bottom-color: rgb(27 18 10 / .4); }
+:is(.office, .codebook-zoom) .morse-chart h2 { font: 16px "IM Fell English SC", serif; letter-spacing: .15em; border-bottom-color: rgb(27 18 10 / .4); }
 :is(.office, .codebook-zoom) .morse-chart i { background: var(--o-ink); }
 
 /* ---- The work: the HUD line, the tape and the replay button ---- */
@@ -546,9 +555,9 @@
   opacity: 0;
   mix-blend-mode: screen;
   background:
-    radial-gradient(ellipse 22% 30% at 15% 16%, rgb(255 244 220 / .28), transparent 70%),
+    radial-gradient(ellipse calc(22% - var(--side) * .44) 30% at calc(15% + var(--side) * .7) 16%, rgb(255 244 220 / .28), transparent 70%),
     linear-gradient(162deg, transparent 8%, rgb(255 242 216 / .14) 16%, rgb(244 223 186 / .06) 45%, transparent 70%),
-    radial-gradient(ellipse 30% 9% at 30% 92%, rgb(251 231 192 / .22), transparent 70%);
+    radial-gradient(ellipse calc(30% - var(--side) * .6) 9% at calc(30% + var(--side) * .4) 92%, rgb(251 231 192 / .22), transparent 70%);
   transition: opacity 7s ease-in-out 1s;
 }
 .office.at-dawn::after { opacity: 1; }
@@ -642,8 +651,11 @@ html:has(.office.daylight), html:has(.office.daylight) body { background: linear
   --o-text: #f4ecd6;
   --o-dim: #e4d8b8;
   --glow: 255 236 196;
+  --wall-shade: .1;
   background:
-    radial-gradient(ellipse 40% 45% at 16% 20%, rgb(255 240 210 / .14), transparent 70%),
+    radial-gradient(ellipse calc(40% - var(--side) * .8) 45% at calc(16% + var(--side) * .68) 20%, rgb(255 240 210 / .14), transparent 70%),
+    linear-gradient(rgb(0 0 0 / var(--wall-shade)), rgb(0 0 0 / .25) 70%),
+    var(--wallpaper, none) 0 0 / 80px 80px,
     linear-gradient(#625443, #4b3f31 70%);
 }
 .office.daylight :is(.lamp-glow, .desk-lamp .lamp-flame, .room-window .lamp-reflection, .window-rain, .cling-layer, .room-window .cling, .room-window [data-drops]) { display: none; }
