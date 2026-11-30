@@ -173,7 +173,7 @@ Acceptance criteria:
 1. The game SHALL be one self-contained page using vanilla JS, SVG, and the Web Audio API.
 2. The game SHALL NOT load anything from other sites: no audio, images, fonts or scripts. Its three fonts (Special Elite for typewriter text, IM Fell English SC for printed forms, Caveat for handwriting; all under the SIL Open Font License) SHALL be bundled with the game.
 3. The game SHALL run in current Chrome, Firefox, Safari and Edge.
-4. The office SHALL be laid out at a design height of 900 px and scaled as a whole to fit the screen, so its proportions hold from a laptop to a large display. Very wide screens SHALL get a wider office (up to 1700 px of design width). Below 1050 px wide it SHALL become a single scrolling column without the window, clock, calendar and lamp.
+4. The office SHALL be laid out at a design height of 900 px and scaled as a whole to fit the screen, so its proportions hold from a laptop to a large display. Very wide screens SHALL get a wider office (up to 1700 px of design width). Past that the room SHALL stay 1700 px wide in the middle, and the wall and the desk SHALL run on to both edges of the screen. The page SHALL never scroll on a screen 1050 px wide or more. Below 1050 px wide it SHALL become a single scrolling column without the window, clock, calendar and lamp.
 5. Visuals, sound and wording SHALL fit 1903, with no anachronisms. All content SHALL be original, including the music.
 6. WHILE the start screen or the story covers the office THEN the office SHALL not be drawn and its animations SHALL hold still, so simple hardware is not slowed.
 

@@ -288,7 +288,7 @@ The clock starts on the first key press or typed letter of the day, and stops wh
 
 ### The office (Night Shift) [R11.4]
 
-Laid out at a 900 px design height and scaled as a whole with one CSS `transform: scale()` (`fitRoom()`, on load and resize). Design width is from the screen's aspect, up to 1700 px.
+Laid out at a 900 px design height and scaled as a whole with CSS `zoom` (`fitOffice()` in `office/room.js`, on load and resize). Design width is from the screen's aspect, up to 1700 px. On a wider screen the office still fills it: `fitOffice` gives `side`, the extra on each side, and the office pads its sides by it (`--side`), so the room keeps 1700 px in the middle and the wallpaper and the desk run to the edges. The lamp and the room's lights (the lamp glow, the dawn light) are placed in the room with `calc()` from `--side`. `#app` has no width cap, so nothing leaves a band beside the office or scrolls [R11.4].
 
 | Area | What is there |
 |---|---|
