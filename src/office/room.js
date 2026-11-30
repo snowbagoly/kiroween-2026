@@ -184,6 +184,13 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
   fit();
   window.addEventListener('resize', fit);
   window.visualViewport?.addEventListener('resize', fit); // the browser's bars come and go
+  // A longer message makes the form taller, and the A to Z keys come and go: fit again when the
+  // parts change height. Only the office's own size is set, so this settles at once.
+  let refit = 0;
+  const parts = typeof ResizeObserver === 'function'
+    ? new ResizeObserver(() => { cancelAnimationFrame(refit); refit = requestAnimationFrame(fit); })
+    : null;
+  for (const el of office.querySelectorAll('.on-desk, .office-work')) parts?.observe(el);
   document.fonts?.ready.then(fit);
   // The sunlight follows the window wherever the layout puts it.
   const sun = () => placeSunlight(office);
@@ -209,7 +216,7 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
       clock.style.setProperty('--minute', `${minute}deg`);
     },
     fit, // again after the layout changes (the A to Z keys come and go)
-    unmount() { window.visualViewport?.removeEventListener('resize', fit); window.removeEventListener('resize', fit); window.removeEventListener('resize', sun); gauge.stop(); },
+    unmount() { parts?.disconnect(); window.visualViewport?.removeEventListener('resize', fit); window.removeEventListener('resize', fit); window.removeEventListener('resize', sun); gauge.stop(); },
   };
   api.setDay(day);
   api.setTime(minutes);

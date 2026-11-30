@@ -13,6 +13,8 @@
   .card-layer { overflow-y: auto; }
   /* Phones must not blow up the text sizes on their own. */
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* A long press is a dash, never a text selection, a magnifier or a menu [R15.4]. */
+  html:has(.office) body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   /* The stage is the screen; the office is scaled from its top left corner (office/room.js). */
   .stage.office-stage { position: fixed; inset: 0; overflow: hidden; } /* beats .stage in index.html */
   .office {
