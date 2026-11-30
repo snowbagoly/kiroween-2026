@@ -273,12 +273,11 @@ Acceptance criteria:
 Acceptance criteria:
 1. WHEN the player picks Day Shift and the story is not skipped THEN the system SHALL tell the Day Shift story: the same magic-lantern show as R17, with six slides in the same style, the same layouts and the same order, but everything bright and happy. The operator is the same pianist, writing to their sister Ada.
 2. The story SHALL be this: every concert has sold out, the pianist has more money than they know what to do with, and they are a little bored. So they look for a side job, find the day shift at the telegraph station, and bring along some records of their own cheerful music, so the office is not so quiet.
-3. The slides SHALL be: (1) the Excelsior Rooms in sunshine, "SOLD OUT" pasted across the bill; (2) the pianist's fine rooms, banknotes and coins in piles on the table; (3) the same newspaper page, the advertisement now for a DAY operator, circled in pencil; (4) the train crossing the marsh in autumn sunshine; (5) the station on a clear morning, birds on the wires; (6) the office by day: the sun through the window, a pile of money on the desk, and a stack of the pianist's own records by the phonograph.
+3. The slides SHALL be: (1) the Excelsior Rooms in sunshine, "SOLD OUT" pasted across the bill; (2) the pianist's fine rooms, banknotes and coins in piles on the table; (3) the same newspaper page, the advertisement now for a DAY operator, circled in pencil; (4) the train crossing the marsh in autumn sunshine; (5) the station on a clear morning, birds on the wires; (6) the office by day: the sun through the window, and a crate of the pianist's own records by the phonograph.
 4. The letter SHALL be cheerful and short, one or two lines per slide, in the same hand, and true to 1903. On the last slide the pianist SHALL put on one of their own records, and its music SHALL be the Day Shift waltz (R7.3).
 5. The sounds SHALL be the day's: birdsong instead of crows, no rain, the train in the sun, a busy street outside the hall. A bright piano piece SHALL play under the story instead of the nocturne.
 6. Everything else SHALL be as R17: the fades and slow push-ins, Space and Esc, about 60 to 90 seconds, offered the same way (R17.6), and skipped in Judge mode.
-7. In the Day Shift office (R7.2a) a pile of money SHALL lie on the desk, and the pianist's records by the phonograph, as on the last slide.
-8. Now and then a rainbow SHALL shine in the window of the Day Shift office: it fades in over the marsh, stays for a while and fades away. Never with reduced motion.
+7. Now and then a rainbow SHALL shine in the window of the Day Shift office: it fades in over the marsh, stays for a while and fades away. Never with reduced motion.
 
 ### R20. The story across the three nights (Night Shift)
 **User story:** As a player, I want the three nights to tell one story with an ending, so I find out what happened at Station 7 and why I was brought here.
