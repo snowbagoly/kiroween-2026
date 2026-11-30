@@ -407,7 +407,11 @@ function updateReplay() {
   const b = desk?.replay;
   if (!b) return;
   const show = st().screen === 'playing' && role() === 'receive';
-  office?.office.classList.toggle('typing', show || (inTutorial() && tutor?.sheet?.kind === 'type'));
+  const typing = show || (inTutorial() && tutor?.sheet?.kind === 'type');
+  if (office && office.office.classList.contains('typing') !== typing) {
+    office.office.classList.toggle('typing', typing);
+    office.fit(); // the phone office fits the screen again [R15.3]
+  }
   b.parentElement.hidden = !show;
   b.textContent = replayLabel(recv.counter);
   b.disabled = !recv.counter.canUse();

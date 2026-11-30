@@ -9,6 +9,18 @@ import { mountOfficeGauge } from './galvanometer.js';
 export const OFFICE_HEIGHT = 900;
 export const OFFICE_WIDTH = { min: 1400, max: 1700 };
 export const NARROW_SCREEN = 1050;
+export const PHONE_SCREEN = 600; // up to this width, held upright, the phone layout of css/phone.css [R15.3]
+export const isPhoneUpright = (w, h) => w <= PHONE_SCREEN && h > w;
+
+// On an upright phone the whole office fits the screen with no scrolling: `measure(width)` lays it
+// out that wide and returns its height; the office is then zoomed down to fit `screenH`, and made
+// wider by the same amount so it still fills the screen's width. A few rounds, since a wider office
+// can be a little shorter. Never zoomed up.
+export function fitPhone(screenW, screenH, measure) {
+  let zoom = 1;
+  for (let i = 0; i < 3; i++) zoom = Math.min(1, screenH / measure(screenW / zoom));
+  return { zoom, width: screenW / zoom, height: screenH / zoom };
+}
 const DAY_ONE_DATE = 4; // Day 1 is Wednesday, 4 November 1903 [R9.8]
 
 // The key's lever and the sounder's arm, down or up.
@@ -151,6 +163,16 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
   const clock = office.querySelector('.room-clock');
 
   const fit = () => {
+    const screenH = window.visualViewport?.height ?? window.innerHeight;
+    if (isPhoneUpright(window.innerWidth, screenH)) {
+      const measure = (w) => {
+        Object.assign(office.style, { zoom: '', width: `${w}px`, height: '', marginTop: '' });
+        return office.scrollHeight;
+      };
+      const f = fitPhone(window.innerWidth, screenH, measure);
+      Object.assign(office.style, { zoom: f.zoom, width: `${f.width}px`, height: `${f.height}px` });
+      return;
+    }
     const f = fitOffice(window.innerWidth, window.innerHeight);
     office.style.zoom = f ? f.zoom : '';
     office.style.width = f ? `${f.width}px` : '';
@@ -159,6 +181,8 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
   };
   fit();
   window.addEventListener('resize', fit);
+  window.visualViewport?.addEventListener('resize', fit); // the browser's bars come and go
+  document.fonts?.ready.then(fit);
   // The sunlight follows the window wherever the layout puts it.
   const sun = () => placeSunlight(office);
   if (daylight) { requestAnimationFrame(sun); document.fonts?.ready.then(sun); window.addEventListener('resize', sun); }
@@ -182,7 +206,8 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
       clock.style.setProperty('--hour', `${hour}deg`);
       clock.style.setProperty('--minute', `${minute}deg`);
     },
-    unmount() { window.removeEventListener('resize', fit); window.removeEventListener('resize', sun); gauge.stop(); },
+    fit, // again after the layout changes (the A to Z keys come and go)
+    unmount() { window.visualViewport?.removeEventListener('resize', fit); window.removeEventListener('resize', fit); window.removeEventListener('resize', sun); gauge.stop(); },
   };
   api.setDay(day);
   api.setTime(minutes);
