@@ -130,6 +130,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 
 - [ ] **T27. Phone support** (third cut)
   Needs: T14, T15. Build `input/pointer.js`: touch Morse key, typewriter keyboard A to Z, layout from 360 px wide, chart drawer, touch rules, 44 px targets.
+  Upright layout: draft B in `.kiro/phone-mockup/upright.html` (chosen 30.11.2026). The room with its window and clock stays on top, the telegram form is pinned on the wall, and the tape runs across the desk. The tap area for the key sits at the bottom under the thumb, and the A to Z keyboard takes its place on Day 2 and 3. The draft only fixes the layout; the look still needs to be refined.
   Done when: Day 1 to Day 3 play through in device mode at an iPhone size and an Android size. [R15]
 
 ## Phase 7. The 1903 office (26.11 to 29.11)

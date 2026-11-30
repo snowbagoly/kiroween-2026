@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Upright phone room: three drafts</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2a2622; font-family: Georgia, serif; padding: 24px; display: flex; gap: 28px; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .name { color: #e9dcc0; font-size: 18px; letter-spacing: 1px; }
+  .phone { width: 390px; height: 844px; background: #0d0b09; border: 10px solid #000; border-radius: 44px;
+    overflow: hidden; position: relative; box-shadow: 0 10px 40px #000a; }
+
+  /* shared parts */
+  .bar { position: absolute; left: 0; right: 0; top: 34px; text-align: center; color: #c9b993;
+    font: 12px monospace; letter-spacing: 3px; z-index: 5; }
+  .opt { position: absolute; right: 12px; top: 26px; background: #b39a6b; color: #2a2016; font-size: 12px;
+    padding: 4px 9px; border: 2px solid #6b5636; z-index: 6; }
+  .wall { position: absolute; inset: 0; background: linear-gradient(#1b1612, #120f0c); }
+  .window { position: absolute; border: 7px solid #3b2a1c; background: radial-gradient(circle at 70% 30%, #e8e2c8 0 9px, #2d3a52 10px, #141b2a 70%); }
+  .window::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 5px; margin-left: -2px; background: #3b2a1c; }
+  .window::after { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 5px; margin-top: -2px; background: #3b2a1c; }
+  .clock { position: absolute; border-radius: 50%; background: #e6dcc2; border: 5px solid #5a3f24; }
+  .clock::before, .clock::after { content: ''; position: absolute; left: 50%; bottom: 50%; width: 2px; background: #222; transform-origin: bottom; }
+  .clock::before { height: 38%; transform: rotate(300deg); }
+  .clock::after { height: 26%; transform: rotate(0deg); }
+  .lamp { position: absolute; }
+  .lamp .shade { width: 70px; height: 26px; background: #2f4a33; border-radius: 40px 40px 4px 4px; }
+  .lamp .glow { position: absolute; left: -60px; top: 20px; width: 190px; height: 160px;
+    background: radial-gradient(ellipse at 50% 0, #f3d58a55, transparent 70%); pointer-events: none; }
+  .desk { position: absolute; left: 0; right: 0; background: linear-gradient(#5a3a22, #3a2414); border-top: 3px solid #7a5232; }
+  .tape { position: absolute; left: 0; right: 0; height: 54px; background: linear-gradient(90deg, #2a251c, #d8cba0 25%, #e4d8b0); }
+  .tape span { position: absolute; top: 24px; height: 6px; background: #3a2e20; border-radius: 3px; }
+  .hand { position: absolute; left: 0; right: 0; text-align: center; color: #c9b993; font: 12px monospace; }
+  .form { position: absolute; background: #ece2c8; color: #2a2016; padding: 10px 14px; box-shadow: 0 6px 16px #000a; }
+  .form .co { font-size: 9px; text-align: center; letter-spacing: 1px; }
+  .form .t { font-size: 20px; text-align: center; letter-spacing: 5px; border-bottom: 2px solid #8a7a5a; padding-bottom: 4px; }
+  .form .row { font-size: 11px; margin-top: 6px; border-bottom: 1px dotted #8a7a5a; }
+  .form .row i { font-family: 'Comic Sans MS', cursive; font-size: 13px; margin-left: 6px; }
+  .form .msg { margin-top: 10px; font: 15px monospace; letter-spacing: 3px; border-bottom: 1px solid #b8a882; }
+  .key { position: absolute; }
+  .key .base { width: 100%; height: 22px; background: #5a3a22; border-top: 2px solid #8a6040; }
+  .key .lever { position: absolute; left: 10%; right: 18%; bottom: 22px; height: 10px; background: linear-gradient(#e6c46a, #a07a2a); border-radius: 4px; }
+  .key .knob { position: absolute; left: 4%; bottom: 26px; width: 30%; height: 16px; background: #222; border-radius: 50%; }
+  .tapzone { position: absolute; border: 2px dashed #e6c46a99; border-radius: 14px; color: #e6c46acc; font: 11px monospace; letter-spacing: 2px;
+    display: flex; align-items: flex-start; justify-content: center; padding-top: 6px; }
+  .sounder { position: absolute; width: 60px; height: 34px; }
+  .sounder::before { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 10px; background: #5a3a22; }
+  .sounder::after { content: ''; position: absolute; bottom: 10px; left: 12px; width: 30px; height: 18px; background: repeating-linear-gradient(90deg, #222 0 12px, transparent 12px 18px); }
+  .gauge { position: absolute; width: 64px; height: 64px; border-radius: 50%; background: #e6dcc2; border: 6px solid #a07a2a; }
+  .gauge::after { content: ''; position: absolute; left: 50%; bottom: 50%; width: 2px; height: 22px; background: #8a1a1a; transform: rotate(-20deg); transform-origin: bottom; }
+  .note { position: absolute; left: 0; right: 0; text-align: center; color: #8f8268; font: 10px monospace; }
+  .slideup { position: absolute; left: 50%; width: 46px; height: 5px; border-radius: 3px; background: #8a7a5a; margin-left: -23px; }
+</style>
+</head>
+<body>
+
+<!-- A: room band on top, form in the middle, key at the thumb -->
+<div class="col">
+  <div class="name">A · Room on top</div>
+  <div class="phone">
+    <div class="wall"></div>
+    <div class="opt">Options</div>
+    <div class="bar">NIGHT · DAY 2 · 22:00</div>
+    <div class="window" style="left:40px; top:62px; width:110px; height:120px;"></div>
+    <div class="clock" style="left:200px; top:70px; width:56px; height:56px;"></div>
+    <div class="lamp" style="left:285px; top:120px;"><div class="glow"></div><div class="shade"></div></div>
+    <div class="tape" style="top:200px;"><span style="left:120px;width:8px"></span><span style="left:136px;width:26px"></span><span style="left:172px;width:8px"></span><span style="left:200px;width:26px"></span><span style="left:236px;width:26px"></span></div>
+    <div class="hand" style="top:262px;">your hand · 10 words a minute</div>
+    <div class="form" style="left:22px; right:22px; top:288px; height:250px; transform: rotate(-1deg);">
+      <div class="co">MARSH &amp; WESTERN TELEGRAPH CO.</div>
+      <div class="t">TELEGRAM</div>
+      <div class="row">To <i>Night Operator, Station 7</i></div>
+      <div class="row">From <i>Station 9</i></div>
+      <div class="msg">LINE DOWN AT MILE</div>
+      <div class="msg">&nbsp;</div>
+      <div class="msg">&nbsp;</div>
+    </div>
+    <div class="desk" style="top:572px; bottom:0;"></div>
+    <div class="sounder" style="left:26px; top:590px;"></div>
+    <div class="gauge" style="left:300px; top:584px;"></div>
+    <div class="tapzone" style="left:30px; right:30px; top:668px; height:140px;">TAP · HOLD</div>
+    <div class="key" style="left:60px; right:60px; top:730px; height:60px;"><div class="knob"></div><div class="lever"></div><div class="base" style="position:absolute;bottom:0"></div></div>
+  </div>
+</div>
+
+<!-- B: form pinned on the wall, window behind, key at the thumb -->
+<div class="col">
+  <div class="name">B · Form on the wall</div>
+  <div class="phone">
+    <div class="wall"></div>
+    <div class="opt">Options</div>
+    <div class="bar">NIGHT · DAY 2 · 22:00</div>
+    <div class="window" style="left:30px; top:70px; width:150px; height:190px;"></div>
+    <div class="clock" style="left:250px; top:80px; width:70px; height:70px;"></div>
+    <div class="lamp" style="left:250px; top:190px;"><div class="glow"></div><div class="shade"></div></div>
+    <div class="form" style="left:60px; right:40px; top:210px; height:230px; transform: rotate(2deg);">
+      <div class="co">MARSH &amp; WESTERN TELEGRAPH CO.</div>
+      <div class="t">TELEGRAM</div>
+      <div class="row">To <i>Night Operator</i></div>
+      <div class="row">From <i>Station 9</i></div>
+      <div class="msg">LINE DOWN AT MILE</div>
+      <div class="msg">&nbsp;</div>
+    </div>
+    <div class="desk" style="top:470px; bottom:0;"></div>
+    <div class="tape" style="top:488px; height:46px;"><span style="left:120px;width:8px;top:20px"></span><span style="left:136px;width:26px;top:20px"></span><span style="left:172px;width:8px;top:20px"></span><span style="left:200px;width:26px;top:20px"></span></div>
+    <div class="hand" style="top:540px; color:#e9dcc0">your hand · 10 words a minute</div>
+    <div class="sounder" style="left:26px; top:572px;"></div>
+    <div class="gauge" style="left:296px; top:566px;"></div>
+    <div class="tapzone" style="left:30px; right:30px; top:660px; height:150px;">TAP · HOLD</div>
+    <div class="key" style="left:60px; right:60px; top:730px; height:60px;"><div class="knob"></div><div class="lever"></div><div class="base" style="position:absolute;bottom:0"></div></div>
+  </div>
+</div>
+
+<!-- C: the room fills the screen, the form slides up when a telegram comes -->
+<div class="col">
+  <div class="name">C · Form slides up</div>
+  <div class="phone">
+    <div class="wall"></div>
+    <div class="opt">Options</div>
+    <div class="bar">NIGHT · DAY 2 · 22:00</div>
+    <div class="window" style="left:40px; top:80px; width:170px; height:220px;"></div>
+    <div class="clock" style="left:260px; top:90px; width:80px; height:80px;"></div>
+    <div class="lamp" style="left:265px; top:230px;"><div class="glow"></div><div class="shade"></div></div>
+    <div class="desk" style="top:330px; bottom:0;"></div>
+    <div class="tape" style="top:350px; height:46px;"><span style="left:120px;width:8px;top:20px"></span><span style="left:136px;width:26px;top:20px"></span><span style="left:172px;width:8px;top:20px"></span></div>
+    <div class="sounder" style="left:26px; top:410px;"></div>
+    <div class="gauge" style="left:296px; top:404px;"></div>
+    <div class="tapzone" style="left:30px; right:30px; top:470px; height:130px;">TAP · HOLD</div>
+    <div class="key" style="left:60px; right:60px; top:530px; height:60px;"><div class="knob"></div><div class="lever"></div><div class="base" style="position:absolute;bottom:0"></div></div>
+    <div class="form" style="left:10px; right:10px; top:640px; height:220px; border-radius: 6px 6px 0 0;">
+      <div class="slideup" style="top:6px"></div>
+      <div class="co" style="margin-top:6px">MARSH &amp; WESTERN TELEGRAPH CO.</div>
+      <div class="t">TELEGRAM</div>
+      <div class="row">From <i>Station 9</i></div>
+      <div class="msg">LINE DOWN AT MILE</div>
+    </div>
+    <div class="note" style="top:622px;">swipe up to read the whole form</div>
+  </div>
+</div>
+
+</body>
+</html>
