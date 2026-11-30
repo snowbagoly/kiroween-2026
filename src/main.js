@@ -21,7 +21,7 @@ import { wallMinutes, startHourFor } from './core/day-clock.js';
 import { createPressReader, attachKeyboard } from './input/keyboard.js';
 import { mountMorseChart } from './office/codebook.js';
 import { mountOffice, setKeyDown, setSounderDown } from './office/room.js';
-import { mountBird } from './office/daylight.js';
+import { mountBird, mountRainbow } from './office/daylight.js';
 import { mountForm, mountTape, wordStarts, formatTime } from './office/forms.js';
 import { mountLight } from './office/light.js';
 import { playStory } from './story/intro.js';
@@ -640,6 +640,7 @@ function renderStart() {
   clearTimeout(thoughtTimer);
   desk = null;
   office?.bird?.stop();
+  office?.rainbow?.stop();
   office?.unmount();
   office = null;
   reader.reset();
@@ -658,6 +659,7 @@ function buildDesk(s) {
   startOffice?.unmount();
   startOffice = null;
   office?.bird?.stop();
+  office?.rainbow?.stop();
   office?.unmount();
   office = null;
   view.innerHTML = '<div class="play"><div class="stage"></div></div><div class="card-layer" hidden></div>';
@@ -678,6 +680,8 @@ function buildDesk(s) {
       busy: () => reader.pressing || playingNow() || !!reader.pattern || options?.isOpen || document.hidden,
       still: () => reduceMotion(),
     });
+    // And now and then a rainbow [R19].
+    office.rainbow = mountRainbow(office.office.querySelector('.room-window'), { still: () => reduceMotion() });
   } else {
     office.light = mountLight(stage, office.office, { calm: () => reduceFlashing() });
     office.faults = createFaults({ max: s.maxLives });

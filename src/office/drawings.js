@@ -96,6 +96,29 @@ export function drawClock({ id = 'clock' } = {}) {
 // glass and now and then run down (clingDrops in scenery.js); with dropsLayer they're an HTML layer over
 // the window rather than part of it, so they move without repainting it (the office window, which is
 // otherwise still; a picture that moves as a whole has them drawn in it).
+// The rainbow's bands, red outside to violet inside, as arcs about a centre below the marsh.
+const RAINBOW_BANDS = ['#e0574a', '#ec9a48', '#efd660', '#8cc070', '#6aa6d6', '#7a7ac4', '#9a6ab8'];
+const RAINBOW = RAINBOW_BANDS.map((c, i) => {
+  const r = 120 - i * 3.4;
+  return `<path d="M${70 - r} 170 A${r} ${r} 0 0 1 ${70 + r} 170" stroke="${c}" stroke-width="3.8"/>`;
+}).join('');
+
+// Wild flowers in the marsh beyond the glass, as on the day story's slides: small dots of colour,
+// a little bigger nearer the window. Fixed, from a seed.
+const WINDOW_FLOWERS = (() => {
+  let k = 147;
+  const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  const COLOURS = ['#f4d43a', '#ffffff', '#c86ad0', '#e8483a', '#f49ac0', '#f4d43a', '#ffffff'];
+  let out = '';
+  for (let i = 0; i < 70; i++) {
+    const y = 166 + rnd() * 70;
+    const x = rnd() * 200;
+    const r = 0.5 + ((y - 166) / 70) * 1.1;
+    out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="${COLOURS[Math.floor(rnd() * COLOURS.length)]}"/>`;
+  }
+  return out;
+})();
+
 export function drawWindow({ id = 'window', reflection = [46, 204], dropsLayer = false } = {}) {
   return {
     viewBox: '0 0 200 240',
@@ -120,6 +143,11 @@ export function drawWindow({ id = 'window', reflection = [46, 204], dropsLayer =
         <radialGradient id="${id}-flame">
           <stop offset="0" stop-color="#fff2c8"/><stop offset=".4" stop-color="#ffc86a" stop-opacity=".8"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/>
         </radialGradient>
+        <linearGradient id="${id}-rainbow-side" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff"/>
+        </linearGradient>
+        <mask id="${id}-rainbow-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="162"><rect width="200" height="162" fill="url(#${id}-rainbow-side)"/></mask>
+        <filter id="${id}-rainbow-soft"><feGaussianBlur stdDeviation="1.2"/></filter>
         <!-- The figure in the glass is lit by the lamp from the left, and fades out toward its feet. -->
         <linearGradient id="${id}-figure" x1="0" y1="0" x2=".5" y2="1">
           <stop offset="0" stop-color="#cdb88e" stop-opacity=".34"/><stop offset=".55" stop-color="#9a8766" stop-opacity=".16"/><stop offset="1" stop-color="#6a5c46" stop-opacity="0"/>
@@ -131,10 +159,14 @@ export function drawWindow({ id = 'window', reflection = [46, 204], dropsLayer =
         <rect class="window-morning" width="200" height="240" fill="url(#${id}-morning)"/>
         <!-- By day (Day Shift): a pale sky, clouds drifting across it in two copies, so the drift loops. -->
         <rect class="day-only" width="200" height="240" fill="url(#${id}-day)"/>
-        <g class="day-only window-clouds" fill="#f4f1e8" opacity=".75"><g transform="translate(0 0)"><ellipse cx="30" cy="40" rx="26" ry="7"/><ellipse cx="44" cy="35" rx="14" ry="7"/><ellipse cx="120" cy="72" rx="34" ry="6"/><ellipse cx="134" cy="67" rx="16" ry="6"/><ellipse cx="172" cy="28" rx="20" ry="5"/><ellipse cx="78" cy="104" rx="28" ry="4"/></g><g transform="translate(200 0)"><ellipse cx="30" cy="40" rx="26" ry="7"/><ellipse cx="44" cy="35" rx="14" ry="7"/><ellipse cx="120" cy="72" rx="34" ry="6"/><ellipse cx="134" cy="67" rx="16" ry="6"/><ellipse cx="172" cy="28" rx="20" ry="5"/><ellipse cx="78" cy="104" rx="28" ry="4"/></g></g>
+        <!-- By day, now and then a rainbow: one foot of it, rising from the marsh on the right and
+             fading into the sky to the left, behind the clouds (office/daylight.js). -->
+        <g class="day-only window-rainbow" mask="url(#${id}-rainbow-fade)" fill="none" filter="url(#${id}-rainbow-soft)">${RAINBOW}</g>
+        <g class="day-only window-clouds" fill="#f4f1e8" opacity=".92"><g transform="translate(0 0)"><ellipse cx="30" cy="40" rx="26" ry="7"/><ellipse cx="44" cy="35" rx="14" ry="7"/><ellipse cx="120" cy="72" rx="34" ry="6"/><ellipse cx="134" cy="67" rx="16" ry="6"/><ellipse cx="172" cy="28" rx="20" ry="5"/><ellipse cx="78" cy="104" rx="28" ry="4"/></g><g transform="translate(200 0)"><ellipse cx="30" cy="40" rx="26" ry="7"/><ellipse cx="44" cy="35" rx="14" ry="7"/><ellipse cx="120" cy="72" rx="34" ry="6"/><ellipse cx="134" cy="67" rx="16" ry="6"/><ellipse cx="172" cy="28" rx="20" ry="5"/><ellipse cx="78" cy="104" rx="28" ry="4"/></g></g>
         <rect x="0" y="128" width="200" height="34" fill="#3a3632" opacity=".4"/>
         <g fill="#4a443c" opacity=".3"><ellipse cx="60" cy="138" rx="44" ry="2"/><ellipse cx="140" cy="146" rx="52" ry="1.6"/></g>
         <path fill="#07080a" d="M0 162 Q60 158 110 161 Q160 164 200 160 V240 H0Z"/>
+        <g class="day-only window-flowers">${WINDOW_FLOWERS}</g>
         <g class="reeds" fill="#07080a" data-reeds='{"x": [8, 192], "base": 166, "h": [3, 9], "n": 90, "seed": 141, "depth": 6}'></g>
         <g class="tree" fill="none" stroke="#07080a" stroke-linecap="round" data-tree='{"x": 160, "y": 163, "length": 15, "seed": 142, "lean": -0.45, "depth": 5, "thin": 0.6}'></g>
         <g fill="#07080a"><rect x="22" y="152" width="2" height="13"/><rect x="38" y="155" width="1.6" height="10"/><rect x="51" y="157" width="1.3" height="7"/></g>

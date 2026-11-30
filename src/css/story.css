@@ -484,6 +484,7 @@
 /* The projector's flicker is the night's: by day the picture holds steady. */
 .intro.by-day .lantern { animation: none; filter: sepia(.2); }
 .slide:not(.by-day) .day-only { display: none; }
+.slide .window-rainbow { display: none; } /* the rainbow is the Day Shift office's own */
 .slide.by-day :is(.lamp-flame, .lamp-smoke, .lamp-reflection, .window-rain, [data-drops], .cling, .cling-layer) { display: none; }
 .slide.by-day .window-clouds { animation: clouds 150s linear infinite; }
 .slide.by-day .sun-dust circle { animation: dust 17s ease-in-out infinite alternate; }
