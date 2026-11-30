@@ -39,6 +39,7 @@ export const SHEETS = [
 
 // On a phone there is no Space and no keyboard: the sheets talk about the key and a tap [R15.1].
 const TOUCH_WORDS = [
+  ['See the dial on the wall?', 'See the dial on the desk, by the key?'], // on a phone it stands on the desk
   ['give the key a quick tap with Space', 'give the key a quick tap'],
   ['hold Space down', 'hold the key down'],
   ['Press any key when you have had a look', 'Tap anywhere when you have had a look'],

@@ -81,6 +81,6 @@ test('tutorial: on a phone the sheets talk about the key and taps, not Space [R1
   const { SHEETS, touchText } = await import('../src/core/tutorial.js');
   for (const sh of SHEETS) {
     const t = touchText(sh.text);
-    assert.doesNotMatch(t, /Space|any key|you type/, sh.id);
+    assert.doesNotMatch(t, /Space|any key|you type|on the wall/, sh.id);
   }
 });
