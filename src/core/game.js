@@ -456,6 +456,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         const r = s.morning.rules.answer(e.value);
         if (r === 'solved') emit('MORNING_SOLVED', { n: s.morning.n });
         else if (r === 'wrong') emit('MORNING_WRONG', { n: s.morning.n, tries: s.morning.rules.state.wrong, value: String(e.value ?? '') });
+        else if (r === 'missing') emit('MORNING_WRONG', { n: s.morning.n, tries: s.morning.rules.state.wrong, value: String(e.value ?? ''), missing: true });
       },
       // After the riddle, or "Go back to bed" at once.
       MORNING_CUTSCENE() {

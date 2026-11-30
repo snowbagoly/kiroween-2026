@@ -269,5 +269,181 @@
 @media (max-aspect-ratio: 1/1) {
   .morning-room { overflow-x: auto; overflow-y: hidden; }
   .morning .morning-scene { position: relative; width: auto; height: 100%; aspect-ratio: 16 / 9; }
+  /* Morning 2's office lies over its marsh, not beside it, so the marsh is where the note was [R20.10]. */
+  .morning .note-scene { position: absolute; top: 0; left: 0; }
+  /* Up on the marsh's pale sky the hint needs a dark ground to stay readable [R10.4]. */
+  .morning[data-scene="marsh"] .morning-hint { width: auto; max-width: calc(100% - 9rem); padding: .3rem .5rem; color: #e0d3b0; background: rgb(0 0 0 / .6); border-radius: 3px; }
   .morning-hint { top: .9rem; bottom: auto; left: 1rem; transform: none; width: calc(100% - 8rem); white-space: normal; text-align: left; }
+}
+
+/* Morning 2 [R20.10, design 21]: the note over the office, then the marsh at mile nine. The office fades
+   out and the marsh comes up when the note is put away ("Follow him"). */
+.morning .note-scene, .morning .main-scene { transition: opacity 1.8s ease, visibility 1.8s; }
+.morning.at-note .main-scene, .morning:not(.at-note) .note-scene { opacity: 0; visibility: hidden; }
+.morning.at-note :is(.morning-bed, .morning-hint) { visibility: hidden; }
+/* Out on the marsh there is no lamp: a thing pointed at catches the grey daylight. */
+.morning[data-scene="marsh"] .art.lit { filter: drop-shadow(0 0 9px rgb(240 244 246 / .85)) brightness(1.18); }
+.morning[data-scene="marsh"] .marsh-wire { animation: m-wire 7s ease-in-out infinite alternate; }
+@keyframes m-wire { to { transform: translateY(1.5px); } }
+/* Now and then three crows cross far off, from the station side, on a gentle curve, and are lost in
+   the fog bank on the right. Their wings, bob and drift are in the picture's own <style> (marshCrows). */
+.morning:not(.at-note) .main-scene .marsh-crows { animation: m-crows 90s linear 8s infinite; }
+@keyframes m-crows {
+  0% { opacity: 1; transform: none; }
+  20% { transform: translate(1000px, -34px); }
+  40% { transform: translate(2000px, -52px); }
+  52% { opacity: .9; transform: translate(2600px, -44px); }
+  60%, 100% { opacity: 0; transform: translate(3000px, -30px); }
+}
+/* The tape read, the heron lifts off and flies away into the fog (MORNINGS[2].lingerMs): a spring up
+   off the water, then a long climb away, smaller and fainter. Slow deep beats, the downstroke quicker
+   than the upstroke and the wingtips trailing on it; the far wing a moment behind; the body lifting on
+   each downstroke; the legs hanging at the jump, then folding back to trail. Every part turns about
+   its own origin in the drawing: the heron's middle, a wing's shoulder, the legs' hip. */
+.morning .heron-fly { opacity: 0; }
+.morning.heron-off .heron-stand { opacity: 0; transition: opacity .25s 1s; }
+.morning.heron-off .heron-fly { animation: m-heron 5s linear 1s forwards; }
+.morning.heron-off .heron-wing { animation: m-heron-flap .62s 1s infinite; }
+.morning.heron-off .heron-wing-far { animation-delay: 1.05s; }
+.morning.heron-off .heron-bob { animation: m-heron-bob .62s 1s infinite; }
+.morning.heron-off .heron-legs { animation: m-heron-legs 1s ease-in-out 1s both; }
+@keyframes m-heron {
+  0% { opacity: 1; transform: none; animation-timing-function: ease-out; }
+  14% { transform: translate(8px, -18px); animation-timing-function: ease-in-out; }
+  45% { transform: translate(118px, -70px) scale(.88); }
+  75% { opacity: .8; transform: translate(268px, -138px) scale(.7); }
+  100% { opacity: 0; transform: translate(420px, -190px) scale(.55); }
+}
+@keyframes m-heron-flap {
+  0% { transform: none; animation-timing-function: ease-in; }
+  42% { transform: skewX(-14deg) scale(1, -.85); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes m-heron-bob { 0%, 100% { transform: none; } 42% { transform: translateY(-1.6px); } }
+@keyframes m-heron-legs { from { transform: rotate(-80deg); } to { transform: none; } }
+/* While it flies, the room is only to be looked at. */
+.morning.lingering :is(.morning-bed, .morning-hint) { opacity: 0; transition: opacity .8s; }
+.morning.lingering .thing { pointer-events: none; }
+
+/* His note, in a hand gone ragged (the ink filter), on a page torn from his log. */
+.morning-card .cu-note {
+  padding: 1rem 1.2rem .8rem;
+  background: #efe6cc;
+  box-shadow: 0 4px 12px rgb(0 0 0 / .3);
+  rotate: -1.5deg;
+  clip-path: polygon(0 3%, 6% 0, 14% 2%, 24% 0, 33% 3%, 45% 1%, 57% 3%, 68% 0, 80% 2%, 91% 0, 100% 3%, 100% 100%, 0 100%);
+}
+.morning-card .cu-note p { margin: 0; font: 600 1.6rem/1.3 "Caveat", cursive; color: var(--m-hand); }
+.morning-card .cu-note p:last-child { text-align: right; }
+
+/* What he left on the marsh: its picture beside the thought, and what is written on it. */
+.morning-card .cu-find { display: flex; align-items: center; gap: 1.3rem; }
+.morning-card .cu-find .cu-picture { flex: 0 0 12rem; }
+.morning-card .cu-find[data-picture="posts"] .cu-picture { flex-basis: 10rem; }
+.morning-card .cu-find-text { flex: 1; }
+.morning-card .cu-find .cu-thought { margin: 0; padding: 0; border: 0; }
+/* The lid of his watch: "E. from M. Ever yours." */
+.morning-card .cu-engraving { margin: 0 0 .9rem; padding: .5rem .8rem; background: radial-gradient(circle at 40% 35%, #ecd28a, #b88e3e); border-radius: 4px; box-shadow: inset 0 1px 3px rgb(0 0 0 / .35); text-align: center; }
+.morning-card .cu-engraving p { margin: 0; font: italic 600 1.5rem/1.15 "Caveat", cursive; color: #4e3410; }
+@media (max-width: 560px) { .morning-card .cu-find { flex-direction: column; } .morning-card .cu-find .cu-picture { flex-basis: auto; width: 10rem; } }
+
+/* The test set's tape: the rows he pencilled over, its last answer with a slot under each letter, and
+   the codebook beside it. */
+.morning-card[data-kind="tape"] { width: min(60rem, 100%); }
+.morning-card .cu-tapeset { display: flex; gap: 1.2rem; align-items: flex-start; }
+.morning-card .cu-tape-main { flex: 1; min-width: 0; }
+.morning-card .cu-tape-head { display: flex; gap: 1rem; align-items: flex-start; }
+.morning-card .cu-instrument { flex: 0 0 7.5rem; }
+.morning-card .cu-instrument svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .35)); }
+.morning-card .cu-tape { list-style: none; margin: 0; padding: 0; }
+.morning-card .tape-row + .tape-row { margin-top: .55rem; }
+.morning-card .tape-last { padding-top: 1.1rem; }
+.morning-card .tape-line { --u: .27rem; display: flex; flex-wrap: wrap; gap: .45rem 0; }
+.morning-card .tape-answer { --u: .5rem; justify-content: center; gap: .9rem 0; }
+/* Each word on its piece of tape; the padding at its end is the gap before the next word. */
+.morning-card .tape-word {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 3);
+  padding: .1rem calc(var(--u) * 4) .15rem calc(var(--u) * 2);
+  background: linear-gradient(#e8dfc4, #f6f0de 25%, #f2ead4 80%, #d6caa8);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .25);
+}
+.morning-card .tape-letter { display: flex; flex-direction: column; align-items: center; width: calc(var(--units) * var(--u)); }
+.morning-card .tape-glyph { display: block; width: 100%; height: auto; fill: #20243a; }
+.morning-card .tape-pencil { font: 700 1.05rem/1 "Caveat", cursive; color: #55585e; }
+.morning-card .tape-answer .tape-letter { min-width: 1.5rem; }
+.morning-card .slot {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 1.5rem;
+  margin-top: .25rem;
+  padding: 0;
+  font: 700 1.6rem/1.1 "Caveat", cursive;
+  color: #3a3d46;
+  text-align: center;
+  text-transform: uppercase;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid rgb(58 47 34 / .6);
+  border-radius: 0;
+  caret-color: #3a3d46;
+}
+.morning-card .slot:focus-visible { outline: 2px solid #8a6a2a; outline-offset: 1px; background: rgb(255 250 230 / .6); }
+.morning-card .slot[readonly] { border-bottom-color: transparent; }
+/* The torn tape [R20.10]: on the last answer each letter has its own paper, so a piece not yet found
+   leaves a gap with only a faint outline where it was torn away; the wet piece's paper is darker and
+   its ink has run. A scrap on a find's card is a short length of the same tape, torn at both ends. */
+.morning-card .tape-answer .tape-word { gap: 0; padding: 0; background: none; box-shadow: none; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .28)); }
+.morning-card .tape-answer .tape-letter {
+  box-sizing: content-box;
+  padding: .1rem calc(var(--u) * 1.5) .15rem;
+  background: linear-gradient(#e8dfc4, #f6f0de 25%, #f2ead4 80%, #d6caa8);
+}
+.morning-card .tape-answer .tape-letter:first-child { padding-left: calc(var(--u) * 2); }
+.morning-card .tape-answer .tape-letter:last-child { padding-right: calc(var(--u) * 4); }
+.morning-card .tape-answer .tape-gone { align-self: stretch; min-height: 2.6rem; background: none; outline: 1.5px dashed rgb(58 47 34 / .3); outline-offset: -3px; }
+.morning-card .tape-wet { background: linear-gradient(#cfc5a6, #ddd3b6 30%, #d6cba9 80%, #bdb08c) !important; }
+.morning-card .tape-wet .tape-glyph { filter: blur(.45px); opacity: .78; }
+.morning-card .cu-scrap { display: inline-block; margin-top: .8rem; rotate: -2deg; }
+.morning-card .cu-scrap .tape-line { --u: .5rem; }
+.morning-card .cu-scrap .tape-word { padding: .35rem calc(var(--u) * 2.5) .4rem; }
+.morning-card .cu-scrap .tape-word { clip-path: polygon(0 8%, 3% 0, 97% 6%, 100% 0, 99% 48%, 100% 100%, 96% 92%, 2% 100%, 0 92%, 2% 50%); }
+.morning-card .cu-scrap.wet .tape-word { background: linear-gradient(#cfc5a6, #ddd3b6 30%, #d6cba9 80%, #bdb08c); }
+.morning-card .cu-listened { font-style: italic; }
+.morning-card .cu-codebook { flex: 0 0 auto; }
+.morning-card .cu-codebook .morse-chart {
+  width: 11.5rem;
+  margin: 0;
+  padding: .6rem .7rem;
+  font-size: .85rem;
+  color: var(--m-ink);
+  background: #eee5c9;
+  border: 1px solid rgb(58 47 34 / .35);
+  box-shadow: 0 3px 8px rgb(0 0 0 / .25);
+  rotate: 1deg;
+}
+.morning-card .cu-codebook .morse-chart h2 { font: .95rem "IM Fell English SC", serif; letter-spacing: .12em; border-bottom-color: rgb(27 18 10 / .4); }
+.morning-card .cu-codebook .morse-chart i { background: var(--m-ink); }
+@media (max-width: 700px) {
+  .morning-card .cu-tapeset { flex-direction: column; align-items: stretch; }
+  .morning-card .cu-codebook .morse-chart { width: auto; rotate: none; }
+  .morning-card .cu-tape-head { flex-direction: column; }
+  .morning-card .cu-instrument { flex-basis: auto; width: 6rem; }
+}
+/* A phone: a narrower card edge, and the answer's letters closer, so each word fits on one piece. */
+@media (max-width: 560px) {
+  .morning-layer:has([data-kind="tape"]) { padding: 8px; }
+  .morning-card[data-kind="tape"] { padding: 1.2rem .8rem 1rem; }
+  .morning-card .tape-answer { --u: .25rem; }
+  .morning-card .tape-answer .tape-letter, .morning-card .slot { min-width: 1.25rem; }
+  .morning-card .tape-word { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .morning .note-scene, .morning .main-scene { transition: none; }
+  .morning[data-scene="marsh"] .marsh-wire { animation: none; }
+  .morning .main-scene .marsh-crows { animation: none; }
+  .morning.heron-off :is(.heron-fly, .heron-wing, .heron-bob, .heron-legs) { animation: none; }
+  .morning.heron-off .heron-stand { transition: opacity 1.5s 1s; }
+  .morning[data-scene="marsh"] .art.lit { transform: none; }
 }

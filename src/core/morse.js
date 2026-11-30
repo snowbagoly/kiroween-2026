@@ -80,3 +80,35 @@ export function decodePresses(presses, hand = null) {
   finish();
   return out;
 }
+
+// A message as dots and dashes, the letters apart by a space and the words by " / " [design 21]:
+// "WHO" -> ".-- .... ---". Letters with no code are left out.
+export function encodeText(text) {
+  return String(text).trim().toUpperCase().split(/\s+/)
+    .map((word) => [...word].map((l) => MORSE[l]).filter(Boolean).join(' '))
+    .filter(Boolean).join(' / ');
+}
+
+// Where the marks fall on a paper tape, in units, as an inker writes them [design 21, R20.10]: a dot is
+// 1 long and a dash 3, with 1 between the marks of a letter, 3 between letters and 7 between words.
+// Returns the marks ({ at, len }), each letter's place ({ at, len, pattern, word }) and the whole length.
+export function tapeMarks(code) {
+  const marks = [];
+  const letters = [];
+  let x = 0;
+  String(code).trim().split(/\s*\/\s*/).forEach((word, w) => {
+    if (w) x += 7 - 3;
+    word.split(/\s+/).filter(Boolean).forEach((pattern, i) => {
+      if (i || w) x += 3;
+      const at = x;
+      [...pattern].forEach((s, j) => {
+        if (j) x += 1;
+        const len = s === '-' ? 3 : 1;
+        marks.push({ at: x, len });
+        x += len;
+      });
+      letters.push({ at, len: x - at, pattern, word: w });
+    });
+  });
+  return { marks, letters, length: x };
+}

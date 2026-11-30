@@ -48,9 +48,12 @@ export function createMorning(data) {
     },
     // Locked till it is unlocked; holding the key is not enough.
     locked(id) { return needs.has(id) && !unlocked.has(id); },
-    // The riddle solves only with its answer [R20.8]. Returns 'solved', 'wrong' or 'done' (too late).
+    // The riddle solves only with its answer [R20.8]. Returns 'solved', 'wrong', 'missing' (a riddle that
+    // needs items, such as the torn tape's pieces, before all are held; not counted as a try) or 'done'
+    // (too late) [R20.10].
     answer(value) {
       if (solved || cutscene) return 'done';
+      if ((data.riddle.needs ?? []).some((item) => !items.has(item))) return 'missing';
       if (cleanAnswer(value) === cleanAnswer(data.riddle.answer)) { solved = true; return 'solved'; }
       wrong += 1;
       return 'wrong';

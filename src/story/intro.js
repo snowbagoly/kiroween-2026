@@ -9,6 +9,8 @@ import { stationScene } from './slides/station.js';
 import { officeScene } from './slides/office.js';
 import { logbookScene } from './slides/logbook.js';
 import { labelScene } from './slides/label.js';
+import { tapeScene } from './slides/tape.js';
+import { dawnLetterScene } from './slides/dawn-letter.js';
 import { PAINTS } from '../office/drawings.js';
 import { growScenery } from '../office/scenery.js';
 
@@ -22,7 +24,7 @@ export const BREAK_OFF_MS = 1800; // from the letter breaking off to the office
 export const FADE_OUT_MS = 2200; // the lantern fading into the office; matches story.css
 
 // The mornings' cutscenes (story/arc.js) use the same player with their own slides [R20.8].
-const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene };
+const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene, tape: tapeScene, dawnLetter: dawnLetterScene };
 
 // Each slide: its picture, the letter's lines, and its sound picture. wind, rain, drips, wires, train
 // and ticking are how loud (0 to 1); indoors muffles the sounds outside; music plays the nocturne under
