@@ -9,6 +9,8 @@ import { stationScene } from './slides/station.js';
 import { officeScene } from './slides/office.js';
 import { logbookScene } from './slides/logbook.js';
 import { labelScene } from './slides/label.js';
+import { tapeScene } from './slides/tape.js';
+import { dawnLetterScene } from './slides/dawn-letter.js';
 import { PAINTS } from '../office/drawings.js';
 import { growScenery } from '../office/scenery.js';
 
@@ -22,7 +24,7 @@ export const BREAK_OFF_MS = 1800; // from the letter breaking off to the office
 export const FADE_OUT_MS = 2200; // the lantern fading into the office; matches story.css
 
 // The mornings' cutscenes (story/arc.js) use the same player with their own slides [R20.8].
-const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene };
+const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene, tape: tapeScene, dawnLetter: dawnLetterScene };
 
 // Each slide: its picture, the letter's lines, and its sound picture. wind, rain, drips, wires, train
 // and ticking are how loud (0 to 1); indoors muffles the sounds outside; music plays the nocturne under
@@ -71,6 +73,47 @@ export const STORY_SLIDES = [
   },
 ];
 
+// The Day Shift story [R19]: the same six scenes by day. Every concert sold out, more money than
+// he knows what to do with, a little bored; a day operator wanted; his own records for the quiet.
+// No rain, no crows. On the last slide his own record goes on.
+export const DAY_STORY_SLIDES = [
+  {
+    scene: 'hall', music: true, wind: 0.1,
+    sounds: [[400, 'cabPassing'], [3200, 'cartPassing']],
+    lines: ['Dearest Ada,', 'every night at the Excelsior Rooms has sold out again.'],
+  },
+  {
+    scene: 'room', music: true, indoors: true, wind: 0.05, ticking: 1,
+    sounds: [[1800, 'distantClock'], [5000, 'cabBelow']],
+    lines: ['I have more money than I know what to do with,', 'and I confess I am a little bored.'],
+  },
+  {
+    scene: 'advert', music: true, indoors: true, wind: 0.05,
+    sounds: [[300, 'paperRustle'], [2500, 'pencilScratch'], [3500, 'cartPassing'], [8500, 'newsboy']],
+    lines: ['Then in Tuesday’s paper I saw it.', 'A day operator wanted, and they will teach me the key.'],
+  },
+  {
+    scene: 'train', music: true, indoors: true, wind: 0.1, train: 1,
+    sounds: [[1500, 'whistle'], [6500, 'bridge']],
+    lines: ['The line runs out past the last town and across the marshes,', 'and the sun came with me all the way.'],
+  },
+  {
+    scene: 'station', music: true, wind: 0.3, wires: 0.6,
+    sounds: [[4200, 'curlew'], [11000, 'curlew']],
+    lines: ['The station stands quite alone, with only the birds for company.'],
+  },
+  {
+    scene: 'office', roomTone: true, indoors: true, wind: 0.1, wires: 0.3,
+    lines: [
+      'It is a dear little office, but very quiet.',
+      'So I brought some of my own records.',
+      'I set the needle down, Ada.',
+      'Now the work can begin.',
+    ],
+    needleAt: 3,
+  },
+];
+
 // How long a slide takes from coming up to the next one (or the break-off), in ms.
 // The story's last slide breaks off at once; every other slide, and a cutscene's last, lingers.
 export function slideMs(slide, last = STORY_SLIDES.at(-1)) {
@@ -79,11 +122,12 @@ export function slideMs(slide, last = STORY_SLIDES.at(-1)) {
 }
 
 // The whole show in ms, without skipping, to the office [R17.5: about 60 to 90 seconds].
-export const storyMs = () => STORY_SLIDES.reduce((t, s, i) => t + slideMs(s) + (i ? SLIDE_FADE_OUT_MS + SLIDE_DARK_MS : 0), 0) + BREAK_OFF_MS;
+export const storyMs = (slides = STORY_SLIDES) => slides.reduce((t, s, i) => t + slideMs(s, slides.at(-1)) + (i ? SLIDE_FADE_OUT_MS + SLIDE_DARK_MS : 0), 0) + BREAK_OFF_MS;
 
-export function storyHtml(list = STORY_SLIDES, label = 'The story') {
-  const slides = list.map((s) => SCENE_ART[s.scene]('of')).join('');
-  return `<section class="intro active started" aria-label="${label}">
+// `day`: the slides drawn by day, for the Day Shift story [R19].
+export function storyHtml(list = STORY_SLIDES, label = 'The story', { day = false } = {}) {
+  const slides = list.map((s) => SCENE_ART[s.scene]('of', { day })).join('');
+  return `<section class="intro${day ? ' by-day' : ''} active started" aria-label="${label}">
   ${PAINTS}
   <div class="lantern">
     <svg class="lantern-defs" width="0" height="0" aria-hidden="true"><defs>
@@ -100,10 +144,11 @@ export function storyHtml(list = STORY_SLIDES, label = 'The story') {
 
 // Plays the show in `parent` with the sounder from story-sound.js. `onDone()` runs once, at the end or on Esc.
 // `slides` and `breakOff`: the story ends with the sounder breaking in; a morning's cutscene passes its own
-// slides and `breakOff: false`, and fades out after its last slide [R20.8].
-export function playStory(parent, sound, { onDone = () => {}, from = 0, slides = STORY_SLIDES, breakOff: breaks = true, label } = {}) {
+// slides and `breakOff: false`, and fades out after its last slide [R20.8]. `day`: the Day Shift story,
+// its own slides drawn by day, with its own music [R19].
+export function playStory(parent, sound, { onDone = () => {}, from = 0, day = false, slides = day ? DAY_STORY_SLIDES : STORY_SLIDES, breakOff: breaks = true, label } = {}) {
   from = Math.min(slides.length - 1, Math.max(0, Math.floor(Number(from)) || 0));
-  parent.insertAdjacentHTML('beforeend', storyHtml(slides, label));
+  parent.insertAdjacentHTML('beforeend', storyHtml(slides, label, { day }));
   const root = parent.lastElementChild;
   growScenery(root);
   const letterEl = root.querySelector('.intro-letter');
@@ -184,7 +229,7 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, slides =
     slide.lines.forEach((line, n) => {
       later(t, () => {
         writeLine(line);
-        if (n === slide.needleAt) { sound.dropNeedle(); root.classList.add('needle-down'); }
+        if (n === slide.needleAt) { sound.dropNeedle({ day }); root.classList.add('needle-down'); }
       });
       t += line.length * WRITE_MS_PER_CHAR + LINE_PAUSE_MS;
     });
@@ -232,7 +277,7 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, slides =
   root.querySelector('.intro-skip')?.addEventListener('click', (e) => { e.stopPropagation(); finish(); });
 
   sound.setRoomTone(0, 0.01); // the show does not start in the office
-  if (slides[from].music) sound.piano.play();
+  if (slides[from].music) sound.playMusic({ day });
   void root.offsetWidth; // so the first slide comes up out of the dark
   play(from, { fromDark: true });
   return { get index() { return index; }, next, skip: finish, root };

@@ -68,3 +68,31 @@ test('R3.3c: the wanted symbol follows the letter, the line moves at most 10%, a
     assert.ok(meterFill(ms + 1, line, th) >= f); // the bar never shrinks while held
   }), RUNS);
 });
+
+// The test set's tape at mile nine [R20.10, design 21]: any message, written out as an inker writes it,
+// reads back as the same words, and keeps the code's timing.
+test('R20.10: a message on the tape reads back as the same words, timed as the code is', async () => {
+  const { encodeText, tapeMarks } = await import('../../src/core/morse.js');
+  const word = fc.array(letter, { minLength: 1, maxLength: 8 }).map((l) => l.join(''));
+  fc.assert(fc.property(fc.array(word, { minLength: 1, maxLength: 6 }), (words) => {
+    const code = encodeText(words.join(' '));
+    const { marks, letters, length } = tapeMarks(code);
+    // Read back, letter by letter, word by word.
+    const read = [];
+    for (const l of letters) read[l.word] = (read[l.word] ?? '') + decode(l.pattern);
+    assert.deepEqual(read, words);
+    // A dot is 1 long, a dash 3; 1 between marks of a letter, 3 between letters, 7 between words.
+    let m = 0;
+    letters.forEach((l, i) => {
+      if (i) assert.equal(l.at - (letters[i - 1].at + letters[i - 1].len), l.word === letters[i - 1].word ? 3 : 7);
+      let x = l.at;
+      for (const s of l.pattern) {
+        assert.deepEqual(marks[m], { at: x, len: s === '-' ? 3 : 1 });
+        x += marks[m].len + 1;
+        m += 1;
+      }
+    });
+    assert.equal(m, marks.length);
+    assert.equal(length, letters.at(-1).at + letters.at(-1).len);
+  }), RUNS);
+});

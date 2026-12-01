@@ -1,11 +1,16 @@
 // Slide 6 of the story [R17.1].
 import { drawCalendar, drawClock, drawGalvanometer, drawKey, drawLamp, drawWindow, svgOf, wallpaperTile, WALLPAPER } from '../../office/drawings.js';
+import { inDaylight, withDayParts } from './day.js';
 
 // 6. The office as he left it: coat on the hook, chair pushed back, tea still warm, a record on the
 // phonograph. The camera ends close on the desk and the phonograph. It also stands behind the menu,
 // as a second copy, so its ids take a prefix (p).
-export const officeScene = (p = 'of') => `
-  <svg class="slide" data-scene="office" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 800px 540px; --zoom: 1.32">
+// By day: the same office with the sun coming in at the window, the lamp unlit, no coat on the hook
+// and a fresh calendar; his own records stacked by the phonograph, and the chair set neatly at the desk.
+export const officeScene = (p = 'of', { day = false } = {}) => {
+  const chair = officeChair(p);
+  const svg = `
+  <svg class="slide${day ? ' by-day' : ''}" data-scene="office" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 800px 540px; --zoom: 1.32">
     <defs>
       <!-- The office's wallpaper, the same as in play (office/drawings.js). -->
       <pattern id="${p}-paper" width="80" height="80" patternUnits="userSpaceOnUse">
@@ -72,9 +77,12 @@ export const officeScene = (p = 'of') => `
 
       <!-- A calendar: every day of October crossed off in pencil, until three days ago, the crosses wilder day by day, and an arrow on to November. -->
       <rect x="800" y="178" width="94" height="124" fill="#000" opacity=".4" filter="url(#${p}-shadow)"/>
+      <g class="night-only">
       <g class="calendar-sheet" transform="rotate(-2 838 240)">
         ${svgOf(drawCalendar({ month: 'October 1903', firstWeekday: 4, days: 31, crossedTo: 27, shaky: true, next: 'Nov.' }), 'x="791" y="162" width="94" height="142"')}
       </g>
+      </g>
+      <!--day:calendar-->
 
       <rect x="920" y="272" width="112" height="86" rx="6" fill="#000" opacity=".4" filter="url(#${p}-shadow)"/>
       <!-- The galvanometer, as in the room: the line is up at 8, the needle trembling with it, and its wires
@@ -86,6 +94,7 @@ export const officeScene = (p = 'of') => `
       ${svgOf(drawClock({ id: `${p}-clock` }), 'class="clock" x="1182" y="106" width="100" height="290"')}
 
       <!-- His coat and hat on the hook, as if he'd only stepped out. -->
+      <g class="night-only">
       <g class="coat">
         <path fill="#000" opacity=".35" filter="url(#${p}-soft)" d="M1412 300 C1400 330 1392 420 1396 700 H1528 C1530 420 1508 330 1496 300Z"/>
         <path fill="#2a1a0e" d="M1426 262 v10 h8 v-10z"/>
@@ -96,15 +105,17 @@ export const officeScene = (p = 'of') => `
         <ellipse cx="1430" cy="262" rx="36" ry="7" fill="#0d0907"/>
         <path fill="#0d0907" d="M1404 262 C1404 236 1416 226 1430 226 C1444 226 1456 236 1456 262Z"/>
       </g>
+      </g>
 
+      <!--day:records-->
       <!-- The phonograph on its table: cabinet, turntable, record, tone arm and the big brass horn. -->
       <g class="phonograph" transform="translate(550 764) scale(.8) translate(-550 -764)">
-        <g fill="#000" opacity=".6" filter="url(#${p}-shadow)" transform="translate(-120 -50) scale(1.1)">
+        <g class="night-only" fill="#000" opacity=".6" filter="url(#${p}-shadow)" transform="translate(-120 -50) scale(1.1)">
           <path d="M470 252 C545 296 588 400 590 497 L604 502 C596 432 524 392 404 410Z"/>
           <ellipse cx="436" cy="330" rx="96" ry="80" transform="rotate(-24 436 330)"/>
           <rect x="470" y="530" width="160" height="60"/>
         </g>
-        <rect x="380" y="560" width="230" height="200" fill="#000" opacity=".3" filter="url(#${p}-shadow)"/>
+        <rect class="night-only" x="380" y="560" width="230" height="200" fill="#000" opacity=".3" filter="url(#${p}-shadow)"/>
         <rect x="440" y="590" width="220" height="14" fill="url(#${p}-wood)"/>
         <ellipse cx="460" cy="764" rx="22" ry="6" fill="url(#${p}-contact)"/><ellipse cx="640" cy="764" rx="22" ry="6" fill="url(#${p}-contact)"/>
         <rect x="455" y="604" width="10" height="160" fill="#22150b"/><rect x="635" y="604" width="10" height="160" fill="#22150b"/>
@@ -203,10 +214,28 @@ export const officeScene = (p = 'of') => `
       <!-- The oil lamp, at the left end of the desk beside the window. -->
       ${svgOf(drawLamp({ id: `${p}-lamp` }), 'x="726" y="460" width="52" height="130"')}
 
-      <ellipse cx="1350" cy="880" rx="110" ry="18" fill="#000" opacity=".45" filter="url(#${p}-shadow)"/>
+      <g class="night-only">
+        <ellipse cx="1350" cy="880" rx="110" ry="18" fill="#000" opacity=".45" filter="url(#${p}-shadow)"/>
       <!-- The chair, pushed back from the desk and left askew, out on the floor: a bentwood chair, its
            back legs and backrest one bent piece, a caned seat, and a ring of bent wood between the legs. -->
-      <g transform="translate(1300 762) rotate(-12)" fill="none" stroke-linecap="round">
+      <g transform="translate(1300 762) rotate(-12)" fill="none" stroke-linecap="round">${chair}</g>
+      </g>
+      <!--day:chair-->
+
+      <!-- The lamp's warmth, and the dark gathering away from it. -->
+      <g class="night-only">
+        <rect width="1600" height="900" fill="url(#${p}-lamplight)" class="lamp-glow-room"/>
+        <rect width="1600" height="900" fill="url(#${p}-dark)"/>
+      </g>
+      <!--day:sun-->
+    </g>
+  </svg>`;
+  return day ? withDayParts(inDaylight(svg, OFFICE_KEEP), officeDay(p, inDaylight(officeChairBack(p), OFFICE_KEEP))) : svg;
+};
+
+// The chair: a bentwood chair, its back legs and backrest one bent piece, a caned seat, and a ring
+// of bent wood between the legs. Drawn about the middle of its seat.
+const officeChair = (p) => `
         <g fill="url(#${p}-contact)" stroke="none">
           <ellipse cx="-48" cy="130" rx="12" ry="4"/><ellipse cx="47" cy="130" rx="12" ry="4"/>
           <ellipse cx="-36" cy="128" rx="11" ry="3.5"/><ellipse cx="36" cy="128" rx="11" ry="3.5"/>
@@ -228,10 +257,102 @@ export const officeScene = (p = 'of') => `
           <path stroke-width="1.4" d="M-50 -1 Q-40 -11 -18 -13"/>
           <path stroke-width="1.4" d="M-40 8 L-50 128 M-38 70 Q-30 64 -16 63"/>
         </g>
-      </g>
+`;
 
-      <!-- The lamp's warmth, and the dark gathering away from it. -->
-      <rect width="1600" height="900" fill="url(#${p}-lamplight)" class="lamp-glow-room"/>
-      <rect width="1600" height="900" fill="url(#${p}-dark)"/>
-    </g>
-  </svg>`;
+// The same chair seen from behind, as it stands facing the desk: the front legs and the ring are
+// furthest away, then the seat, and nearest of all the bent piece of the back legs and backrest,
+// with the sun from the window on its left edges.
+const officeChairBack = (p) => `
+        <g fill="url(#${p}-contact)" stroke="none">
+          <ellipse cx="-36" cy="116" rx="10" ry="3"/><ellipse cx="36" cy="116" rx="10" ry="3"/>
+          <ellipse cx="-38" cy="130" rx="12" ry="4"/><ellipse cx="38" cy="130" rx="12" ry="4"/>
+        </g>
+        <g stroke="#2e1c10">
+          <path stroke-width="5" d="M-32 -6 L-36 116 M32 -6 L36 116"/>
+          <ellipse cx="0" cy="66" rx="38" ry="8" stroke-width="3"/>
+        </g>
+        <ellipse cx="0" cy="0" rx="50" ry="13" fill="url(#${p}-cane)"/>
+        <ellipse cx="0" cy="0" rx="50" ry="13" stroke="#43291a" stroke-width="5"/>
+        <path stroke="#2e1c10" stroke-width="4" d="M-46 6 Q0 20 46 6"/>
+        <g stroke="#3a2416">
+          <path stroke-width="6" d="M-38 130 C-38 70 -40 30 -40 10 C-44 -60 -24 -114 0 -114 C24 -114 44 -60 40 10 C40 30 38 70 38 130"/>
+          <path stroke-width="4" d="M-26 8 C-30 -52 -14 -93 0 -93 C14 -93 30 -52 26 8"/>
+          <path stroke-width="3" d="M-32 -30 Q0 -40 32 -30"/>
+        </g>
+        <g stroke="#b07a42" opacity=".7">
+          <path stroke-width="1.6" d="M-42 10 C-46 -60 -26 -112 -2 -112"/>
+          <path stroke-width="1.2" d="M-28 6 C-32 -52 -16 -91 -2 -91"/>
+          <path stroke-width="1.4" d="M-40 14 C-40 40 -40 80 -40 128"/>
+        </g>
+`;
+
+// By day the room takes the colours of the Day Shift office: a warm brown wall, honey-coloured wood,
+// the brass as it is, and the window's own day sky with the marsh green beyond.
+const OFFICE_KEEP = {
+  '#2a2018': '#7a6a56', '#2e231a': '#816f5a', '#33271d': '#8a785f',
+  '#1a110a': '#3a2616', '#1d130c': '#6a5038', '#3a2616': '#7a5434', '#2e1e12': '#4a3424',
+  '#1c130c': '#7a5638', '#0c0806': '#5a3a24', '#080504': '#4a301e', '#2c1b0e': '#6a4a2e',
+  '#4a2e18': '#8a6038', '#2a180c': '#5e3f26', '#22150b': '#5a3a22', '#0e0905': '#2e1c11',
+  '#3a2414': '#7a5434', '#2a190e': '#5e3f26', '#140d08': '#2a1a10',
+  '#e2bd72': '#e2bd72', '#a27a33': '#a27a33', '#3f2c10': '#3f2c10', '#0d0905': '#0d0905', '#3a2810': '#3a2810',
+  '#d9b468': '#d9b468', '#f6dc98': '#f6dc98', '#b08a3e': '#b08a3e', '#4a3410': '#4a3410', '#0a0807': '#16110e', '#1f1a16': '#3a322a', '#7a2a1e': '#b8402e', '#d9c39a': '#e8d6b0',
+  '#cdbf9c': '#efe6cc', '#c2b38e': '#e6dcc0', '#5a4a36': '#5a4a36', '#0d0907': '#1e1a16', '#bfb08a': '#e2d8bc',
+  '#d8cdb4': '#f0ead8', '#e2d8c0': '#f6f0e0', '#efe4cc': '#ffffff',
+  '#7f9fbd': '#7f9fbd', '#b3c6d3': '#b3c6d3', '#e2e0d0': '#e2e0d0', '#f4f1e8': '#f4f1e8', '#2a2a26': '#2a2a26',
+  '#07080a': '#3b4530', '#3a3632': '#8a9078', '#4a443c': '#6a7058',
+  '#6a4626': '#b08a58', '#3a2416': '#6a4428', '#43291a': '#7a5434', '#2e1c10': '#5a3a22', '#b07a42': '#e0b070',
+};
+
+// The office's day details.
+function officeDay(p, chair) {
+  // His records, in a wooden crate by the wall: the sleeves stand in it at different heights, brown
+  // paper and one or two printed, a bright label showing through the front one.
+  const SLEEVES = [[-44, 70, '#b8925a'], [-30, 78, '#c9a46a'], [-16, 66, '#d8c49a'], [-2, 74, '#b08452'], [12, 70, '#a8c0b8'], [26, 76, '#c08a5a']];
+  const crate = `<g transform="translate(372 772)">
+      <ellipse cx="6" cy="2" rx="86" ry="8" fill="#000" opacity=".35" filter="url(#${p}-soft)"/>
+      ${SLEEVES.map(([x, h, c], i) => `<path fill="${c}" stroke="#7a5a32" stroke-width=".8" d="M${x - 30} -34 L${x - 26} ${-34 - h} L${x + 34} ${-38 - h} L${x + 30} -34Z" transform="rotate(${(i - 2.5) * 1.6} ${x} -34)"/>`).join('')}
+      <circle cx="18" cy="-78" r="12" fill="#3a8a4a"/><circle cx="18" cy="-78" r="1.8" fill="#2a1a10"/>
+      <g transform="translate(-46 -22) scale(.9)">
+        <circle cy="-40" r="38" fill="#16110e"/><circle cy="-40" r="30" fill="none" stroke="#3a322a" stroke-width="1.2"/>
+        <circle cy="-40" r="20" fill="none" stroke="#3a322a" stroke-width="1.2"/><circle cy="-40" r="12" fill="#d8402e"/>
+        <circle cy="-40" r="1.6" fill="#e8d6b0"/><path fill="none" stroke="#fff" stroke-width="2" opacity=".18" d="M-26 -60 A34 34 0 0 1 4 -76"/>
+      </g>
+      <path fill="#9a6a3a" d="M-80 -40 H86 V0 H-80Z"/><path fill="#7a5028" d="M86 -40 L98 -46 V-6 L86 0Z"/>
+      <path fill="none" stroke="#6a4424" stroke-width="2" d="M-80 -27 H86 M-80 -14 H86"/>
+      <path fill="none" stroke="#c89a60" stroke-width="1" opacity=".6" d="M-80 -40 H86"/>
+    </g>`;
+  return {
+    calendar: `<g transform="rotate(-2 838 240)">
+        ${svgOf(drawCalendar({ month: 'November 1903', firstWeekday: 0, days: 30, crossedTo: 0 }), 'x="791" y="162" width="94" height="142"')}
+      </g>`,
+    // His records by the phonograph.
+    records: crate,
+    // The chair set straight at the knee-hole, facing the desk, ready for him.
+    chair: `<ellipse cx="1000" cy="842" rx="70" ry="10" fill="#000" opacity=".3" filter="url(#${p}-soft)"/>
+      <g transform="translate(1000 712) scale(.92)" fill="none" stroke-linecap="round">${chair}</g>`,
+    // The sun through the window: a broad beam falling down to the right across the floor and the end
+    // of the desk, a patch of the panes on the boards, dust turning in it.
+    sun: `<defs>
+        <linearGradient id="${p}-beam" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff2d6" stop-opacity=".22"/><stop offset=".6" stop-color="#ffecc8" stop-opacity=".09"/>
+          <stop offset="1" stop-color="#ffecc8" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="${p}-daylight" cx="570" cy="300" r="1100" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#fff4dc" stop-opacity=".14"/><stop offset=".6" stop-color="#000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".28"/>
+        </radialGradient>
+        <filter id="${p}-patch" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+      </defs>
+      <path fill="url(#${p}-beam)" style="mix-blend-mode: screen" d="M434 134 L706 134 L1060 900 L640 900Z"/>
+      <g fill="#fff0cc" opacity=".16" filter="url(#${p}-patch)" style="mix-blend-mode: screen">
+        <path d="M650 812 L720 812 L760 852 L690 852Z"/><path d="M728 812 L798 812 L838 852 L768 852Z"/>
+        <path d="M698 862 L768 862 L808 898 L738 898Z"/><path d="M776 862 L846 862 L886 898 L816 898Z"/>
+      </g>
+      <g class="sun-dust" fill="#fff4de">
+        <circle cx="560" cy="260" r="2"/><circle cx="610" cy="340" r="1.5"/><circle cx="660" cy="420" r="2"/>
+        <circle cx="590" cy="470" r="1.5"/><circle cx="720" cy="520" r="2"/><circle cx="700" cy="300" r="1.5"/>
+        <circle cx="780" cy="620" r="2"/><circle cx="820" cy="700" r="1.5"/>
+      </g>
+      <rect width="1600" height="900" fill="url(#${p}-daylight)"/>`,
+  };
+}

@@ -3,6 +3,7 @@
 // ("wow") from an uneven turntable, surface crackle, and the reverb of the room it is playing in.
 // It goes to the music bus, so the music slider, mute and the "Music" switch rule it.
 import { WALTZ_BEAT_SECONDS, PAUSE_BETWEEN_PLAYS, midiToHz, HARMONY, SECTIONS, FORM } from './scores.js';
+import { DAY_WALTZ, DAY_CHORDS, DAY_BEAT_S } from './music-day.js';
 
 export const RECORD_LEVEL = 0.6;
 export const WOW_DEPTH = 0.0012; // the normal pitch wobble of the turntable; dread makes it worse
@@ -14,14 +15,20 @@ const SCHEDULE_MS = 500;
 // The whole form as one list of bars: { chord, melody, organ }.
 export const WALTZ = FORM.flatMap(({ section, organ }) => SECTIONS[section].map(([chord, melody]) => ({ chord, melody, organ })));
 
+// His own record in the day story [R19]: the Day Shift waltz, the night's tune in Eb major.
+export const DAY_RECORD = { bars: DAY_WALTZ.map(([chord, melody]) => ({ chord, melody, organ: false })), harmony: DAY_CHORDS, beat: DAY_BEAT_S };
+const NIGHT_RECORD = { bars: WALTZ, harmony: HARMONY, beat: WALTZ_BEAT_SECONDS };
+
 // Beat length for bar i: the player holds back the tempo over the last two bars.
-export function beatFor(i, bars = WALTZ.length) {
+export function beatFor(i, bars = WALTZ.length, beat = WALTZ_BEAT_SECONDS) {
   const fromEnd = bars - 1 - i;
-  return WALTZ_BEAT_SECONDS * (fromEnd === 0 ? 1.35 : fromEnd === 1 ? 1.15 : 1);
+  return beat * (fromEnd === 0 ? 1.35 : fromEnd === 1 ? 1.15 : 1);
 }
 
-// `destination()` gives the node the record plays into (default: the music bus).
-export function createPhonograph(engine, { on = true, rng = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = clearTimeout, destination = () => engine.musicBus } = {}) {
+// `destination()` gives the node the record plays into (default: the music bus); `record` is the
+// tune on it (default: the night's waltz).
+export function createPhonograph(engine, { on = true, rng = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = clearTimeout, destination = () => engine.musicBus, record = NIGHT_RECORD } = {}) {
+  const { bars: TUNE, harmony: CHORDS, beat: BEAT } = record;
   let ctx = null;
   let out = null;
   let input = null;
@@ -174,7 +181,7 @@ export function createPhonograph(engine, { on = true, rng = Math.random, setTime
 
   // Plays a bar from start; with cut, only what begins in its first cut seconds (a stuck needle).
   function playBar({ chord, melody, organ }, start, beat, cut = Infinity) {
-    const { bass, chord: tones } = HARMONY[chord];
+    const { bass, chord: tones } = CHORDS[chord];
     const loose = (t) => t + (rng() - 0.5) * 0.03; // a little human looseness in timing
     pianoNote(bass, loose(start), 0.6);
     for (const b of [1, 2]) {
@@ -209,18 +216,18 @@ export function createPhonograph(engine, { on = true, rng = Math.random, setTime
     nextBarAt = Math.max(nextBarAt, now); // a throttled tab skips ahead rather than playing a backlog
     while (nextBarAt < now + LOOKAHEAD_S) {
       if (stuck > 0) {
-        playBar(WALTZ[barIndex], nextBarAt, WALTZ_BEAT_SECONDS, REVOLUTION);
+        playBar(TUNE[barIndex], nextBarAt, BEAT, REVOLUTION);
         jump(nextBarAt);
         nextBarAt += REVOLUTION;
         stuck -= 1;
-        if (stuck === 0) barIndex = (barIndex + 1) % WALTZ.length;
+        if (stuck === 0) barIndex = (barIndex + 1) % TUNE.length;
         continue;
       }
-      const beat = beatFor(barIndex);
-      playBar(WALTZ[barIndex], nextBarAt, beat);
+      const beat = beatFor(barIndex, TUNE.length, BEAT);
+      playBar(TUNE[barIndex], nextBarAt, beat);
       nextBarAt += beat * 3;
       barIndex += 1;
-      if (barIndex === WALTZ.length) {
+      if (barIndex === TUNE.length) {
         barIndex = 0;
         nextBarAt += PAUSE_BETWEEN_PLAYS;
       }

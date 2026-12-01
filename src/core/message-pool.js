@@ -53,6 +53,10 @@ export const POOL = [
   m('d2-21', 2, 'receive', 'THE OPERATOR BEFORE YOU DID NOT LISTEN EITHER', 'Night Operator, Station 7', 'Head Office', ODD),
   m('d2-22', 2, 'receive', 'BEHIND YOU', 'Night Operator, Station 7', 'Station 7', ODD),
   m('d2-23', 2, 'receive', 'HAS MY HUSBAND BEEN MOVED', 'Head Office', 'Mrs M. Vane', ODD),
+  m('d2-24', 2, 'receive', 'KEEP IT QUIET', 'Night Operator, Station 7', 'Head Office', ODD),
+  m('d2-25', 2, 'receive', 'LETTER MISSING', 'Night Operator, Station 7', 'Station 9', ODD),
+  m('d2-26', 2, 'receive', 'SCRIP HAS BEEN LOST', 'Station 7', 'Signal Box 4', ODD),
+  m('d2-27', 2, 'receive', 'CANNOT GET AN ANSWER', 'Station 7', 'Station 9', ODD),
 
   // Day 3: both.
   m('d3-01', 3, 'either', 'LINE DOWN NEAR HOLLOW END STOP MEN SENT', 'Station 7', 'Linesman'),
@@ -79,4 +83,9 @@ export const POOL = [
   m('d3-22', 3, 'either', 'OPEN THE DOOR', 'Night Operator, Station 7', 'Station 7', ODD),
   m('d3-23', 3, 'either', 'DO NOT ANSWER IT', 'Night Operator, Station 7', 'VN', ODD),
   m('d3-24', 3, 'either', 'IT LEARNS YOUR HAND', 'Night Operator, Station 7', 'VN', ODD),
+  m('d3-25', 3, 'either', 'KNEW NOTHING ABOUT IT', 'Head Office', 'Station 7', ODD),
+  m('d3-26', 3, 'either', 'STOP FURTHER ACTION', 'Night Operator, Station 7', 'Head Office', ODD),
+  m('d3-27', 3, 'either', 'SCRIP HAS BEEN FOUND', 'Night Operator, Station 7', 'Signal Box 4', ODD),
+  m('d3-28', 3, 'either', 'THE SEARCH WAS FRUITLESS', 'Night Operator, Station 7', 'Station 9', ODD),
+  m('d3-29', 3, 'either', 'MISSED HEARING FROM THE NIGHT OPERATOR', 'Station 7', 'Station 9', ODD),
 ];

@@ -44,6 +44,15 @@ test('R20.8: the lock opens with 1411 and with nothing else', () => {
   }), RUNS);
 });
 
+test('R20.10: the tape\'s word riddle opens with ROOMS PIANIST, in any case and spacing, and with nothing else', () => {
+  const near = fc.constantFrom('ROOMS PIANIST', 'rooms pianist', 'Rooms Pianist', 'ROOMSPIANIST', 'ROOMS', 'PIANIST', 'WALTZ', 'ROOM SPIANIST');
+  fc.assert(fc.property(fc.oneof(near, fc.string({ maxLength: 14 })), (value) => {
+    const m = createMorning(MORNINGS[2]);
+    for (const [id, item] of [['lantern', 'tape1'], ['broken', 'tape2'], ['boots', 'tape3']]) { m.look(id); m.take(item); }
+    assert.equal(m.answer(value), cleanAnswer(value) === 'ROOMSPIANIST' ? 'solved' : 'wrong');
+  }), RUNS);
+});
+
 const MORNING_EVENTS = fc.oneof(
   fc.record({ type: fc.constant('MORNING_LOOK'), id: fc.constantFrom('logbook', 'coat', 'record', 'calendar', 'clock', 'drawer', 'nope') }),
   fc.record({ type: fc.constant('MORNING_TAKE'), item: fc.constantFrom('clockKey', 'nope') }),

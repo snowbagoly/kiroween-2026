@@ -30,7 +30,7 @@
     --shadow: rgba(70,35,0,.25); --shade: rgba(120,70,0,0);
   }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: Georgia, serif; }
-  #app { width: 100%; max-width: 1920px; margin: 0 auto; }
+  #app { width: 100%; }
   .replay-row { text-align: center; margin: 0 0 .3rem; }
   .replay-btn { padding: .3rem .9rem; cursor: pointer; background: var(--paper); color: var(--ink);
     border: 2px solid var(--brass2); border-radius: 3px; }
@@ -126,7 +126,8 @@
     background: var(--paper); color: var(--ink); border: 2px solid var(--brass2); border-radius: 3px;
     box-shadow: 0 4px 14px var(--shadow); }
   .mode-btn:hover { transform: translateY(-2px); }
-  .mode-name { font-size: 1.35rem; font-weight: bold; letter-spacing: .06em; }
+  .mode-icon { width: 1.5rem; height: 1.5rem; flex: none; }
+  .mode-name { display: flex; align-items: center; justify-content: center; gap: .55rem; font-size: 1.35rem; font-weight: bold; letter-spacing: .06em; }
   .mode-line { font-size: .95rem; font-style: italic; }
   .judge-btn { margin-top: 1.2rem; padding: .5rem 1rem; cursor: pointer; background: transparent; color: var(--text);
     border: 1px dashed var(--text); border-radius: 3px; }

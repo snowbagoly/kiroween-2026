@@ -64,11 +64,52 @@ function morningShots() {
   ];
 }
 
+// Morning 2's shots [R20.10]: the note over the office, the marsh at mile nine, each close-up, the tape
+// riddle (empty, half copied, a nudge, solved), and its two cutscene slides.
+function morningTwoShots() {
+  const click = (id) => `document.querySelector('.thing[data-thing="${id}"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`;
+  const space = "window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }))";
+  // Past the date card, then "Follow him" on the note, out onto the marsh.
+  const out = "document.querySelector('.morning-date').click(); setTimeout(() => document.querySelector('.cu-close').click(), 900)";
+  const then = (ms, js) => `${out}; setTimeout(() => { ${js}; }, ${ms})`;
+  const type = (word) => `for (const k of '${word}') document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))`;
+  // The torn tape's three pieces, found: by the lantern, on the broken pole's wire, by the boots.
+  const gather = [['lantern', 'tape1'], ['broken', 'tape2'], ['boots', 'tape3']].map(([id, item]) => `${g}.dispatch({ type: 'MORNING_LOOK', id: '${id}' }); ${g}.dispatch({ type: 'MORNING_TAKE', item: '${item}' })`).join('; ');
+  return [
+    { name: '50-m2-date', query: '&morning=2', wait: 600, pause: true },
+    { name: '51-m2-note', query: '&morning=2', setup: "document.querySelector('.morning-date').click()", wait: 2400 },
+    // `pause`: the heron is a one-off animation, caught where it is.
+    { name: '52-m2-marsh', query: '&morning=2', setup: out, wait: 3800, pause: true },
+    ...['posts', 'lantern', 'boots', 'watch', 'testset'].map((id, i) => ({ name: `${53 + i}-m2-${id}`, query: '&morning=2', setup: then(1100, click(id)), wait: 2300, pause: true })),
+    { name: '58-m2-tape-copying', query: '&morning=2', setup: then(1100, `${gather}; ${click('testset')}; ${type('ROOMSPI')}`), wait: 2300, pause: true },
+    { name: '59-m2-nudge', query: '&morning=2', setup: then(1100, `${gather}; ${g}.dispatch({ type: 'MORNING_ANSWER', value: 'ROOMS' })`), wait: 1900, pause: true },
+    // The torn tape with only the scrap from the reeds found; a find's card with its scrap; an ear to the pole.
+    { name: '70-m2-tape-torn', query: '&morning=2', setup: then(1100, `${g}.dispatch({ type: 'MORNING_LOOK', id: 'lantern' }); ${g}.dispatch({ type: 'MORNING_TAKE', item: 'tape1' }); ${click('testset')}`), wait: 2300, pause: true },
+    { name: '71-m2-scrap-wet', query: '&morning=2', setup: then(1100, click('boots')), wait: 2300, pause: true },
+    { name: '72-m2-listen', query: '&morning=2', setup: then(1100, `${click('posts')}; setTimeout(() => document.querySelector('.cu-listen').click(), 300)`), wait: 2300, pause: true },
+    { name: '60-m2-tape-solved', query: '&morning=2', setup: then(1100, `${g}.dispatch({ type: 'JUDGE_SKIP' })`), wait: 2300, pause: true },
+    { name: '61-m2-watch-lit', query: '&morning=2', setup: then(3200, `document.querySelector('.thing[data-thing="watch"]').dispatchEvent(new PointerEvent('pointerenter'))`), wait: 4000, pause: true },
+    { name: '62-m2-marsh-360', width: 360, height: 800, query: '&morning=2', setup: out, wait: 3800, pause: true },
+    { name: '63-m2-tape-360', width: 360, height: 800, query: '&morning=2', setup: then(1100, click('testset')), wait: 2300, pause: true },
+    // The tenth pole, snapped above and whole in the water.
+    { name: '69-m2-broken', query: '&morning=2', setup: then(1100, click('broken')), wait: 2300, pause: true },
+    // A screen much wider than the picture: the marsh, the sky and the fog go on past its edges.
+    { name: '68-m2-marsh-wide', width: 2400, height: 900, query: '&morning=2', setup: out, wait: 3800, pause: true },
+    // The tape taken: the heron lifting off into the fog.
+    { name: '67-m2-heron', query: '&morning=2', setup: then(1100, `${g}.dispatch({ type: 'JUDGE_SKIP' }); setTimeout(() => document.querySelector('.cu-close').click(), 600)`), wait: 5000, pause: true },
+    { name: '64-cutscene-tape', query: '&morning=2&cutscene', wait: 4500 },
+    { name: '65-cutscene-dawn-letter', query: '&morning=2&cutscene', setup: `setTimeout(() => ${space}, 1500)`, wait: 6000 },
+  ];
+}
+
 // name, page size, extra query, setup (runs in the page), wait before the shot (ms), freeze time (ms).
 // A setup may `return` a CSS selector: the shot is taken as soon as it shows, or after `wait`.
 const SHOTS = [
   { name: '01-start', wait: 1500, judge: false },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `02-story-slide-${n}`, query: `&story=${n}`, wait: 4500 })),
+  // The letter mid-line on slide 3: the second row must not show before the first is written.
+  { name: '17-story-slide-3-writing', query: '&story=3', wait: 6500, pause: true },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `16-day-story-slide-${n}`, query: `&mode=day&story=${n}`, wait: 4500 })),
   { name: '03-office-day1', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })`, wait: 2000 },
   { name: '04-office-late', query: '&dread=0.9', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3, mode: 'night' })`, wait: 3000 },
   {
@@ -82,6 +123,7 @@ const SHOTS = [
   { name: '08-dawn-notice', query: '&dawn', wait: 8000 },
   { name: '09-one-column-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })`, wait: 2000 },
   { name: '10-day-shift-desk', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
+  { name: '19-day-shift-rainbow', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'day' }); setTimeout(() => window.__nightShift.office().rainbow.show(), 800)`, wait: 6000 },
   { name: '11-day-shift-bird', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'day' }); setTimeout(() => window.__nightShift.office().bird.fly(), 800)`, wait: 2100, pause: true },
   { name: '13-day-shift-1920', width: 1920, height: 1080, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
   { name: '14-day-shift-1100', width: 1100, height: 900, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
@@ -89,6 +131,8 @@ const SHOTS = [
   { name: '12-day-shift-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
   // Morning 1 [R20.6 to R20.9]: `?morning=1` opens it, `&cutscene` goes straight to its slides.
   ...morningShots(),
+  // Morning 2 [R20.10]: `?morning=2`.
+  ...morningTwoShots(),
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -163,7 +207,8 @@ async function take({ send, evalJs }, shot) {
     if (a.effect?.getComputedTiming().iterations === Infinity) { a.pause(); a.currentTime = ${freeze}; } else if (${pause}) a.pause(); else a.finish();
   } catch {} }); true`);
   await sleep(100);
-  const { data } = (await send('Page.captureScreenshot', { format: 'png' })).result;
+  const clip = process.env.CLIP ? (([x, y, w, h]) => ({ x, y, width: w, height: h, scale: 3 }))(process.env.CLIP.split(',').map(Number)) : undefined;
+  const { data } = (await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) })).result;
   writeFileSync(join(OUT, `${shot.name}.png`), Buffer.from(data, 'base64'));
 }
 

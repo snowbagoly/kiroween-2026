@@ -1,8 +1,12 @@
-// Slide 4 of the story [R17.1].
+// Slide 4 of the story [R17.1], and by day for Day Shift [R19.3].
+import { inDaylight, withDayParts } from './day.js';
 
 // 4. On the train: looking out of the compartment window at the marsh going by, rain on the glass.
-export const trainScene = () => `
-  <svg class="slide" data-scene="train" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 800px 430px">
+// By day: a clear blue sky with the sun up on the left, the marsh green and gold with wild flowers
+// and no pools or trees, birds over it, no rain, and the sun coming in across the compartment.
+export const trainScene = (_prefix = 'of', { day = false } = {}) => {
+  const svg = `
+  <svg class="slide${day ? ' by-day' : ''}" data-scene="train" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 800px 430px">
     <defs>
       <clipPath id="tr-glass"><rect x="330" y="150" width="940" height="560" rx="34"/></clipPath>
       <linearGradient id="tr-sky" x1="0" y1="150" x2="0" y2="470" gradientUnits="userSpaceOnUse">
@@ -61,6 +65,7 @@ export const trainScene = () => `
           <rect x="300" y="120" width="1000" height="360" fill="url(#tr-sky)"/>
           <rect x="300" y="120" width="1000" height="360" fill="url(#tr-glow)"/>
           <rect class="clouds" x="0" y="120" width="1600" height="360" fill="#141418" filter="url(#tr-cloud)" mask="url(#tr-cloud-mask)"/>
+          <!--day:sky-->
           <!-- Far off: the horizon, and the last town slipping away behind. -->
           <g class="pass-far">
             <path fill="#4e4134" d="M200 472 Q300 462 420 468 Q560 474 700 464 Q840 458 980 468 Q1120 474 1260 466 Q1400 460 1700 470 V476 H200Z"/>
@@ -69,14 +74,14 @@ export const trainScene = () => `
               <path d="M520 466 V426 h11 V466Z"/><path d="M519 426 l6.5 -26 l6.5 26z"/>
               <path d="M800 470 q14 -16 30 -12 q12 -10 26 0 q14 -4 20 12z"/><path d="M1180 470 q10 -12 22 -8 q10 -8 20 2 q8 0 10 6z"/>
             </g>
-            <g fill="#e2a85a"><rect x="402" y="460" width="2.5" height="3"/><rect x="450" y="458" width="2.5" height="3"/><rect x="500" y="462" width="2" height="3"/></g>
+            <g class="night-only" fill="#e2a85a"><rect x="402" y="460" width="2.5" height="3"/><rect x="450" y="458" width="2.5" height="3"/><rect x="500" y="462" width="2" height="3"/></g>
           </g>
           <rect x="300" y="470" width="1000" height="260" fill="url(#tr-marsh)"/>
           <!-- The marsh going by: pools holding the sky, bare trees, reeds. Drawn once and repeated. -->
           <g class="pass-mid">
             <g id="tr-mid">
               <!-- Pools holding the sky: thinner toward the horizon, none crossing the edges of the repeat. -->
-              <g fill="#6e5640" opacity=".7">
+              <g class="night-only" fill="#6e5640" opacity=".7">
                 <path d="M60 500 C120 496 260 495 380 497 C450 498 520 501 540 503 C470 505 330 504 200 505 C130 505 80 503 60 500Z"/>
                 <path d="M760 506 C820 502 920 501 1010 503 C1060 504 1092 506 1082 509 C1000 511 880 510 790 509 C770 508 758 507 760 506Z"/>
                 <path d="M1240 500 C1290 497 1380 497 1440 499 C1470 500 1470 503 1440 503 C1380 504 1290 504 1250 503 C1236 502 1234 501 1240 500Z"/>
@@ -87,6 +92,7 @@ export const trainScene = () => `
                 <path d="M760 640 C800 634 870 634 900 640 C910 645 880 649 840 649 C800 649 762 647 760 640Z"/>
               </g>
               <g fill="none" stroke="#1e1915" stroke-linecap="round" data-tree='[{"x": 260, "y": 532, "length": 22, "seed": 101, "lean": -0.3, "depth": 5, "thin": 0.9}, {"x": 300, "y": 535, "length": 14, "seed": 102, "lean": -0.3, "depth": 5, "thin": 0.9}, {"x": 1050, "y": 528, "length": 30, "seed": 103, "lean": -0.35, "depth": 6, "thin": 0.9}, {"x": 1420, "y": 534, "length": 18, "seed": 104, "lean": -0.3, "depth": 5, "thin": 0.9}]'></g>
+              <!--day:flowers-->
               <g fill="#1b1612" data-reeds='[{"x": [0, 1600], "base": 560, "h": [6, 16], "n": 260, "seed": 105, "depth": 30}, {"x": [0, 1600], "base": 610, "h": [10, 26], "n": 200, "seed": 106, "depth": 40}]'></g>
             </g>
             <use href="#tr-mid" x="1600"/>
@@ -100,16 +106,18 @@ export const trainScene = () => `
           </g>
           <!-- The grass right beside the track, a blur. -->
           <g class="pass-near" filter="url(#tr-rush-fast)">
-            <g id="tr-near" fill="#0a0807" data-reeds='{"x": [0, 800], "base": 735, "h": [40, 110], "n": 140, "seed": 107, "depth": 30}'><rect x="0" y="700" width="800" height="40"/></g>
+            <g id="tr-near" fill="#0a0807" data-reeds='{"x": [0, 800], "base": 735, "h": [40, 110], "n": 140, "seed": 107, "depth": 30}'><rect x="0" y="700" width="800" height="40"/><!--day:verge--></g>
             <use href="#tr-near" x="800"/>
             <use href="#tr-near" x="1600"/>
           </g>
         </g>
         <!-- On the glass: the lamp and the empty seat behind, reflected; mist at the bottom; rain. -->
+        <g class="night-only">
         <circle cx="1190" cy="215" r="120" fill="url(#tr-lamp-reflection)"/>
         <path fill="#f3d39a" opacity=".22" d="M1172 206 q18 -22 36 0 q-4 10 -18 10 q-14 0 -18 -10z"/>
         <rect x="1188" y="160" width="4" height="26" fill="#f3d39a" opacity=".12"/>
-        <g class="empty-seat" opacity=".14">
+        </g>
+        <g class="empty-seat night-only" opacity=".14">
           <path fill="#8a4430" d="M860 710 V470 q0 -36 36 -36 h268 q36 0 36 36 V710Z"/>
           <path fill="#8a4430" d="M840 470 q0 -50 60 -54 h260 q60 4 60 54 v14 h-380z"/>
           <g fill="#e0b080">
@@ -119,8 +127,9 @@ export const trainScene = () => `
           </g>
         </g>
         <rect x="330" y="560" width="940" height="150" fill="url(#tr-mist)"/>
-        <g fill="#e6d7b4" data-drops='[{"x": [340, 1260], "y": [160, 700], "n": 160, "seed": 111, "r": [1.2, 3.6]}, {"x": [340, 1260], "y": [560, 700], "n": 60, "seed": 112, "r": [2.5, 5.5]}]'></g>
-        <g class="running">
+        <!--day:glass-->
+        <g class="night-only" fill="#e6d7b4" data-drops='[{"x": [340, 1260], "y": [160, 700], "n": 160, "seed": 111, "r": [1.2, 3.6]}, {"x": [340, 1260], "y": [560, 700], "n": 60, "seed": 112, "r": [2.5, 5.5]}]'></g>
+        <g class="running night-only">
           <g class="run" style="--dur: 2.9s; --delay: -2.7s"><path fill="none" stroke="#d9c9a4" stroke-width="1.6" stroke-opacity=".35" d="M971 482 l70 -30"/><ellipse cx="968" cy="484" rx="3.2" ry="4" fill="#0c0a08" opacity=".45"/><circle cx="967" cy="482" r="1.1" fill="#f0e2c0" opacity=".8"/></g>
           <g class="run" style="--dur: 1.6s; --delay: -0.8s"><path fill="none" stroke="#d9c9a4" stroke-width="1.6" stroke-opacity=".35" d="M1074 563 l70 -30"/><ellipse cx="1071" cy="565" rx="3.2" ry="4" fill="#0c0a08" opacity=".45"/><circle cx="1070" cy="564" r="1.1" fill="#f0e2c0" opacity=".8"/></g>
           <g class="run" style="--dur: 3.0s; --delay: -0.3s"><path fill="none" stroke="#d9c9a4" stroke-width="1.6" stroke-opacity=".35" d="M1253 440 l70 -30"/><ellipse cx="1250" cy="442" rx="3.2" ry="4" fill="#0c0a08" opacity=".45"/><circle cx="1249" cy="441" r="1.1" fill="#f0e2c0" opacity=".8"/></g>
@@ -155,6 +164,74 @@ export const trainScene = () => `
       <rect x="782" y="712" width="36" height="200" rx="4" fill="url(#tr-leather)"/>
       <g fill="#140904"><circle cx="800" cy="770" r="3.5"/><circle cx="800" cy="802" r="3.5"/><circle cx="800" cy="834" r="3.5"/><circle cx="800" cy="866" r="3.5"/></g>
       <circle cx="800" cy="726" r="7" fill="url(#tr-brass)"/>
-      <rect x="-20" y="-20" width="1640" height="940" fill="url(#tr-lamplight)"/>
+      <rect class="night-only" x="-20" y="-20" width="1640" height="940" fill="url(#tr-lamplight)"/>
+      <!--day:sunlight-->
     </g>
   </svg>`;
+  if (!day) return svg;
+  // The pools and the bare trees are taken out rather than hidden: the marsh is drawn once and
+  // repeated with <use>, and a class rule does not reach into the repeat. By day only flowers stay.
+  const marsh = svg
+    .replace(/<g class="night-only" fill="#6e5640"[\s\S]*?<\/g>/, '')
+    .replace(/<g fill="none" stroke="#1e1915" stroke-linecap="round" data-tree='[^']*'><\/g>/, '');
+  return withDayParts(inDaylight(marsh, TRAIN_KEEP), TRAIN_DAY);
+};
+
+// By day: a blue sky, white clouds, a green and gold marsh, pools of blue, the poles weathered wood,
+// and the compartment's mahogany warm in the sun rather than bleached by it.
+const TRAIN_KEEP = {
+  '#16161b': '#5f97d2', '#3a3230': '#a7c7e6', '#8e6644': '#e9e6d2',
+  '#d0925a': '#fff4d0', '#a06a3c': '#fff0c8', '#141418': '#ffffff',
+  '#4e4134': '#8ea8b8', '#3c3128': '#7c96aa',
+  '#4a3e32': '#a8b070', '#2a231d': '#86924c', '#16120e': '#647234',
+  '#6e5640': '#9ec6e6', '#1e1915': '#5a4630', '#1b1612': '#a08a3e',
+  '#0b0908': '#5a4230', '#0a0807': '#6a7a30',
+  '#cfc2a6': '#f4f0e0',
+  '#2c1a10': '#6a3e24', '#22140b': '#5a321c', '#140b06': '#3e2212', '#1a0e07': '#3a2010',
+  '#4a2c18': '#8e5a32', '#3a2212': '#6a4024', '#3a2a1a': '#4a3420',
+  '#d9b26a': '#e8c47a', '#8f6a2c': '#a87c34', '#3f2c10': '#5a4018',
+  '#2a150b': '#4a2812', '#5a3119': '#7a4628', '#26130a': '#46240e',
+};
+
+// Wild flowers in the marsh and along the line: drifts of colour, more and bigger the nearer they are.
+// Seeded, and drawn within one repeat of the moving layer so the drift loops without a seam.
+function trainFlowers(x0, x1, y0, y1, n, r, seed) {
+  let k = seed;
+  const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  const COLOURS = ['#f4d43a', '#ffffff', '#c86ad0', '#e8483a', '#f49ac0', '#f4d43a', '#ffffff'];
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    // In clumps: each drift of one colour, a few flowers together.
+    const cx = x0 + rnd() * (x1 - x0);
+    const cy = y0 + rnd() * (y1 - y0);
+    const c = COLOURS[Math.floor(rnd() * COLOURS.length)];
+    const size = r * (0.6 + (cy - y0) / (y1 - y0) * 0.8);
+    for (let j = 0; j < 3 + Math.floor(rnd() * 4); j++) {
+      out += `<circle cx="${(cx + (rnd() - 0.5) * 30 * size).toFixed(1)}" cy="${(cy + (rnd() - 0.5) * 6 * size).toFixed(1)}" r="${(size * (0.7 + rnd() * 0.6)).toFixed(2)}" fill="${c}"/>`;
+    }
+  }
+  return out;
+}
+
+const TRAIN_DAY = {
+  flowers: `<g opacity=".95">${trainFlowers(20, 1580, 515, 560, 90, 1.8, 7)}${trainFlowers(20, 1580, 562, 660, 150, 3, 11)}</g>`,
+  verge: `<g>${trainFlowers(10, 790, 688, 712, 60, 7, 13)}</g>`,
+  // The sun, up on the left, and a few birds flying over the marsh.
+  sky: `<defs><radialGradient id="tr-sun" cx="470" cy="200" r="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fffbe8"/><stop offset=".08" stop-color="#fff6d4" stop-opacity=".9"/>
+      <stop offset=".3" stop-color="#fff0c4" stop-opacity=".25"/><stop offset="1" stop-color="#fff0c4" stop-opacity="0"/></radialGradient></defs>
+    <rect x="300" y="120" width="1000" height="360" fill="url(#tr-sun)"/>
+    <g fill="none" stroke="#3a3a3a" stroke-width="2" stroke-linecap="round" opacity=".7">
+      <path d="M760 300 q6 -6 12 0 q6 -6 12 0"/><path d="M800 318 q5 -5 10 0 q5 -5 10 0"/><path d="M736 326 q4 -4 8 0 q4 -4 8 0"/>
+    </g>`,
+  // A soft shine across the glass where the sun catches it.
+  glass: `<path fill="#ffffff" opacity=".08" d="M380 700 L560 150 H660 L480 700Z"/><path fill="#ffffff" opacity=".05" d="M520 700 L700 150 H730 L550 700Z"/>`,
+  // The sun coming in through the window: a soft warm patch on the panelling to the right.
+  sunlight: `<defs><radialGradient id="tr-sunpatch" cx="1430" cy="520" r="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff2cc" stop-opacity=".22"/><stop offset=".6" stop-color="#fff2cc" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#fff2cc" stop-opacity="0"/></radialGradient></defs>
+    <g style="mix-blend-mode: screen">
+      <ellipse cx="1430" cy="520" rx="200" ry="300" fill="url(#tr-sunpatch)"/>
+      <rect x="-20" y="-20" width="1640" height="940" fill="#fff4dc" opacity=".05"/>
+    </g>`,
+};

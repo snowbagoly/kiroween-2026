@@ -485,3 +485,18 @@
 /* A window's sky only lightens where something sets --dawn (the room, toward morning). */
 .intro .window-dawn { opacity: var(--dawn, 0); }
 .intro .window-morning { opacity: 0; transition: opacity 6s ease-in-out; }
+
+/* ---- The slides by day (Day Shift) [R19] ---- */
+/* The same drawings in daylight colours (slides/day.js); the night's own details are not drawn. */
+.slide.by-day .night-only { display: none; }
+/* The projector's flicker is the night's: by day the picture holds steady. */
+.intro.by-day .lantern { animation: none; filter: sepia(.2); }
+.slide:not(.by-day) .day-only { display: none; }
+.slide .window-rainbow { display: none; } /* the rainbow is the Day Shift office's own */
+.slide.by-day :is(.lamp-flame, .lamp-smoke, .lamp-reflection, .window-rain, [data-drops], .cling, .cling-layer) { display: none; }
+.slide.by-day .window-clouds { animation: clouds 150s linear infinite; }
+.slide.by-day .sun-dust circle { animation: dust 17s ease-in-out infinite alternate; }
+.slide.by-day .sun-dust circle:nth-child(2n) { animation-duration: 21s; animation-delay: -6s; }
+.slide.by-day .sun-dust circle:nth-child(3n) { animation-duration: 13s; animation-delay: -9s; }
+.slide.by-day .hall-light { animation: none; }
+.slide.by-day .clouds { opacity: .55; }

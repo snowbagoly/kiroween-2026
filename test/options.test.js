@@ -36,8 +36,8 @@ test('options: the menu has every control from R10.1a', () => {
 
 test('start screen: the two mode buttons with their lines, and the Judge button [R1.1, R1.1a]', () => {
   const html = startScreenHtml();
-  assert.ok(html.includes('Night Shift') && html.includes('scares and strange messages'));
-  assert.ok(html.includes('Day Shift') && html.includes('calm, no scares'));
+  assert.ok(html.includes('Night Shift') && html.includes('A haunted post after dark'));
+  assert.ok(html.includes('Day Shift') && html.includes('A peaceful post, no hurry'));
   assert.deepEqual([...html.matchAll(/data-pick="(\w+)"/g)].map((m) => m[1]), ['night', 'day']);
   assert.doesNotMatch(html, /disabled/);
   assert.ok(html.includes('Kiroween Judge'));

@@ -23,7 +23,7 @@ import { attachPointer } from './input/pointer.js';
 import { mountTouchKeys } from './ui/touch-keys.js';
 import { mountMorseChart } from './office/codebook.js';
 import { mountOffice, setKeyDown, setSounderDown } from './office/room.js';
-import { mountBird } from './office/daylight.js';
+import { mountBird, mountRainbow } from './office/daylight.js';
 import { mountForm, mountTape, wordStarts, formatTime } from './office/forms.js';
 import { mountLight } from './office/light.js';
 import { playStory } from './story/intro.js';
@@ -675,6 +675,7 @@ function renderStart() {
   clearTimeout(thoughtTimer);
   desk = null;
   office?.bird?.stop();
+  office?.rainbow?.stop();
   office?.unmount();
   office = null;
   reader.reset();
@@ -693,6 +694,7 @@ function buildDesk(s) {
   startOffice?.unmount();
   startOffice = null;
   office?.bird?.stop();
+  office?.rainbow?.stop();
   office?.unmount();
   office = null;
   view.innerHTML = '<div class="play"><div class="stage"></div></div><div class="card-layer" hidden></div>';
@@ -718,6 +720,8 @@ function buildDesk(s) {
       busy: () => reader.pressing || playingNow() || !!reader.pattern || options?.isOpen || document.hidden,
       still: () => reduceMotion(),
     });
+    // And now and then a rainbow [R19].
+    office.rainbow = mountRainbow(office.office.querySelector('.room-window'), { still: () => reduceMotion() });
   } else {
     office.light = mountLight(stage, office.office, { calm: () => reduceFlashing() });
     office.faults = createFaults({ max: s.maxLives });
@@ -842,7 +846,7 @@ function renderStoryOffer() {
   view.querySelector('.story-offer')?.remove();
   view.insertAdjacentHTML('beforeend', '<div class="card-layer story-offer"></div>');
   const layer = view.querySelector('.story-offer');
-  showCard(layer, 'storyOffer', {}, (action) => {
+  showCard(layer, 'storyOffer', { mode: st().mode }, (action) => {
     if (layer.querySelector('[name="always-skip"]')?.checked) { data = setSetting(data, 'skipStory', true); store.save(data); }
     onAction(action);
   });
@@ -862,6 +866,7 @@ function renderStory() {
   storyFrom = 0;
   story = playStory(document.body, sound, {
     from,
+    day: st().mode === 'day', // Day Shift has its own, happy story [R19]
     onDone: () => { story = null; if (st().screen === 'story') game.dispatch({ type: 'STORY_DONE' }); },
   });
 }
@@ -873,6 +878,14 @@ let morningUi = null;
 let morningSound = null;
 let cutscene = null;
 let cutsceneTimer = null;
+// Out on the marsh [R20.10]: the curlew, and now and then the wire humming the waltz (more readily at the
+// test set); hushed once the tape is read.
+let marshTimers = [];
+let marshHushed = false;
+const marshLater = (ms, f) => marshTimers.push(setTimeout(f, ms));
+function clearMarsh() { marshTimers.forEach(clearTimeout); marshTimers = []; marshHushed = false; }
+function wireHums() { if (!marshHushed && morningUi) morningSound?.ambience.wireWaltz(); }
+function keepHumming(first) { marshLater(first ?? 22000 + Math.random() * 18000, () => { wireHums(); keepHumming(); }); }
 function renderMorning(s) {
   if (morningUi || cutscene) return;
   startOffice?.unmount();
@@ -903,13 +916,40 @@ function renderMorning(s) {
     morningSound.setRoomTone(0.5, 2);
   }
   morningUi = mountMorning(view, MORNINGS[n], {
-    onLook: (id) => game.dispatch({ type: 'MORNING_LOOK', id }),
+    onLook: (id) => {
+      game.dispatch({ type: 'MORNING_LOOK', id });
+      if (id === 'testset' && st().morning?.n === 2 && !st().morning.solved) marshLater(2500, wireHums);
+    },
     onTake: (item) => game.dispatch({ type: 'MORNING_TAKE', item }),
     onUnlock: (id) => game.dispatch({ type: 'MORNING_UNLOCK', id }),
     onKeyTurn: () => morningSound?.ambience.keyTurn(),
     onAnswer: (value) => game.dispatch({ type: 'MORNING_ANSWER', value }),
     onCutscene: () => game.dispatch({ type: 'MORNING_CUTSCENE' }),
     onRustle: () => morningSound?.ambience.paperRustle(),
+    onPencil: () => morningSound?.ambience.pencilScratch(0.22),
+    // An ear to the ninth pole: the hum swells into the waltz's first three notes, then one click [R20.10].
+    onListen: () => { if (!marshHushed) morningSound?.ambience.wireWaltz({ near: true }); },
+    // Out of the office onto the marsh [R20.10]: no rain on the glass, no clock or room; the wind in
+    // the open, the wire singing, and a curlew far off.
+    onScene: (name) => {
+      if (name !== 'marsh' || !morningSound) return;
+      const { ambience } = morningSound;
+      ambience.setIndoors(false);
+      ambience.setRain(0);
+      ambience.setDrips(0);
+      ambience.setTicking(0);
+      ambience.setWires(0.7);
+      morningSound.setWind(0.4, 3);
+      morningSound.setRoomTone(0, 2);
+      clearMarsh();
+      marshLater(6000, () => morningSound?.ambience.curlew());
+      keepHumming(14000);
+    },
+    // The tape read and taken: the heron lifts off, and the wind comes back as it goes.
+    onLinger: () => {
+      marshLater(900, () => morningSound?.ambience.heronTakesOff());
+      marshLater(1800, () => { morningSound?.setWind(0.3, 3); morningSound?.ambience.setWires(0.4); });
+    },
   });
 }
 // The cutscene: two or three slides with the letter going on under them; Space and Esc as in the
@@ -917,6 +957,7 @@ function renderMorning(s) {
 // After "Go back to bed" the drawer is still locked, so the logbook slide shows it shut.
 function playCutscene(n, { skipped = false } = {}) {
   audio.unlock();
+  clearMarsh();
   const sound = morningSound ?? createStorySound(audio, { music: data.settings.music });
   morningSound = null;
   const slides = MORNINGS[n].cutscene.map((id) => (skipped && id === 'logbook' ? { ...ARC_SLIDES.logbook, scene: 'logbookShut' } : ARC_SLIDES[id]));
@@ -938,6 +979,7 @@ function playCutscene(n, { skipped = false } = {}) {
 }
 function leaveMorning() {
   clearTimeout(cutsceneTimer);
+  clearMarsh();
   morningUi?.unmount();
   morningUi = null;
   morningSound?.dispose(0.5);
@@ -946,10 +988,18 @@ function leaveMorning() {
   cutscene = null;
   c?.skip();
 }
-bus.on('MORNING_WRONG', ({ tries, value }) => morningUi?.wrong(tries, value));
+bus.on('MORNING_WRONG', ({ tries, value, missing }) => morningUi?.wrong(tries, value, missing));
 bus.on('MORNING_TAKEN', ({ item }) => morningUi?.taken(item));
 bus.on('MORNING_UNLOCKED', ({ id }) => morningUi?.unlocked(id));
-bus.on('MORNING_SOLVED', () => morningUi?.solved());
+bus.on('MORNING_SOLVED', ({ n }) => {
+  morningUi?.solved();
+  // At mile nine the world goes quiet for a while: the wind drops and the wire stops singing [R20.10].
+  if (MORNINGS[n]?.scene === 'marsh' && morningSound) {
+    marshHushed = true;
+    morningSound.setWind(0.03, 1.5);
+    morningSound.ambience.setWires(0);
+  }
+});
 bus.on('MORNING_CUTSCENE', ({ n, skipped }) => playCutscene(n, { skipped }));
 // A morning started while another is on screen (a Judge jump) begins from a clean slate.
 bus.on('MORNING_STARTED', () => leaveMorning());
@@ -1221,7 +1271,9 @@ if (judge) {
     get speed() { return judgeUi?.speed ?? 1; },
   }, { welcome: !query.has('story') && !query.has('dawn') && !query.has('morning') });
   // Dev query strings for checks, Judge mode only [design 13]: `?story=5` the story from slide 5,
-  // `?dawn` the dawn of Day 1, `?dread=0.9` the late-night room at once.
+  // `?dawn` the dawn of Day 1, `?dread=0.9` the late-night room at once, `?mode=day` Day Shift first
+  // (with `?story=N`, the Day Shift story).
+  if (query.get('mode') === 'day') game.dispatch({ type: 'JUDGE_SET_MODE', mode: 'day' });
   if (query.has('dread')) judgeSetScare(Number(query.get('dread')) || 0);
   if (query.has('story')) judgeStory(Math.max(0, (Number(query.get('story')) || 1) - 1));
   else if (query.has('dawn')) judgeDawn();

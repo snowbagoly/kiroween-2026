@@ -35,7 +35,9 @@ export function setSounderDown(root, down) {
 export const crossedTo = (day) => DAY_ONE_DATE + Math.max(1, day || 1) - 2;
 
 // How to scale the office for a screen: null on a narrow screen (one column, no scaling).
-// A screen taller than the office's shape gets more wall above and more desk below.
+// A screen taller than the office's shape gets more wall above and more desk below. A screen wider
+// than the widest office keeps the room at OFFICE_WIDTH.max; the wall and the desk run on past it
+// to both edges (side: the extra on each side, in design px) [R11.4].
 export function fitOffice(screenW, screenH) {
   if (screenW <= NARROW_SCREEN) return null;
   let zoom = screenH / OFFICE_HEIGHT;
@@ -46,7 +48,8 @@ export function fitOffice(screenW, screenH) {
   }
   return {
     zoom,
-    width: Math.min(width, OFFICE_WIDTH.max),
+    width,
+    side: Math.max(0, width - OFFICE_WIDTH.max) / 2,
     marginTop: Math.max(0, screenH / zoom - OFFICE_HEIGHT) / 2,
   };
 }
@@ -180,6 +183,8 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
     office.style.width = f ? `${f.width}px` : '';
     office.style.height = f ? `${OFFICE_HEIGHT}px` : '';
     office.style.marginTop = f ? `${f.marginTop}px` : '';
+    if (f?.side) office.style.setProperty('--side', `${f.side}px`);
+    else office.style.removeProperty('--side');
   };
   fit();
   window.addEventListener('resize', fit);

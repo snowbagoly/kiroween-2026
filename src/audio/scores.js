@@ -100,3 +100,36 @@ export const NOCTURNE = [
   ['Ebm', [[70, 2], [66, 2]]],
   ['EbmLow', [[63, 4]]],
 ];
+
+// The day story's nocturne [R19]: the same tune in Eb major (its Gb, Cb and Db each a half step up),
+// a little quicker, and with a lilt: long-short rhythms in the middle of each phrase.
+export const DAY_NOCTURNE_BEAT_SECONDS = 0.95;
+
+export const DAY_NOCTURNE_CHORDS = {
+  Eb: [39, 46, 51, 55],
+  Cm: [36, 43, 48, 51],
+  Ab: [44, 51, 56, 60],
+  Bb: [34, 41, 46, 50],
+  Bb7: [34, 41, 44, 50],
+  Gm: [43, 50, 55, 58],
+  EbLow: [27, 34, 39, 43], // the last chord, low and open
+};
+
+export const DAY_NOCTURNE = [
+  ['Eb',  [[null, 1], [70, 2], [72, .5], [70, .5]]],
+  ['Cm',  [[67, 1.5], [68, .5], [67, 1], [65, 1]]],
+  ['Ab',  [[72, 1.5], [70, .5], [68, 1.5], [67, .5]]],
+  ['Bb',  [[65, 3], [null, 1]]],
+  ['Eb',  [[null, 1], [79, 2], [77, .5], [75, .5]]],
+  ['Cm',  [[75, 1.5], [74, .5], [72, 1.5], [70, .5]]],
+  ['Ab',  [[72, 1.5], [70, .5], [68, 2]]],
+  ['Bb7', [[68, 1], [67, 1], [65, 2]]],
+  ['Gm',  [[null, 1], [74, 2], [75, 1]]],
+  ['Bb',  [[77, 3], [75, 1]]],
+  ['Eb',  [[79, 1.5], [77, .5], [75, 1.5], [74, .5]]],
+  ['Cm',  [[75, 1.5], [74, .5], [72, 2]]],
+  ['Ab',  [[72, 2], [70, 2]]],
+  ['Bb',  [[70, 1], [74, 2], [72, 1]]],
+  ['Eb',  [[70, 2], [67, 2]]],
+  ['EbLow', [[63, 4]]],
+];
