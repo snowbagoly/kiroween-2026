@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMorning, cleanAnswer, wrongThought } from '../src/core/morning.js';
 import { MORNINGS, ARC_SLIDES, VANE_NOTES, morningAfter } from '../src/story/arc.js';
+import { tapeScene, TAPE_SLIDE_PIECES } from '../src/story/slides/tape.js';
+import { dawnLetterScene } from '../src/story/slides/dawn-letter.js';
 import { createGame, FAULT_GRACE_MS } from '../src/core/game.js';
 import { defaultData } from '../src/core/settings.js';
 
@@ -714,4 +716,19 @@ test('morning 2: the boots stand on the causeway in the scene, and on the soft b
   assert.doesNotMatch(scene, /c-water|s-water/, 'no water under them in the scene');
   assert.match(close, /mask="url\(#c-ground\)"/, 'the bank fades out at its edges');
   assert.match(close, /clip-path="url\(#c-in-water\)"/, 'their reflection only in the water');
+});
+
+test('morning 2: the cutscene tape holds WHO, then the three pieces found on the causeway, wet last', () => {
+  const things = MORNINGS[2].things;
+  const codes = TAPE_PIECES.map(([id]) => things.find((t) => t.id === id).closeUp.gives.code);
+  assert.deepEqual(TAPE_SLIDE_PIECES.slice(1), codes);
+  assert.equal(TAPE_SLIDE_PIECES[0], '.-- .... ---'); // WHO, in his pencil over it
+  const svg = tapeScene();
+  assert.match(svg, />W<\/text><text[^>]*>H<\/text><text[^>]*>O<\/text>/); // pencilled on the paper, under its marks
+  assert.equal((svg.match(/url\(#tp-wet\)/g) || []).length, 2); // the wet piece and its twisted end
+  assert.doesNotMatch(svg, /NaN|undefined/);
+  const letter = dawnLetterScene();
+  assert.match(letter, /Dearest Ada,/);
+  assert.match(letter, /Miss Ada/);
+  assert.doesNotMatch(letter, /NaN|undefined/);
 });
