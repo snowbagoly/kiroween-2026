@@ -109,3 +109,14 @@ test('office by day: the sun patch lies under the window and to the right, and t
     assert.ok(hull.length >= 4 && hull.length <= 8);
   }
 });
+
+test('office: an upright phone office is zoomed down to fit the screen, never up [R15.3]', async () => {
+  const { fitPhone, isPhoneUpright } = await import('../src/office/room.js');
+  assert.equal(isPhoneUpright(390, 844), true);
+  assert.equal(isPhoneUpright(844, 390), false);
+  const tall = fitPhone(390, 660, () => 900);
+  assert.ok(Math.abs(tall.zoom - 660 / 900) < 1e-9);
+  assert.ok(Math.abs(tall.height * tall.zoom - 660) < 1e-9);
+  assert.ok(Math.abs(tall.width * tall.zoom - 390) < 1e-9);
+  assert.equal(fitPhone(390, 844, () => 700).zoom, 1);
+});

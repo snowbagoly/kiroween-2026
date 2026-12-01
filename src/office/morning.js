@@ -229,7 +229,7 @@ export function closeUpHtml(closeUp) {
     case 'lock': return `${title}<div class="cu-lock" role="group" aria-label="The lock's four wheels">
       ${[0, 1, 2, 3].map((i) => `<div class="wheel" role="spinbutton" tabindex="0" aria-label="Wheel ${i + 1}" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" data-wheel="${i}">
         <span class="wheel-up" aria-hidden="true">▲</span><b>0</b><span class="wheel-down" aria-hidden="true">▼</span></div>`).join('')}
-      </div>${thought}<p class="cu-help">Click a wheel, or use the arrow keys or type the numbers.</p>
+      </div>${thought}<p class="cu-help">${phoneLike() ? 'Tap the top or bottom of a wheel to turn it.' : 'Click a wheel, or use the arrow keys or type the numbers.'}</p>
       <p class="cu-buttons"><button type="button" class="cu-try">Pull the drawer</button></p>`;
     default: return `${title}${thought}`;
   }
@@ -238,6 +238,9 @@ export function closeUpHtml(closeUp) {
 // Mounts the morning into `parent`. `data` is one of MORNINGS (story/arc.js). The callbacks report the
 // player's actions; the game answers through the methods (marked, solved, wrong).
 export const UNLOCK_MS = 1900; // the key slides in, turns, and the case door swings open (css/morning.css)
+
+// A phone or tablet, or a phone-sized window: the words speak of taps and swipes [R15].
+const phoneLike = () => globalThis.matchMedia?.('(pointer: coarse), (max-width: 600px)').matches ?? false;
 
 // A morning's own scenes, by name (`scene` in story/arc.js); each with its own ids.
 const MORNING_SCENES = { office: () => officeScene('mo'), marsh: () => marshScene('mm') };
@@ -327,7 +330,9 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
     artOf[t.id] = wrap;
   }
   const hint = root.querySelector('.morning-hint');
-  const HINT = data.hint ?? 'Look around the office. Tab and Enter work too.';
+  // On a phone there is no Tab or Enter, and the room is wider than the screen [R15].
+  const baseHint = data.hint ?? 'Look around the office. Tab and Enter work too.';
+  const HINT = phoneLike() ? baseHint.replace('Tab and Enter work too.', 'Swipe sideways to see the rest.') : baseHint;
   hint.textContent = HINT;
   // A thing is lit while the pointer is on it, or while it has keyboard focus (:focus-visible): a click,
   // and the focus given back when a close-up is put away, do not light it. Hover and focus are kept apart

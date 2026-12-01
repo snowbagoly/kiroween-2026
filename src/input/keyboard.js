@@ -45,17 +45,19 @@ export function createPressReader({
     // The dot/dash line for the press being made now (or the next one), in ms [R3.3c].
     get line() { return lineNow(); },
 
-    pressStart() {
+    // `t` is the time the press happened (an event's timeStamp), so a busy page (the first touch
+    // starting the sound) does not stretch a dot into a dash. Left out, it is now.
+    pressStart(t = clock.now()) {
       if (t0 !== null) return false; // already down: a repeat, ignore it
       stopTimer();
-      t0 = clock.now();
+      t0 = Math.min(t, clock.now());
       onPressStart();
       return true;
     },
 
-    pressEnd() {
+    pressEnd(t = clock.now()) {
       if (t0 === null) return null;
-      const ms = clock.now() - t0;
+      const ms = Math.max(0, Math.min(t, clock.now()) - t0);
       t0 = null;
       const symbol = hand.classify(ms, lineNow()); // the line as it was during the press, before it learns
       pattern += symbol;
@@ -91,13 +93,13 @@ export function attachKeyboard(target, reader, { enabled = () => true } = {}) {
     if (!enabled() && !reader.pressing) return; // let Space work on buttons when not sending
     e.preventDefault?.(); // no page scroll
     if (e.repeat || !enabled()) return; // a held key sends many keydowns [R3.8]
-    reader.pressStart();
+    reader.pressStart(e.timeStamp);
   };
   const up = (e) => {
     if (!isSpace(e)) return;
     if (!reader.pressing) return;
     e.preventDefault?.();
-    reader.pressEnd();
+    reader.pressEnd(e.timeStamp);
   };
   const blur = () => reader.cancel();
   target.addEventListener('keydown', down);

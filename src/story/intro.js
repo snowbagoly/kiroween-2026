@@ -138,7 +138,7 @@ export function storyHtml(list = STORY_SLIDES, label = 'The story', { day = fals
     ${slides}
   </div>
   <div class="intro-letter" aria-live="polite"></div>
-  <p class="intro-hint"><kbd>Space</kbd> next picture · <kbd>Esc</kbd> skip</p>
+  <p class="intro-hint"><span class="hint-keys"><kbd>Space</kbd> next picture · <kbd>Esc</kbd> skip</span><span class="hint-touch">Tap for the next picture · <button type="button" class="intro-skip">Skip</button></span></p>
 </section>`;
 }
 
@@ -273,6 +273,8 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, day = fa
   };
   window.addEventListener('keydown', onKey, true);
   root.addEventListener('click', next);
+  // On a phone there is no Esc: a Skip button does its work [R15.7].
+  root.querySelector('.intro-skip')?.addEventListener('click', (e) => { e.stopPropagation(); finish(); });
 
   sound.setRoomTone(0, 0.01); // the show does not start in the office
   if (slides[from].music) sound.playMusic({ day });

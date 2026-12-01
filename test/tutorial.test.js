@@ -76,3 +76,11 @@ test('tutorial: letters on the tutorial screen never cost a life', () => {
   assert.equal(g.state.lives, 10);
   assert.equal(g.state.screen, 'tutorial');
 });
+
+test('tutorial: on a phone the sheets talk about the key and taps, not Space [R15.1]', async () => {
+  const { SHEETS, touchText } = await import('../src/core/tutorial.js');
+  for (const sh of SHEETS) {
+    const t = touchText(sh.text);
+    assert.doesNotMatch(t, /Space|any key|you type|on the wall/, sh.id);
+  }
+});

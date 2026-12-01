@@ -37,6 +37,16 @@ export const SHEETS = [
   },
 ];
 
+// On a phone there is no Space and no keyboard: the sheets talk about the key and a tap [R15.1].
+const TOUCH_WORDS = [
+  ['See the dial on the wall?', 'See the dial on the desk, by the key?'], // on a phone it stands on the desk
+  ['give the key a quick tap with Space', 'give the key a quick tap'],
+  ['hold Space down', 'hold the key down'],
+  ['Press any key when you have had a look', 'Tap anywhere when you have had a look'],
+  ['you type the letter you hear', 'you tap the letter you hear on the keys'],
+];
+export const touchText = (text) => TOUCH_WORDS.reduce((t, [from, to]) => t.replace(from, to), text);
+
 // The tutorial state for one run. Every method returns 'pass', 'fail' or null (not for this sheet).
 export function createTutorial() {
   let index = 0;
