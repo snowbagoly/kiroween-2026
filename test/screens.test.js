@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardHtml, statsRows, hudLabel, DAY_INTROS } from '../src/ui/screens.js';
+import { cardHtml, statsRows, hudLabel, DAY_INTROS, DAY_DATES, ROSTER } from '../src/ui/screens.js';
+import { MORNINGS } from '../src/story/arc.js';
+import { crossedTo } from '../src/office/room.js';
 
 const stats = { messages: 5, lettersCorrect: 80, mistakes: 4, accuracy: 95.2, wpm: 4.26, livesLeft: 7, longestStreak: 31, rank: 'Operator' };
 const buttons = (html) => [...html.matchAll(/data-action="([^"]+)">([^<]+)</g)].map((m) => m[2]);
@@ -9,6 +11,27 @@ test('screens: day intros for Day 2 and Day 3 explain receiving and both [R4.6, 
   assert.match(DAY_INTROS[2], /type it/);
   assert.match(DAY_INTROS[3], /send.*receive/);
   assert.match(cardHtml('dayIntro', { day: 2 }), /Day 2/);
+});
+
+test('screens: the day card shows the day and its date in November 1903, in every mode [R9.8, T45]', () => {
+  const want = { 1: 'Wednesday, 4 November 1903', 2: 'Thursday, 5 November 1903', 3: 'Friday, 6 November 1903' };
+  for (const mode of ['night', 'day']) {
+    for (const day of [1, 2, 3]) {
+      const html = cardHtml('dayIntro', { day, mode });
+      assert.match(html, new RegExp(`<h2>Day ${day}</h2><p class="day-date">${want[day]}</p>`));
+    }
+  }
+  // The dates are real 1903 weekdays, and the roster on the start card agrees.
+  for (const day of [1, 2, 3]) {
+    const d = new Date(Date.UTC(1903, 10, 3 + day));
+    assert.equal(DAY_DATES[day], `${d.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}, ${3 + day} November 1903`);
+    assert.ok(ROSTER[day - 1].date.startsWith(DAY_DATES[day].slice(0, 3)) && ROSTER[day - 1].date.includes(` ${3 + day} Nov.`));
+    // The calendar on the wall is crossed off up to the day before.
+    assert.equal(crossedTo(day), 3 + day - 1);
+  }
+  // Each morning comes before the next day, on the same date [R20.6].
+  assert.equal(MORNINGS[1].date, DAY_DATES[2]);
+  assert.equal(MORNINGS[2].date, DAY_DATES[3]);
 });
 
 test('screens: message done says sent or received', () => {

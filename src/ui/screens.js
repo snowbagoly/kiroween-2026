@@ -13,6 +13,13 @@ const MODE_BUTTONS = [
 
 export const MODE_NAMES = { night: 'Night Shift', day: 'Day Shift' };
 
+// Each day's date in November 1903, on its intro card [R9.8, design 4]: Day 1 is Wednesday the 4th.
+export const DAY_DATES = {
+  1: 'Wednesday, 4 November 1903',
+  2: 'Thursday, 5 November 1903',
+  3: 'Friday, 6 November 1903',
+};
+
 // The duty roster on the start card: one row a day, its date in November 1903 [R1.1, R9.8].
 export const ROSTER = [
   { day: 1, date: 'Wed. 4 Nov.' },
@@ -123,7 +130,8 @@ export function cardHtml(screen, info = {}) {
         <div class="card-buttons">${replay}${btn('tutorial-done', 'Put the sheets away')}</div>`;
     }
     case 'dayIntro':
-      return `<h2>Day ${day}</h2><p>${DAY_INTROS[day] ?? ''}</p>
+      // The day and its date, in every mode [R9.8].
+      return `<h2>Day ${day}</h2>${DAY_DATES[day] ? `<p class="day-date">${DAY_DATES[day]}</p>` : ''}<p>${DAY_INTROS[day] ?? ''}</p>
         <div class="card-buttons">${btn('continue', 'Start the day')}</div>`;
     // No button: the next message starts by itself. In the office the stamp on the form says it,
     // so there is no card at all [R3.7, R4.5b].
