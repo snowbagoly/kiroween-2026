@@ -22,5 +22,7 @@ export function mountTouchKeys(parent, send) {
     send(key.dataset.letter);
   });
   keys.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Safari on iPhone: quick taps on the keys must not zoom or select (see input/pointer.js).
+  keys.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   return keys;
 }

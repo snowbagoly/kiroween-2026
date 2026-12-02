@@ -184,6 +184,30 @@ window.addEventListener('keydown', (e) => {
 
 // A phone or tablet, or an upright phone-sized window: the tutorial talks about taps [R15].
 const phoneMode = () => window.matchMedia?.('(pointer: coarse), (max-width: 600px)').matches ?? false;
+// On a touch screen a long press never starts a text selection, wherever it lands [R15.4].
+document.addEventListener('selectstart', (e) => {
+  if (window.matchMedia?.('(pointer: coarse)').matches && !e.target.closest?.('input, textarea')) e.preventDefault();
+});
+// Safari on iPhone only lets a page cancel a touch where it knows of a listener, and it looks for them
+// on boxes. The desk's `.station` is `display: contents` on a phone and has no box, so its own listener
+// came too late to stop the selection. A listener on the whole page is always known [R15.4].
+document.addEventListener('touchstart', (e) => {
+  if (e.cancelable && e.target.closest?.('.station, .touch-keys')) e.preventDefault();
+}, { passive: false });
+// Safari on iPhone zooms on a quick second tap, whatever the CSS says. Cancelling the second tap's
+// touchend stops it; a button still gets its click, sent here by hand [R15.4].
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const t = e.timeStamp;
+  const quick = t - lastTouchEnd < 350;
+  lastTouchEnd = t;
+  if (!quick || !e.cancelable || e.target.closest?.('input, textarea, select')) return;
+  e.preventDefault();
+  // The Morse key and the A to Z keys work on pointer events, so they need no click.
+  if (e.target.closest?.('.station, .touch-keys')) return;
+  const p = e.changedTouches?.[0];
+  e.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: p?.clientX ?? 0, clientY: p?.clientY ?? 0 }));
+}, { passive: false });
 // On a phone the dial sheet goes on with a tap anywhere but a button, as any key does [R15.1].
 window.addEventListener('pointerdown', (e) => {
   if (!inTutorial() || tutor?.sheet?.kind !== 'key' || now() < tutorReadyAt) return;
