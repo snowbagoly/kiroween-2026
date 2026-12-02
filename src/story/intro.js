@@ -12,6 +12,7 @@ import { labelScene } from './slides/label.js';
 import { tapeScene } from './slides/tape.js';
 import { dawnLetterScene } from './slides/dawn-letter.js';
 import { printedScene } from './slides/printed.js';
+import { marshScene } from './slides/marsh.js';
 import { PAINTS } from '../office/drawings.js';
 import { growScenery } from '../office/scenery.js';
 
@@ -25,7 +26,7 @@ export const BREAK_OFF_MS = 1800; // from the letter breaking off to the office
 export const FADE_OUT_MS = 2200; // the lantern fading into the office; matches story.css
 
 // The mornings' cutscenes (story/arc.js) use the same player with their own slides [R20.8].
-const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene, tape: tapeScene, dawnLetter: dawnLetterScene, printed: printedScene };
+const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene, tape: tapeScene, dawnLetter: dawnLetterScene, printed: printedScene, marsh: (_p, opts) => marshScene('em', opts) };
 
 // Each slide: its picture, the letter's lines, and its sound picture. wind, rain, drips, wires, train
 // and ticking are how loud (0 to 1); indoors muffles the sounds outside; music plays the nocturne under
@@ -126,7 +127,7 @@ export function slideMs(slide, last = STORY_SLIDES.at(-1)) {
 export const storyMs = (slides = STORY_SLIDES) => slides.reduce((t, s, i) => t + slideMs(s, slides.at(-1)) + (i ? SLIDE_FADE_OUT_MS + SLIDE_DARK_MS : 0), 0) + BREAK_OFF_MS;
 
 // `day`: the slides drawn by day, for the Day Shift story [R19]. A slide's own `art` options draw it
-// its own way (the epilogue's station at dawn, its hall in spring sun) [R20.11].
+// its own way (the epilogue's station at dawn, its mile nine mended) [R20.11].
 export function storyHtml(list = STORY_SLIDES, label = 'The story', { day = false } = {}) {
   const slides = list.map((s) => SCENE_ART[s.scene]('of', { day, ...(s.art ?? {}) })).join('');
   return `<section class="intro${day ? ' by-day' : ''} active started" aria-label="${label}">

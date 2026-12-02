@@ -347,8 +347,8 @@ export const ARC_SLIDES = {
 };
 
 // The epilogue [R20.11, design 21]: after the Day 3 dawn in Night Shift, before the closing notice. The
-// end of the letter to Ada, over the station at first light, the Excelsior Rooms in spring sun and the
-// waltz in print.
+// end of the letter to Ada, written in the spring of 1904 and looking back: the station at first light,
+// mile nine on the fourteenth of November, and the waltz in print.
 export const EPILOGUE_SLIDES = [
   {
     scene: 'station', art: { dawn: true }, music: true, wind: 0.25, wires: 0.2,
@@ -358,10 +358,15 @@ export const EPILOGUE_SLIDES = [
       'Head Office has sent a linesman out to mile nine.',
     ],
   },
+  // Mile nine on Mrs Vane's birthday, the fourteenth, the day his note was sorry to miss [R20.9, R20.11]:
+  // the line mended, the birds back on it, and the marker the operator made him.
   {
-    scene: 'hall', art: { day: true, spring: true }, music: true, wind: 0.1,
-    sounds: [[400, 'cabPassing'], [3200, 'cartPassing']],
-    lines: ['The Excelsior Rooms open again at Easter, and they want their pianist back.'],
+    scene: 'marsh', art: { mended: true }, music: true, wind: 0.3, wires: 0.12,
+    sounds: [[3000, 'curlew']],
+    lines: [
+      'On the fourteenth, her birthday, I walked out to mile nine. The birds sit the whole line again.',
+      'I made Mr Vane a cross from the old crossarm, and left him Michaelmas daisies and his photograph.',
+    ],
   },
   {
     scene: 'printed', music: true, indoors: true, wind: 0.05,

@@ -505,3 +505,5 @@
 /* The station at first light: the lamp out, no one at the window, no smoke, no crows, no rain. */
 .slide.at-dawn :is(.lamp-dim, .window-shadow, .crows, .drizzle, .smoke, .leaves) { display: none; }
 .slide.at-dawn .clouds { opacity: .85; }
+/* The epilogue's mile nine, mended [R20.11]: the heron stands; the crows and its flight are the morning's. */
+.slide[data-scene="marsh"] :is(.heron-fly, .marsh-crows) { display: none; }
