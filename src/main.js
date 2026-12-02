@@ -940,6 +940,7 @@ function renderEpilogue() {
   const handle = playStory(document.body, sound, {
     slides: EPILOGUE_SLIDES,
     breakOff: false,
+    cadence: true, // the nocturne plays to its close, and the show fades out with its last chord
     label: 'The epilogue',
     onDone: () => {
       if (epilogue !== handle) return;

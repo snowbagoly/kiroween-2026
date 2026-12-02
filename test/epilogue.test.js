@@ -158,3 +158,57 @@ test('epilogue: the Judge jump from Day Shift counts no Day Shift day, and drops
   h.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'epilogue' });
   assert.equal(h.state.order, null);
 });
+
+// The nocturne plays to its close at the end of the epilogue [R20.11, design 9].
+function fakePianoCtx() {
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
+  const notes = [];
+  const node = () => ({ connect: (x) => x, disconnect() {} });
+  return {
+    notes, currentTime: 0, sampleRate: 4000,
+    createGain() { return { ...node(), gain: param() }; },
+    createConvolver() { return node(); },
+    createStereoPanner() { return { ...node(), pan: param() }; },
+    createBiquadFilter() { return { ...node(), frequency: param(), Q: param() }; },
+    createOscillator() { const o = { ...node(), frequency: param(), detune: param(), start: (t) => notes.push(t), stop() {} }; return o; },
+    createBuffer(ch, len) { const d = new Float32Array(len); return { getChannelData: () => d }; },
+    createBufferSource() { return { ...node(), start() {}, stop() {} }; },
+  };
+}
+
+test('epilogue: the nocturne goes on to its own last bars and rolls its last chord, never cut off [R20.11]', async () => {
+  const { Piano, CADENCE_BARS, pianoUntilLast, pianoBarBeat } = await import('../src/audio/piano.js');
+  const { NOCTURNE, NOCTURNE_BEAT_SECONDS: beat } = await import('../src/audio/scores.js');
+  const n = NOCTURNE.length;
+  // The close starts on the dominant and ends on the tonic.
+  assert.deepEqual(NOCTURNE.slice(n - CADENCE_BARS).map(([c]) => c), ['Bb', 'Ebm', 'EbmLow']);
+  assert.ok(pianoBarBeat(n - 1, n, beat) > pianoBarBeat(n - 2, n, beat), 'it slows into the last chord');
+  assert.equal(pianoUntilLast(n - 1, n, beat), 0);
+
+  const ctx = fakePianoCtx();
+  const piano = new Piano(ctx, { connect() {} }, { on: true });
+  assert.equal(piano.cadence(), null, 'nothing to close before it plays');
+  piano.play();
+  // Some way in (the epilogue's last slide comes about 35 s into the music): book a few bars.
+  for (let s = 0; s < 36; s += 0.5) { ctx.currentTime = s; piano.schedule(); }
+  const booked = piano.bar;
+  assert.ok(booked < n - CADENCE_BARS);
+  const tail = piano.cadence();
+  assert.equal(piano.bar, n - CADENCE_BARS, 'on to the close after the bars already booked');
+  assert.ok(Math.abs(tail - (piano.nextBarAt - ctx.currentTime + pianoUntilLast(n - CADENCE_BARS, n, beat))) < 1e-9);
+  assert.ok(tail > 10 && tail < 20, `${tail.toFixed(1)} s to the last chord`);
+  // Played on, the last chord comes when it said, and nothing after it.
+  for (let s = 36; s < 36 + tail + 4; s += 0.5) { ctx.currentTime = s; piano.schedule(); }
+  assert.equal(piano.bar, n);
+  assert.ok(Math.abs(piano.lastAt - (36 + tail)) < 0.6);
+  assert.ok(Math.max(...ctx.notes) < piano.lastAt + 1, 'the last chord is the last thing played');
+  assert.ok(Math.abs(piano.cadence() - Math.max(0, piano.lastAt - ctx.currentTime)) < 1e-9, 'asked again, the same last chord');
+  piano.stop(0.1);
+  // Already in its close, it is left alone.
+  const p2 = new Piano(fakePianoCtx(), { connect() {} }, { on: true });
+  p2.play();
+  p2.bar = n - 2;
+  p2.cadence();
+  assert.equal(p2.bar, n - 2);
+  p2.stop(0.1);
+});
