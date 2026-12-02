@@ -35,14 +35,14 @@ export const ORDER_THOUGHTS = {
   sign: 'That is my hand on the sounder. Not Vane’s. Mine. It is calling in its terms.',
   never: 'It has an answer for everything ever sent down this wire. What has it never had?',
   letter: 'It asked me who I write to. Who has it ever loved?',
-  ada: 'No. Not her. Not on the wire.',
+  ada: 'No. Not Ada. Not on the wire.',
   think: 'That is not what I was thinking. It cannot tell the wire from my head.',
   name: 'My station’s name. It has nothing of its own, only what it took.',
-  write: 'Her. It sends her his goodnights. But does it love her?',
+  write: 'Mrs Vane. It sends her Mr Vane’s goodnights. But does it love her?',
   shared: 'It knows the world. Every answer ever wired. Not the world, then.',
   unknown: 'True. It cannot lie. So it has a true answer, or none at all.',
   kept: 'Every one of them was someone else’s. It has no one, and it does not even know it.',
-  last: 'The bell. No one at the counter. Only the smell of his pipe.',
+  last: 'The bell. No one at the counter. Only the smell of Mr Vane’s pipe.',
 };
 
 // What it says about itself: what it took [R18.4, R20.10].

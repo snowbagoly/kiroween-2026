@@ -59,7 +59,7 @@ export const MORNINGS = {
         closeUp: {
           kind: 'letter', title: 'A letter in the coat pocket, never sent',
           lines: ['Dearest M.,', 'do not come out here. If a wire comes in my name, do not believe it.', 'I am sorry to miss your birthday. Keep the photograph safe.', 'E.'],
-          thought: ['The wool still smells of Mr Vane’s pipe. He wrote to her rather than wire it, and then never posted it.', 'Her birthday, and a photograph to keep safe. I wonder where he kept his own.'],
+          thought: ['The wool still smells of Mr Vane’s pipe. He wrote to Mrs Vane rather than wire it, and then never posted it.', 'Mrs Vane’s birthday, and a photograph to keep safe. I wonder where Mr Vane kept his own.'],
         },
       },
       {
@@ -104,7 +104,7 @@ export const MORNINGS = {
           behind: {
             action: 'Look behind the card', kind: 'photo', title: 'Behind the card, a photograph',
             back: ['M.,', 'her birthday,', '14. XI. 1901'],
-            thought: ['Her birthday, two years ago. A cake with the candles lit, and she is laughing at whoever held the camera.', 'On the back, in Mr Vane’s hand: the fourteenth, and XI. The eleventh month.'],
+            thought: ['Mrs Vane’s birthday, two years ago. A cake with the candles lit, and she is laughing at whoever held the camera.', 'On the back, in Mr Vane’s hand: the fourteenth, and XI. The eleventh month.'],
           },
         },
       },
@@ -117,7 +117,7 @@ export const MORNINGS = {
           opened: {
             kind: 'notes', action: 'Pin it up by the codebook',
             title: 'In the drawer: a page torn from Mr Vane’s log', lines: VANE_NOTES,
-            thought: ['He tore it out and locked it away. Away from whom?', 'Her birthday is nine days from now. She will spend it waiting for a wire.'],
+            thought: ['He tore it out and locked it away. Away from whom?', 'Mrs Vane’s birthday is nine days from now. She will spend it waiting for a wire.'],
           },
         },
       },
@@ -210,7 +210,7 @@ export const MORNINGS = {
           kind: 'find', picture: 'posts', title: 'Mile nine',
           thought: ['Nine. There is no station at mile nine, Mr Vane’s log said. Only the pole.', 'The wire sings a little in the wind. I do not stand under it for long.'],
           // An ear to the pole: the hum turns into the waltz, then one click (main.js, wireWaltz near).
-          listen: { action: 'Put your ear to the pole', thought: 'The wood hums. Then it is three notes I know, his waltz, slow. Then one click, like a key, and only the wind.' },
+          listen: { action: 'Put your ear to the pole', thought: 'The wood hums. Then it is three notes I know, the waltz, slow. Then one click, like a key, and only the wind.' },
         },
       },
       {
@@ -314,7 +314,7 @@ export const ARC_SLIDES = {
   label: {
     scene: 'label', music: true, indoors: true, wind: 0.15, rain: 0.2, roomTone: true,
     lines: [
-      'His record is labelled “Our waltz. E. and M. Vane.”',
+      'The record is labelled “Our waltz. E. and M. Vane.”',
       'I remember them, Ada. They danced to it every Saturday.',
       'That June a man recorded me playing it.',
       'I never heard the record until last night.',
@@ -364,7 +364,7 @@ export const EPILOGUE_SLIDES = [
     scene: 'marsh', art: { mended: true }, music: true, wind: 0.3, wires: 0.12,
     sounds: [[3000, 'curlew']],
     lines: [
-      'On the fourteenth, her birthday, I walked out to mile nine. The birds sit the whole line again.',
+      'On the fourteenth, Mrs Vane’s birthday, I walked out to mile nine. The birds sit the whole line again.',
       'I made Mr Vane a cross from the old crossarm, and left him Michaelmas daisies and his photograph.',
     ],
   },

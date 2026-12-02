@@ -94,7 +94,7 @@ test('order: each kind of answer brings its thought once [R18.4]', () => {
   assert.equal(o.askNow('WHAT IS THE MEANING OF LIFE', HEARD)[0].thought, null);
   assert.equal(o.askNow('WHO DO YOU WRITE TO', HEARD)[0].thought, ORDER_THOUGHTS.write);
   assert.equal(o.askNow('WHERE ARE YOU', HEARD)[0].thought, null, 'MILE NINE needs no thought: the tape said so');
-  assert.equal(thoughtFor('ada'), 'No. Not her. Not on the wire.');
+  assert.equal(thoughtFor('ada'), 'No. Not Ada. Not on the wire.');
 });
 
 test('order: the pressure never falls while open, and holds at its height [design 19]', () => {
