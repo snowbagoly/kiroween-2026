@@ -43,10 +43,10 @@ export const MORNINGS = {
             '24 Oct. Played our waltz to keep my nerve. The sounder tapped along in three-four time.',
             '25 Oct. Wrote a word on my blotter and asked it what I had written. It sent back the last word I wired. It knows only the wire.',
             '26 Oct. It offered terms. A question it cannot answer, and I go free. If not, it keeps my hand.',
-            '26 Oct, later. Asked it the price of ~~corn~~ wheat. It knew. Asked it what tomorrow brings. NOT KNOWN, it said. True, so it counts.',
+            '26 Oct, later. Asked it the price of ~~corn~~ wheat. It knew. Asked it what tomorrow brings. NOT KNOWN, it said. That is the truth. No one knows.',
             '27 Oct. It has heard every answer. I have no questions left. Locked my ~~no~~ notes away. Set the lock to the one day I never forget.',
           ],
-          thought: ['His hand is so steady on the first page. By the last, it runs right off the lines.', 'The one day he never forgets. A date, then. But whose?'],
+          thought: ['Mr Vane’s hand is so steady on the first page. By the last, it runs right off the lines.', 'The one day he never forgets. A date, then. But whose?'],
           // Slipped in at the last page: the key to the clock's case [R20.9].
           gives: {
             item: 'clockKey', action: 'Take the key', label: 'A small brass key, slipped in at the last page',
@@ -55,11 +55,11 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'coat', label: 'His coat on the hook', art: '.coat', area: { x: 1366, y: 222, w: 134, h: 480 },
+        id: 'coat', label: 'Mr Vane’s coat on the hook', art: '.coat', area: { x: 1366, y: 222, w: 134, h: 480 },
         closeUp: {
           kind: 'letter', title: 'A letter in the coat pocket, never sent',
           lines: ['Dearest M.,', 'do not come out here. If a wire comes in my name, do not believe it.', 'I am sorry to miss your birthday. Keep the photograph safe.', 'E.'],
-          thought: ['The wool still smells of his pipe. He wrote to her rather than wire it, and then never posted it.', 'Her birthday, and a photograph to keep safe. I wonder where he kept his own.'],
+          thought: ['The wool still smells of Mr Vane’s pipe. He wrote to her rather than wire it, and then never posted it.', 'Her birthday, and a photograph to keep safe. I wonder where he kept his own.'],
         },
       },
       {
@@ -67,8 +67,8 @@ export const MORNINGS = {
         // The whole phonograph: the horn's bell, its neck, the cabinet with the record, and the table.
         area: [{ x: 380, y: 344, w: 160, h: 146 }, { x: 500, y: 420, w: 100, h: 120 }, { x: 460, y: 540, w: 182, h: 100 }, { x: 470, y: 640, w: 160, h: 126 }],
         closeUp: {
-          kind: 'label', title: 'The label, in his handwriting', lines: ['Our waltz.', 'E. & M.', 'Excelsior Rooms,', 'June 1899'],
-          thought: ['Our waltz, he wrote. But it is mine. I wrote it, and I played it at the Rooms all that summer.', 'Then again, I suppose it was theirs too, every Saturday night.'],
+          kind: 'label', title: 'The label, in Mr Vane’s handwriting', lines: ['Our waltz.', 'E. & M. Vane', 'Excelsior Rooms,', 'June 1899'],
+          thought: ['Our waltz, Mr Vane wrote. But it is mine. I wrote it, and I played it at the Rooms all that summer.', 'Then again, I suppose it was theirs too, every Saturday night.'],
         },
       },
       {
@@ -78,7 +78,7 @@ export const MORNINGS = {
           // counting down to a day in it. Which day, the calendar does not say [R20.9].
           kind: 'calendar', title: 'October, crossed off day by day', month: 'October 1903', firstWeekday: 4, days: 31, crossedTo: 27, shaky: true, next: 'Nov.',
           thought: [
-            'Neat little crosses at first. Then harder and harder, as if every day cost him more.',
+            'Neat little crosses at first. Then harder and harder, as if every day cost Mr Vane more.',
             'The last one is on the 27th. Then nothing.',
             'At the foot, in pencil: Nov., and an arrow to the next sheet. He was counting down to some day in November.',
           ],
@@ -89,14 +89,14 @@ export const MORNINGS = {
         // the case is locked, its key in his log.
         id: 'clock', label: 'The wall clock', art: '.clock', area: { x: 1180, y: 100, w: 104, h: 296 },
         closeUp: {
-          kind: 'clock', title: 'Inside the case door, a card in his handwriting',
+          kind: 'clock', title: 'Inside the case door, a card in Mr Vane’s handwriting',
           lines: ['Wound Sun. 18 Oct.', 'Wound Sun. 25 Oct.', 'Wound Sun. 1 Nov.'],
           thought: ['Wound every Sunday, always in his hand. Even the last time, on the 1st of November.', 'But his log stops on the 27th, and the key was in his log. So who has been winding it?'],
           needs: 'clockKey',
           locked: {
             kind: 'clock', title: 'The case door is locked', door: true,
-            thought: ['It keeps perfect time, to the minute. Someone has been winding it.', 'But the case is locked. He must have kept the key somewhere close.'],
-            withKey: ['It keeps perfect time, to the minute. Someone has been winding it.', 'The case is locked. The little key from his log looks about the right size.'],
+            thought: ['It keeps perfect time, to the minute. Someone has been winding it.', 'But the case is locked. Mr Vane must have kept the key somewhere close.'],
+            withKey: ['It keeps perfect time, to the minute. Someone has been winding it.', 'The case is locked. The little key from Mr Vane’s log looks about the right size.'],
           },
           // Turned, the key sticks a little: no one has turned it in weeks. Then who winds the clock?
           unlock: { action: 'Turn the key', thought: 'It turns stiffly, as if no one has turned it in weeks.' },
@@ -104,20 +104,20 @@ export const MORNINGS = {
           behind: {
             action: 'Look behind the card', kind: 'photo', title: 'Behind the card, a photograph',
             back: ['M.,', 'her birthday,', '14. XI. 1901'],
-            thought: ['Her birthday, two years ago. A cake with the candles lit, and she is laughing at whoever held the camera.', 'On the back, in his hand: the fourteenth, and XI. The eleventh month.'],
+            thought: ['Her birthday, two years ago. A cake with the candles lit, and she is laughing at whoever held the camera.', 'On the back, in Mr Vane’s hand: the fourteenth, and XI. The eleventh month.'],
           },
         },
       },
       {
-        id: 'drawer', label: "His drawer, locked with four number wheels", art: '.drawer-front', area: { x: 706, y: 626, w: 152, h: 60 },
+        id: 'drawer', label: "Mr Vane’s drawer, locked with four number wheels", art: '.drawer-front', area: { x: 706, y: 626, w: 152, h: 60 },
         closeUp: {
           kind: 'lock', title: 'Locked. Four brass wheels.',
-          thought: ['Four brass wheels. Whatever he kept in here, he did not want it found.', 'He would have set it to numbers he could never forget.'],
+          thought: ['Four brass wheels. Whatever Mr Vane kept in here, he did not want it found.', 'He would have set it to numbers he could never forget.'],
           // Solved: the drawer's notes, and the button that pins them up and goes on [R20.8].
           opened: {
             kind: 'notes', action: 'Pin it up by the codebook',
-            title: 'In the drawer: a page torn from his log', lines: VANE_NOTES,
-            thought: ['He tore this page out of his log and locked it away. Away from whom?', 'Her birthday is nine days from now. She will spend it waiting for a wire.'],
+            title: 'In the drawer: a page torn from Mr Vane’s log', lines: VANE_NOTES,
+            thought: ['He tore it out and locked it away. Away from whom?', 'Her birthday is nine days from now. She will spend it waiting for a wire.'],
           },
         },
       },
@@ -173,12 +173,12 @@ export const MORNINGS = {
     // the key from the logbook, so the way to the date always goes through the log. The calendar says the
     // day is in November, but not which [R20.9].
     riddle: { kind: 'lock', thing: 'drawer', answer: '1411', digits: 4 },
-    wrong: ['No. The drawer will not budge.', 'Not that. A day he could never forget, he wrote.', 'Still shut. It must be written down somewhere in this room.'],
+    wrong: ['No. The drawer will not budge.', 'Not that. A day Mr Vane could never forget, he wrote.', 'Still shut. It must be written down somewhere in this room.'],
     // The likely wrong guesses get a nudge of their own.
     wrongFor: {
-      '2710': 'Not the day he stopped. The day he never forgets.',
-      '0111': 'That is only when he wound the clock.',
-      '1114': 'Month first? He puts the day first everywhere else.',
+      '2710': 'Not the day Mr Vane stopped. The day he never forgets.',
+      '0111': 'That is only when Mr Vane wound the clock.',
+      '1114': 'Month first? Mr Vane puts the day first everywhere else.',
       '1901': 'That is the year. The lock wants a day.',
     },
     cutscene: ['night', 'logbook', 'label'],
@@ -199,7 +199,7 @@ export const MORNINGS = {
     note: {
       kind: 'note', title: 'Tucked in the window frame', action: 'Follow him',
       lines: ['28 Oct. Two o’clock.', 'I cannot answer it, and I will not sit here till three.', 'The causeway runs by the wire to Fenton.', 'E.V.'],
-      thought: ['He ran, in the dark. The causeway is the only way across the marsh, and it runs beside the wire the whole way.'],
+      thought: ['Mr Vane ran, in the dark. The causeway is the only way across the marsh, and it runs beside the wire the whole way.'],
     },
     things: [
       {
@@ -208,7 +208,7 @@ export const MORNINGS = {
         area: [{ x: 690, y: 150, w: 190, h: 110 }, { x: 764, y: 260, w: 32, h: 120 }, { x: 764, y: 510, w: 32, h: 166 }, { x: 796, y: 632, w: 64, h: 92 }],
         closeUp: {
           kind: 'find', picture: 'posts', title: 'Mile nine',
-          thought: ['Nine. There is no station at mile nine, his log said. Only the pole.', 'The wire sings a little in the wind. I do not stand under it for long.'],
+          thought: ['Nine. There is no station at mile nine, Mr Vane’s log said. Only the pole.', 'The wire sings a little in the wind. I do not stand under it for long.'],
           // An ear to the pole: the hum turns into the waltz, then one click (main.js, wireWaltz near).
           listen: { action: 'Put your ear to the pole', thought: 'The wood hums. Then it is three notes I know, his waltz, slow. Then one click, like a key, and only the wind.' },
         },
@@ -225,8 +225,8 @@ export const MORNINGS = {
       {
         id: 'lantern', label: 'A lantern on its side in the reeds', art: '.marsh-lantern', area: { x: 150, y: 752, w: 190, h: 118 },
         closeUp: {
-          kind: 'find', picture: 'lantern', title: 'His lantern',
-          thought: ['His lantern, burnt dry. He went in the dark.', 'He did not wait for morning. He would not sit there till three.'],
+          kind: 'find', picture: 'lantern', title: 'Mr Vane’s lantern',
+          thought: ['Burnt dry. He went in the dark.', 'He did not wait for morning. He would not sit there till three.'],
           gives: { item: 'tape1', code: '.-. --- ---', action: 'Take the scrap', label: 'A piece of the paper tape', thought: 'A scrap of the tape, caught in the reeds. Its marks are even as print.' },
         },
       },
@@ -234,7 +234,7 @@ export const MORNINGS = {
         id: 'boots', label: 'A pair of boots at the edge of the dyke', art: '.marsh-boots', area: { x: 940, y: 742, w: 160, h: 90 },
         closeUp: {
           kind: 'find', picture: 'boots', title: 'At the edge of the dyke',
-          thought: ['His boots, side by side, as if he had only stepped out of them.', 'The water is brown and still. I do not look at it for long.'],
+          thought: ['Mr Vane’s boots, side by side, as if he had only stepped out of them.', 'The water is brown and still. I do not look at it for long.'],
           gives: { item: 'tape3', code: '.- -. .. ... -', wet: true, action: 'Take the scrap', label: 'A wet piece of the paper tape', thought: 'The last of it, at the water’s edge, wet through. The ink has run, but I can read it.' },
         },
       },
@@ -243,7 +243,7 @@ export const MORNINGS = {
         // what the watch was for [R20.2a].
         id: 'watch', label: 'A watch hanging from the pole’s step', art: '.marsh-watch', area: { x: 744, y: 380, w: 84, h: 130 },
         closeUp: {
-          kind: 'find', picture: 'watch', title: 'His watch, hanging from the step',
+          kind: 'find', picture: 'watch', title: 'Mr Vane’s watch, hanging from the step',
           lines: ['E. from M.', 'Ever yours.'],
           thought: ['Stopped at three, the hour it always comes.', 'It took his hand and left his watch behind. It never knew what the watch was for.'],
         },
@@ -264,9 +264,9 @@ export const MORNINGS = {
           // each shows on the tape once it is found, in its place.
           last: '.-. --- --- -- ... / .--. .. .- -. .. ... -',
           pieces: ['tape1', 'tape2', 'tape3'],
-          thought: ['A linesman’s test set. He came out here to ask it, face to face.', 'The tape is torn off after his last question. The wind has had the rest of it.'],
+          thought: ['A linesman’s test set. Mr Vane came out here to ask it, face to face.', 'The tape is torn off after his last question. The wind has had the rest of it.'],
           // With every piece found.
-          whole: ['All of it, pieced together. He wrote down the first of it.', 'The last answer he never did.'],
+          whole: ['All of it, pieced together. Mr Vane wrote down the first of it.', 'The last answer he never did.'],
           opened: {
             action: 'Take the tape',
             thought: ['ROOMS PIANIST. The Rooms wired me at my lodgings. It read the wire as it passed.', 'It wanted the hand that wrote the waltz. Mine.'],
@@ -297,24 +297,24 @@ export const ARC_SLIDES = {
     lines: [
       'Dear Ada,',
       'the sounder called me to the key, and I sent telegrams until dawn.',
-      'Most were ordinary. The last was not: Head Office, asking the man before me why he has not reported.',
+      'Most were ordinary. The last was not: Head Office, asking Mr Vane, the man before me, why he has not reported.',
     ],
   },
-  // What his log says: the first rules, and the bargain he lost [design 21 "The rules"].
+  // What his log says: the first rules, and the terms he lost [design 21 "The rules"].
   logbook: {
     scene: 'logbook', music: true, indoors: true, wind: 0.15, rain: 0.25, drips: 0.4, roomTone: true,
     sounds: [[600, 'paperRustle']],
     lines: [
-      'This morning I read his log. His name is Vane.',
+      'This morning I read the log of Mr Vane, the man before me.',
       'Something on the line answered him, and sent his words back in his own hand.',
-      'It offered him a bargain: one question it could not answer, and he would go free.',
+      'It offered him terms: one question it could not answer, and he would go free.',
       'He asked and asked. It answered every one.',
     ],
   },
   label: {
     scene: 'label', music: true, indoors: true, wind: 0.15, rain: 0.2, roomTone: true,
     lines: [
-      'His record is labelled “Our waltz. E. and M.”',
+      'His record is labelled “Our waltz. E. and M. Vane.”',
       'I remember them, Ada. They danced to it every Saturday.',
       'That June a man recorded me playing it.',
       'I never heard the record until last night.',
@@ -328,8 +328,8 @@ export const ARC_SLIDES = {
     scene: 'tape', music: true, wind: 0.5, wires: 0.7,
     sounds: [[500, 'paperRustle'], [7000, 'curlew']],
     lines: [
-      'Vane asked the line what it wanted, and the answer came back: the hand that wrote the waltz.',
-      'The Rooms wired me at my lodgings, and the wire passed through his station. Then the advertisement went in, in Vane’s hand.',
+      'Mr Vane asked the line what it wanted, and the answer came back: the hand that wrote the waltz.',
+      'The Rooms wired me at my lodgings, and the wire passed through his station. Then the advertisement went in, in Mr Vane’s hand.',
       'Ada, I was sent for.',
     ],
   },

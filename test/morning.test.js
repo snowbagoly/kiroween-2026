@@ -261,8 +261,8 @@ test('morning 1: every close-up ends with a short thought of the pianist, and no
 
 test('morning 1: the likely wrong guesses get a nudge of their own, the rest the plain thoughts in turn [R20.8]', () => {
   const d = MORNINGS[1];
-  assert.match(wrongThought(d, '2710'), /Not the day he stopped/);
-  assert.match(wrongThought(d, '27 10'), /Not the day he stopped/);
+  assert.match(wrongThought(d, '2710'), /Not the day Mr Vane stopped/);
+  assert.match(wrongThought(d, '27 10'), /Not the day Mr Vane stopped/);
   assert.match(wrongThought(d, '0111'), /wound the clock/);
   assert.match(wrongThought(d, '1114'), /Month first/);
   assert.match(wrongThought(d, '1901'), /That is the year/);
@@ -448,7 +448,7 @@ test('morning 2: the note in the window frame, then the marsh, its things in the
   assert.equal(m2.skip, 'Walk back');
   assert.equal(m2.note.action, 'Follow him');
   assert.deepEqual(m2.note.lines, ['28 Oct. Two o’clock.', 'I cannot answer it, and I will not sit here till three.', 'The causeway runs by the wire to Fenton.', 'E.V.']);
-  assert.match(m2.note.thought[0], /^He ran, in the dark\./);
+  assert.match(m2.note.thought[0], /^Mr Vane ran, in the dark\./);
   assert.deepEqual(m2.things.map((t) => t.id), ['posts', 'broken', 'lantern', 'boots', 'watch', 'testset']);
   // It took his hand and left the watch: it never knew what the watch was for [R20.2a].
   assert.deepEqual(m2thing('watch').closeUp.lines, ['E. from M.', 'Ever yours.']);

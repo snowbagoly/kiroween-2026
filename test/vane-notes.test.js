@@ -71,8 +71,9 @@ test('log: eight entries, each rule with the test that found it [R20.9, R20.2a, 
   assert.match(entry('14 Oct.'), /I called it ten times more, to be sure\. It answered every one\.$/);
   // It knows only the wire: the blotter.
   assert.equal(entry('25 Oct.'), '25 Oct. Wrote a word on my blotter and asked it what I had written. It sent back the last word I wired. It knows only the wire.');
-  // It cannot lie: where no one knows, NOT KNOWN is true, so it counts.
+  // It cannot lie: where no one knows, NOT KNOWN is the truth. Vane sees it, he does not rule on it.
   const later = entry('26 Oct, later.');
-  assert.match(later, /It knew\. Asked it what tomorrow brings\. NOT KNOWN, it said\. True, so it counts\.$/);
+  assert.match(later, /It knew\. Asked it what tomorrow brings\. NOT KNOWN, it said\. That is the truth\. No one knows\.$/);
+  assert.ok(!/so it counts/.test(later), 'Vane does not rule on its answers');
   assert.ok(!/the time/.test(later), 'no longer asks the time');
 });

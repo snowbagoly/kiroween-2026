@@ -98,7 +98,7 @@ export const logbookScene = (p, { open = true } = {}) => {
           ${entry(R + 12, 1, '22 Oct.', '09.10', ['Head Office asks why I wired', 'them at three. I was asleep.'], { size: 26, wild: 0.7 })}
           ${entry(R + 12, 3, '24 Oct.', '01.00', ['Played our waltz to keep my', 'nerve. The sounder tapped along', 'in three-four time.'], { size: 26, wild: 1 })}
           ${entry(R + 12, 6, '26 Oct.', '02.40', ['It offered terms. A question it', 'cannot answer, and I go free.', 'If not, it keeps my hand.'], { size: 26, wild: 1.3 })}
-          ${entry(R + 12, 9, '', '03.30', ['The price of wheat? It knew.', 'Tomorrow? NOT KNOWN. True.'], { size: 26, wild: 1.6 })}
+          ${entry(R + 12, 9, '', '03.30', ['The price of wheat? It knew.', 'Tomorrow? NOT KNOWN.'], { size: 26, wild: 1.6 })}
           ${entry(R + 12, 11, '27 Oct.', '03.00', ['It has heard every answer sent.', 'Locked my notes away. The key', 'is the one day I never forget.'], { size: 25, wild: 2, weight: 700 })}
           <!-- A blot where the pen rested, at the end of the last line. -->
           <ellipse cx="${R + 460}" cy="${TOP + 13 * RULE - 30}" rx="9" ry="6" fill="${INK}" opacity=".8"/>
