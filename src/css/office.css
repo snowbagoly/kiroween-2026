@@ -397,6 +397,12 @@
   flex: 1; min-height: 1.25em; border-bottom: 1px solid rgb(42 47 110 / .55);
   font-size: 22px; letter-spacing: .06em; overflow-wrap: anywhere;
 }
+.office .oc-send {
+  flex: none; align-self: center; padding: 4px 10px; border: 0; border-radius: 2px; cursor: pointer;
+  font: 14px/1.1 "IM Fell English SC", serif; letter-spacing: .06em; color: #f1e7cf; background: #3a2f22;
+}
+.office .oc-send:disabled { opacity: .35; cursor: default; }
+.office .oc-send:focus-visible { outline: 2px solid #c9a35a; outline-offset: 2px; }
 .office .oc-answers { min-height: 3.6em; margin-top: 6px; }
 .office .oc-line { margin: 4px 0 0; font-size: 21px; line-height: 1.15; letter-spacing: .05em; overflow-wrap: anywhere; }
 .office .oc-line.hand-vane { color: var(--ink-vane); font-weight: 700; }
@@ -457,11 +463,20 @@ html.reduce-flashing .light-layers .order-dark { transition-duration: 4s; } /* e
 .office .row-role { font-size: 14px; color: var(--o-dim); }
 .office .replay-row { margin: 6px 0 0; }
 .office-stage .thought-line {
+  /* In the open wall above the key, where the eye already is, not down on the desk's edge [R10.3]. */
   position: absolute;
   left: 50%;
-  bottom: 2.4rem;
-  translate: -50% 0;
+  top: 66%;
+  bottom: auto;
+  translate: -50% -50%;
+  width: min(40rem, 90%);
   margin: 0;
+  padding: .55rem 1.2rem;
+  font-size: clamp(1.05rem, 1.7vw, 1.4rem);
+  line-height: 1.35;
+  background: rgb(0 0 0 / .66);
+  box-shadow: 0 0 24px 10px rgb(0 0 0 / .4);
+  text-shadow: 0 1px 2px rgb(0 0 0 / .8);
 }
 
 

@@ -142,7 +142,6 @@ const reader = createPressReader({
   },
   onPressEnd: ({ ms, symbol }) => {
     lastKeyUpAt = now();
-    if (ordering()) game.dispatch({ type: 'INPUT', t: now() }); // a letter is on its way: the question waits for it
     tone?.stop();
     tone = null;
     if (desk) setKeyDown(desk.stage, false);
@@ -257,9 +256,10 @@ window.addEventListener('keydown', (e) => {
 });
 
 // The open order: a typed letter goes onto the question line; while typing, Space parts the words
-// [R18.4, design 19]. The question is asked after a pause (core/game.js).
+// [R18.4, design 19]. Enter sends the question; nothing else does, so a pause never cuts it short.
 window.addEventListener('keydown', (e) => {
   if (!ordering() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+  if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); orderTyping = false; game.dispatch({ type: 'ORDER_SEND' }); return; }
   if (e.target instanceof HTMLButtonElement) return;
   const space = e.code === 'Space' || e.key === ' ';
   if (space && orderTyping) { e.preventDefault(); lastInputAt = now(); game.dispatch({ type: 'ORDER_SPACE' }); return; }
@@ -1327,6 +1327,14 @@ function orderDeps(form) {
     onStopped: () => game.dispatch({ type: 'ORDER_STOPPED' }),
   };
 }
+// The order card's "Send" button [R18.4]. It gives up focus at once, so the next Space keys, not clicks it.
+document.addEventListener('click', (e) => {
+  const send = e.target instanceof Element ? e.target.closest('.order-card .oc-send') : null;
+  if (!send || !ordering()) return;
+  send.blur();
+  orderTyping = false;
+  game.dispatch({ type: 'ORDER_SEND' });
+});
 bus.on('ORDER_SIGN', ({ thought }) => { orderTyping = false; office?.order?.open({ thought }); });
 bus.on('ORDER_TICK', ({ pressure }) => office?.order?.pressure(pressure));
 bus.on('ORDER_LETTER', ({ question }) => office?.order?.question(question));

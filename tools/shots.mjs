@@ -28,7 +28,10 @@ const toStory = (id, then = '') => `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day:
 const space = "window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }))";
 // The order [R18.9]: `receive`, `sign` or `ask` in one click; `ask(q)` writes a question on its line.
 const order = (step) => `${g}.dispatch({ type: 'JUDGE_ORDER', step: '${step}' })`;
-const ask = (q) => `[...'${q}'].forEach((c) => ${g}.dispatch(c === ' ' ? { type: 'ORDER_SPACE' } : { type: 'LETTER', letter: c, t: performance.now() }))`;
+// The question is asked when it is sent [R18.4].
+const ask = (q) => `([...'${q}'].forEach((c) => ${g}.dispatch(c === ' ' ? { type: 'ORDER_SPACE' } : { type: 'LETTER', letter: c, t: performance.now() })), ${g}.dispatch({ type: 'ORDER_SEND' }))`;
+// A question written but not yet sent: its "Send" button live on the card.
+const write = (q) => `[...'${q}'].forEach((c) => ${g}.dispatch(c === ' ' ? { type: 'ORDER_SPACE' } : { type: 'LETTER', letter: c, t: performance.now() }))`;
 
 // Morning 1's shots: the date card, the room, close-ups, the lock, the open drawer, the cutscene.
 function morningShots() {
@@ -157,6 +160,10 @@ const SHOTS = [
   { name: '81-order-answer', setup: `${order('sign')}; setTimeout(() => ${ask('WHAT IS YOUR NAME')}, 900)`, wait: 12500, pause: true },
   { name: '82-order-ada', setup: `${order('sign')}; setTimeout(() => ${ask('WHO IS ADA')}, 900)`, wait: 11000, pause: true },
   { name: '83-order-kept', setup: order('ask'), wait: 30000, pause: true },
+  { name: '92-order-unsent', setup: `${order('sign')}; setTimeout(() => ${write('WHERE IS')}, 900)`, wait: 6500, pause: true },
+  { name: '93-thought-1100', width: 1100, height: 900, setup: `${order('sign')}; setTimeout(() => ${ask('WHO IS ADA')}, 900)`, wait: 11000, pause: true },
+  { name: '94-thought-1920', width: 1920, height: 1080, setup: `${order('sign')}; setTimeout(() => ${ask('WHO IS ADA')}, 900)`, wait: 11000, pause: true },
+  { name: '95-thought-360', width: 360, height: 800, setup: `${order('sign')}; setTimeout(() => ${ask('WHO IS ADA')}, 900)`, wait: 6000, pause: true },
   { name: '85-order-360', width: 360, height: 800, setup: `${order('sign')}; setTimeout(() => ${ask('WHERE ARE YOU')}, 900)`, wait: 11000, pause: true },
   { name: '84-order-last', setup: `${order('ask')}; setTimeout(() => ${g}.dispatch({ type: 'ORDER_STOPPED' }), 400)`, wait: 3200, pause: true },
   // The epilogue [R20.11]: `?epilogue` plays it; Space moves on a slide. Each slide with its letter written.

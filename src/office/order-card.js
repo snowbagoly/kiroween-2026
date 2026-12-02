@@ -18,7 +18,7 @@ export function orderCardHtml() {
   <p class="oc-order"><span class="oc-text">${ORDER_TEXT}</span><span class="oc-sig">VN</span></p>
   <div class="oc-form">
     <p class="oc-advert" aria-hidden="true">${advertHtml()}</p>
-    <p class="oc-ask"><span class="oc-label">Ask it</span><span class="oc-question" aria-live="polite"></span></p>
+    <p class="oc-ask"><span class="oc-label">Ask it</span><span class="oc-question" aria-live="polite"></span><button type="button" class="oc-send" disabled title="Send the question (Enter)">Send</button></p>
     <div class="oc-answers" aria-live="polite"></div>
   </div>
 </article>`;
@@ -36,7 +36,8 @@ export function mountOrderCard(spot) {
     // How much of the advertisement the sounder has tapped this time round.
     advert(n) { letters.forEach((l, i) => l.classList.toggle('on', i < n)); },
     get advertLength() { return letters.length; },
-    question(text) { $('.oc-question').textContent = text; },
+    // The question line, and its "Send" button, live only while there is something to send [R18.4].
+    question(text) { $('.oc-question').textContent = text; $('.oc-send').disabled = !String(text ?? '').trim(); },
     // A new answer line, written letter by letter as it is tapped. `hand`: 'vane' for his ink, 'operator'
     // for the operator's own (its answers are in their hand), null for the ordinary form ink.
     line({ hand = 'operator', question = '' } = {}) {

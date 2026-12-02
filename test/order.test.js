@@ -4,7 +4,7 @@ import { createGame } from '../src/core/game.js';
 import { defaultData } from '../src/core/settings.js';
 import {
   createOrder, answerFor, isAboutLove, hasAda, pressure, attemptsFor, thoughtFor,
-  ORDER_THOUGHTS, LOVE_WORDS, LAST_TELEGRAM, ADVERT, SIGN_DELAY_MS, QUESTION_PAUSE_MS,
+  ORDER_THOUGHTS, LOVE_WORDS, LAST_TELEGRAM, ADVERT, SIGN_DELAY_MS, SEND_HINT_MS,
   FIRST_HINT_MS, LETTER_HINT_MS, LETTER_HINT_EVERY_MS, VANE_GOODNIGHT, WIFE_QUESTION, isWordGap,
 } from '../src/director/order.js';
 import { createHand } from '../src/core/hand.js';
@@ -36,7 +36,7 @@ function finish(g) {
   for (let i = 0; i < 2000 && g.state.screen === 'waiting' && g.state.done < 5; i++) g.dispatch({ type: 'TICK', ms: 1000 });
 }
 const ticks = (g, ms, step = 200) => { const out = []; for (let t = 0; t < ms; t += step) out.push(...g.dispatch({ type: 'TICK', ms: step })); return out; };
-const ask = (g, q) => { for (const c of q.replace(/ /g, '')) g.dispatch({ type: 'LETTER', letter: c }); return ticks(g, QUESTION_PAUSE_MS + 200); };
+const ask = (g, q) => { for (const c of q.replace(/ /g, '')) g.dispatch({ type: 'LETTER', letter: c }); return [...ticks(g, 400), ...g.dispatch({ type: 'ORDER_SEND' })]; };
 
 test('order: isAboutLove takes the words of love, whole, and not GLOVE or CLOVER [R18.4]', () => {
   for (const w of LOVE_WORDS) assert.ok(isAboutLove(`WHO IS YOUR ${w}`), w);
@@ -244,14 +244,17 @@ test('order: Judge "receive it" puts the order on the desk as Day 3\'s 3rd messa
   assert.equal(g.state.msgIndex, 2);
 });
 
-test('order: a key press holds the question open; Space and Backspace part and clear it [R18.4]', () => {
+test('order: a question is asked only when sent, however long the pause; Space and Backspace part and clear it [R18.4]', () => {
   const o = createOrder();
   o.given();
   o.open();
+  assert.deepEqual(o.send(HEARD), [], 'a blank line sends nothing');
+  o.letter('E');
+  // One letter and a long pause: still not asked (it used to be, after 2 s).
+  for (let i = 0; i < 60; i++) assert.deepEqual(o.tick(1000, { heard: HEARD }).filter((e) => e.type === 'answer'), []);
+  assert.equal(o.state.question, 'E');
+  o.clear();
   for (const c of 'WHO') o.letter(c);
-  o.tick(QUESTION_PAUSE_MS - 200, { heard: HEARD });
-  o.pressed(); // the key is down: a letter is on its way
-  assert.deepEqual(o.tick(QUESTION_PAUSE_MS - 200, { heard: HEARD }).filter((e) => e.type === 'answer'), []);
   assert.equal(o.space(), true);
   assert.equal(o.space(), false); // one space between words
   for (const c of 'ARE') o.letter(c);
@@ -309,8 +312,10 @@ test('order: keyed with the hand\'s own gaps, a question has no spaces but at wo
   key('WHO IS ADA');
   assert.ok(!out.some((e) => e.type === 'ORDER_ANSWER'), 'not asked before the last letter');
   assert.equal(g.state.order.question, 'WHO IS ADA');
-  const ev = ticks(g, QUESTION_PAUSE_MS + 200);
+  assert.ok(!ticks(g, 10000).some((e) => e.type === 'ORDER_ANSWER'), 'a pause never sends it');
+  const ev = g.dispatch({ type: 'ORDER_SEND' });
   assert.equal(ev.find((e) => e.type === 'ORDER_ANSWER').kind, 'ada');
+  assert.deepEqual(g.dispatch({ type: 'ORDER_SEND' }).filter((e) => e.type === 'ORDER_ANSWER'), [], 'sent once; the line is blank again');
   // A slow hand: the letter comes long after the release, and the question still waits for it.
   const slow = createHand({ dot: 260, dash: 800 });
   g.dispatch({ type: 'LETTER', letter: 'W' });
@@ -361,4 +366,21 @@ test('order: a restarted day is never heard twice [R18.4, R5.6a]', () => {
   // A Judge jump back to Day 2 forgets Day 3 and Day 2 as well.
   g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' });
   assert.equal(g.state.carried.length, 0, 'jumped to, Day 1 was never played');
+});
+
+test('order: a question left unsent brings, once, the thought that it must be sent [R18.4]', () => {
+  const o = createOrder();
+  o.given();
+  o.open();
+  const hints = (ms) => o.tick(ms, { heard: HEARD }).filter((e) => e.type === 'hint' && e.kind === 'send');
+  assert.deepEqual(hints(SEND_HINT_MS * 2), [], 'not while the line is blank');
+  for (const c of 'WHERE') o.letter(c);
+  assert.deepEqual(hints(SEND_HINT_MS - 500), []);
+  o.letter('S'); // still writing: the wait starts again
+  assert.deepEqual(hints(SEND_HINT_MS - 500), []);
+  const h = hints(600);
+  assert.equal(h.length, 1);
+  assert.equal(h[0].text, ORDER_THOUGHTS.send);
+  o.letter('X');
+  assert.deepEqual(hints(SEND_HINT_MS * 3), [], 'only once');
 });

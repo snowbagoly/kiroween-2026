@@ -557,7 +557,8 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     order: {
       TICK: tick,
       LETTER(e) { if (s.order.letter(e.letter)) emit('ORDER_LETTER', { question: s.order.state.question }); },
-      INPUT() { s.order.pressed(); }, // a letter being keyed holds the question open
+      // The question is asked only when it is sent [R18.4].
+      ORDER_SEND() { for (const ev of s.order.send(heard())) emitOrder(ev); },
       ORDER_SPACE() { if (s.order.space()) emit('ORDER_LETTER', { question: s.order.state.question }); },
       ORDER_CLEAR() { if (s.order.clear()) emit('ORDER_CLEARED'); },
       // The scene has played its failed answer to the end [R18.6].

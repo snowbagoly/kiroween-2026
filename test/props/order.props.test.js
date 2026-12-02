@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import {
   answerFor, isAboutLove, pressure, createOrder, attemptsFor, LOVE_WORDS, LOVE_NOT, SELF_ANSWERS, NOT_KNOWN, WHO_IS_ADA,
-  QUESTION_PAUSE_MS, SIGN_DELAY_MS, LOVE_IDS, ATTEMPT_SPEED,
+  SIGN_DELAY_MS, LOVE_IDS, ATTEMPT_SPEED,
 } from '../../src/director/order.js';
 import { orderDim, ORDER_DIM_MAX } from '../../src/director/order-scene.js';
 import { RUNS } from './arbitraries.js';
@@ -98,7 +98,7 @@ const step = fc.oneof(
   fc.record({ t: fc.constant('letter'), c: fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZ') }),
   fc.record({ t: fc.constant('space') }),
   fc.record({ t: fc.constant('clear') }),
-  fc.record({ t: fc.constant('press') }),
+  fc.record({ t: fc.constant('send') }),
   fc.record({ t: fc.constant('tick'), ms: fc.integer({ min: 0, max: 3000 }) }),
 );
 test('R18.3: the order stays open until a question about love, and then is kept', () => {
@@ -114,17 +114,19 @@ test('R18.3: the order stays open until a question about love, and then is kept'
       if (st.t === 'letter') o.letter(st.c);
       else if (st.t === 'space') o.space();
       else if (st.t === 'clear') o.clear();
-      else if (st.t === 'press') o.pressed();
+      else if (st.t === 'send') out = o.send(h);
       else out = o.tick(st.ms, { allDone: true, heard: h });
+      // Only a send asks: time alone never answers or keeps a question [R18.4].
+      if (st.t === 'tick') assert.ok(!out.some((e) => e.type === 'answer' || e.type === 'kept'));
       const kept = out.find((e) => e.type === 'kept');
       if (kept) assert.equal(isAboutLove(kept.question), true);
       for (const e of out.filter((x) => x.type === 'answer')) assert.equal(isAboutLove(e.question), false);
-      if (st.t === 'tick' && before && !kept && o.phase !== 'open') assert.fail('closed without love');
+      if (st.t === 'send' && before.trim() && !kept && o.phase !== 'open') assert.fail('closed without love');
     }
     if (o.phase === 'open') {
       o.clear();
       for (const c of 'WHODOYOULOVE') o.letter(c);
-      const out = o.tick(QUESTION_PAUSE_MS, { allDone: true, heard: h });
+      const out = o.send(h);
       assert.ok(out.some((e) => e.type === 'kept'));
       assert.equal(o.phase, 'failing');
     }

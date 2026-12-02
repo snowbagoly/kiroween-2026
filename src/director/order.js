@@ -11,11 +11,11 @@ export const ORDER_TEXT = 'ASK IT WHAT IT CANNOT ANSWER';
 // The sign: the sounder sends this by itself, in the player's own hand [R18.2].
 export const ADVERT = 'NIGHT OPERATOR WANTED RELAY STATION LOWER MARSH';
 export const SIGN_DELAY_MS = 3000; // after the day's last message is done [R18.2]
-export const QUESTION_PAUSE_MS = 2000; // a pause this long ends a question [R18.4]
 // Keyed, a pause between two letters this many times the hand's letter gap is a space between words: a
 // word gap in Morse is 7 units to a letter gap's 3 [R18.4, R3.3].
 export const WORD_GAP_LETTER_GAPS = 2;
 export const isWordGap = (quietMs, letterGapMs) => Number(quietMs) >= WORD_GAP_LETTER_GAPS * Number(letterGapMs);
+export const SEND_HINT_MS = 8000; // a question left unsent this long: "Nothing goes down the wire until I send it." [R18.4]
 export const FIRST_HINT_MS = 20000; // "What has it never had?" [R18.3]
 export const LETTER_HINT_MS = 90000; // "Dearest Ada," lit, "Who has it ever loved?" ...
 export const LETTER_HINT_ANSWERS = 4; // ... or at the 4th answer, whichever is first
@@ -41,6 +41,7 @@ export const ORDER_THOUGHTS = {
   write: 'Mrs Vane. It sends her Mr Vane’s goodnights. But does it love her?',
   shared: 'It knows the world. Every answer ever wired. Not the world, then.',
   unknown: 'True. It cannot lie. So it has a true answer, or none at all.',
+  send: 'It waits. Nothing goes down the wire until I send it.',
   kept: 'Every one of them was someone else’s. It has no one, and it does not even know it.',
   last: 'The bell. No one at the counter. Only the smell of Mr Vane’s pipe.',
 };
@@ -163,12 +164,12 @@ export function attemptsFor(heard = {}) {
 // The order's states (design 19): idle -> given -> open -> failing -> last -> done. `tick` and `letter`
 // return what happened, as a list of `{ type, ... }`; game.js emits them.
 export function createOrder() {
-  const s = { phase: 'idle', signMs: 0, openMs: 0, question: '', quietMs: 0, answered: 0, kinds: new Set(), never: false, letterAt: null };
+  const s = { phase: 'idle', signMs: 0, openMs: 0, question: '', waitMs: 0, sendHinted: false, answered: 0, kinds: new Set(), never: false, letterAt: null };
 
   function ask(heard) {
-    const question = s.question;
+    const question = s.question.trim();
     s.question = '';
-    s.quietMs = 0;
+    s.waitMs = 0;
     const a = answerFor(question, heard);
     if (a.kind === 'love') {
       s.phase = 'failing';
@@ -209,12 +210,11 @@ export function createOrder() {
       }
       if (s.phase !== 'open') return [];
       s.openMs += dt;
-      let out = [];
-      if (s.question) {
-        s.quietMs += dt;
-        if (s.quietMs >= QUESTION_PAUSE_MS) out = ask(heard);
-      }
-      return s.phase === 'open' ? out.concat(hints()) : out;
+      const out = [];
+      // A question written and left: once, the operator remembers that it must be sent.
+      if (s.question.trim()) s.waitMs += dt;
+      if (!s.sendHinted && s.question.trim() && s.waitMs >= SEND_HINT_MS) { s.sendHinted = true; out.push({ type: 'hint', kind: 'send', text: ORDER_THOUGHTS.send }); }
+      return out.concat(hints());
     },
     // The sign: the order opens, with no time limit [R18.2, R18.3]. Once only.
     open() {
@@ -227,7 +227,7 @@ export function createOrder() {
       const c = String(ch ?? '').toUpperCase();
       if (s.phase !== 'open' || !/^[A-Z]$/.test(c)) return false;
       s.question += c;
-      s.quietMs = 0;
+      s.waitMs = 0;
       return true;
     },
     // A space between words: the Space bar while the player types, or a long pause between two
@@ -235,13 +235,17 @@ export function createOrder() {
     space() {
       if (s.phase !== 'open' || !s.question || s.question.endsWith(' ')) return false;
       s.question += ' ';
-      s.quietMs = 0;
+      s.waitMs = 0;
       return true;
     },
-    // The key goes down: a letter is on its way, so the pause that ends a question starts again.
-    pressed() { if (s.phase === 'open') s.quietMs = 0; },
+    // The player sends the question: Enter, or the card's "Send" button. Only then is it asked, however
+    // long they stop between letters [R18.4]. A blank line sends nothing.
+    send(heard) {
+      if (s.phase !== 'open' || !s.question.trim()) return [];
+      return ask(heard);
+    },
     // Backspace clears the question line.
-    clear() { if (s.phase !== 'open' || !s.question) return false; s.question = ''; s.quietMs = 0; return true; },
+    clear() { if (s.phase !== 'open' || !s.question) return false; s.question = ''; s.waitMs = 0; return true; },
     // A whole question at once (the Judge's "ask it").
     askNow(question, heard) {
       if (s.phase !== 'open') return [];
