@@ -21,6 +21,9 @@ const CHROME = process.env.CHROME ?? (process.platform === 'darwin'
 // The Judge panel and its welcome card are hidden; `test=1` gives the page hook.
 const HIDE_JUDGE = '.judge-panel, .judge-welcome { display: none !important; }';
 const g = 'window.__nightShift.game';
+// Night Shift Day 3, skipped on to the story telegram with this id.
+// `then` runs once it is on the desk (the office is drawn first).
+const toStory = (id, then = '') => `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3, mode: 'night' }); setTimeout(() => { for (let i = 0; i < 20 && !(${g}.state.screen === 'playing' && ${g}.state.message?.id === '${id}'); i++) ${g}.dispatch({ type: 'JUDGE_SKIP' }); ${then} }, 800)`;
 
 // Morning 1's shots: the date card, the room, close-ups, the lock, the open drawer, the cutscene.
 function morningShots() {
@@ -129,6 +132,10 @@ const SHOTS = [
   { name: '14-day-shift-1100', width: 1100, height: 900, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
   { name: '15-day-shift-rest', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'day' }); setTimeout(() => ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }), 600)`, wait: 2500 },
   { name: '12-day-shift-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' })`, wait: 2000 },
+  // The story's telegrams [R20.5a]: Day 3's order in Vane's dark ink, half written down, and the form
+  // in the operator's own ink. `toStory` skips Day 3 on to a telegram; letters are then typed in.
+  { name: '73-hand-vane', setup: toStory('s3-order', `for (const l of ${g}.state.message.letters.slice(0, 14)) { const s = ${g}.state; ${g}.dispatch({ type: 'HEARD', msgIndex: s.msgIndex, index: s.pos }); ${g}.dispatch({ type: 'LETTER', letter: l, t: performance.now() }); }`), wait: 2600 },
+  { name: '74-hand-operator', setup: toStory('s3-still'), wait: 3200, pause: true }, // `pause`: its thought caught mid-fade
   // Morning 1 [R20.6 to R20.9]: `?morning=1` opens it, `&cutscene` goes straight to its slides.
   ...morningShots(),
   // Morning 2 [R20.10]: `?morning=2`.
