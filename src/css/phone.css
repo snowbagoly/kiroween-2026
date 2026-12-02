@@ -98,6 +98,11 @@
   .office .codebook-spot { grid-area: clock; justify-self: end; align-self: start; position: relative; width: 104px; height: 126px; margin: 22px 2px 0 0; padding: 0; z-index: 2; rotate: 2deg; }
   .office .codebook-spot .morse-chart { position: absolute; top: 0; left: 0; width: 260px; transform: scale(.4); transform-origin: 0 0; cursor: zoom-in; }
   .codebook-zoom .morse-chart { zoom: 1; width: 260px; transform: scale(1.25); }
+  /* Vane's notes hang small under the codebook, beside the form; the letter to Ada lies on the desk
+     between the lamp and the galvanometer [R20.9, R20.15]. */
+  .office .codebook-spot .vane-notes { position: absolute; left: 54px; top: 126px; margin: 0; width: 150px; --vn-size: 9.5px; transform: scale(.31); transform-origin: 0 0; }
+  .office .ada-letter { grid-area: sounder / 2; justify-self: start; align-self: end; width: 72px; height: 44px; margin: 0 0 6px -6px; order: 0; z-index: 1; }
+  .office .ada-letter .al-sheet { width: 230px; transform-origin: 0 0; transform: scale(.31) rotateX(50deg) rotate(-5deg); }
 
   /* While a message is received, the A to Z keys replace the Morse key [R15.2]. */
   .office.typing .office-key { display: none; }

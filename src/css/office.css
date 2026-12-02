@@ -288,6 +288,80 @@
 :is(.office, .codebook-zoom) .morse-chart h2 { font: 16px "IM Fell English SC", serif; letter-spacing: .15em; border-bottom-color: rgb(27 18 10 / .4); }
 :is(.office, .codebook-zoom) .morse-chart i { background: var(--o-ink); }
 
+/* ---- Vane's notes beside the codebook [design 8, R20.9] ---- */
+/* A page torn from his log: ledger paper with blue rules and a red margin, torn along the top, pinned
+   to the wall above the calendar, his rules in his dark ink. A click holds it up close. */
+:is(.office, .codebook-zoom) .vane-notes {
+  --vn-paper: #d9cba3;
+  --vn-paper-dark: #c7b68a; /* the darker end: the contrast test reads it [R10.4] */
+  --vn-size: 9.5px;
+  position: relative;
+  width: 150px;
+  margin: 0;
+  padding: 1.9em 1em 1em 2.2em;
+  font: 500 var(--vn-size)/1.35 "Caveat", cursive;
+  color: var(--ink-vane);
+  background:
+    linear-gradient(90deg, transparent 1.45em, rgb(170 60 50 / .45) 1.45em calc(1.45em + 1px), transparent calc(1.45em + 1px)),
+    repeating-linear-gradient(transparent 0 calc(1.35em - 1px), rgb(70 100 150 / .22) calc(1.35em - 1px) 1.35em) 0 .5em / 100% 1.35em,
+    linear-gradient(170deg, var(--vn-paper), var(--vn-paper-dark));
+  box-shadow: 0 10px 22px rgb(0 0 0 / .65), inset 0 0 22px rgb(110 80 30 / .3);
+  /* The torn top edge. */
+  clip-path: polygon(0 3%, 6% 1%, 12% 3.5%, 19% .5%, 27% 3%, 34% 1.5%, 42% 4%, 50% 1%, 57% 3%, 65% .5%, 73% 3.5%, 81% 1.5%, 88% 4%, 94% 1%, 100% 3%, 100% 100%, 0 100%);
+  rotate: 2.5deg;
+  cursor: zoom-in;
+}
+:is(.office, .codebook-zoom) .vane-notes ol { margin: 0; padding: 0; list-style: none; }
+/* The writing keeps to the rules: one rule a line, each of his rules hanging in from its first word. */
+:is(.office, .codebook-zoom) .vane-notes li { padding-left: .8em; text-indent: -.8em; }
+/* The last line, in a shakier hand. */
+:is(.office, .codebook-zoom) .vane-notes .vn-last { margin: 1.35em 0 0; font-weight: 700; rotate: -2deg; transform-origin: 0 0; }
+/* The brass pin, as on the codebook. */
+.office .vane-notes::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f0d79a, #7a5a1e);
+  box-shadow: 1px 2px 2px rgb(0 0 0 / .6);
+}
+/* On the wall: up and to the right of the codebook, above the calendar. */
+.office .codebook-spot .vane-notes { position: absolute; left: calc(100% + 30px); top: -134px; }
+.office .vane-notes[hidden] { display: none; }
+/* Held up close: larger type rather than zoom, so it reads easily. */
+.codebook-zoom { --ink-vane: #1a120c; }
+.codebook-zoom .vane-notes { --vn-size: 23px; width: min(440px, 90vw); cursor: zoom-out; animation: lift .2s ease-out; }
+
+/* ---- The letter to Ada on the desk [design 8, R20.15] ---- */
+/* A sheet lying on the desk to the left of the key, in the lamplight, "Dearest Ada," in the operator's
+   own ink and a few lines under it too small to read. */
+.office .ada-letter {
+  position: absolute;
+  left: -262px;
+  bottom: 14px;
+  z-index: 2;
+  width: 230px;
+  perspective: 700px;
+  pointer-events: none;
+}
+.office .al-sheet {
+  padding: 14px 18px 18px;
+  background: linear-gradient(175deg, #e9dfc4, #d6c79f);
+  box-shadow: 0 10px 14px rgb(0 0 0 / .55);
+  transform-origin: 50% 100%;
+  transform: rotateX(56deg) rotate(-5deg);
+}
+.office .al-head { margin: 0 0 6px; font: 600 26px/1 "Caveat", cursive; color: var(--ink-letter); transition: text-shadow 2s, color 2s; }
+.office .al-line { display: flex; flex-wrap: wrap; gap: 5px; height: 13px; align-items: center; }
+.office .al-line i { display: block; height: 2px; border-radius: 1px; background: var(--ink-letter); opacity: .55; }
+/* Its first line catches the light (the order's last help) [R18.3]. */
+.office .ada-letter.lit .al-head { text-shadow: 0 0 10px rgb(255 214 150 / .95), 0 0 2px rgb(255 230 180 / .9); }
+.office .ada-letter.lit .al-sheet { box-shadow: 0 10px 14px rgb(0 0 0 / .55), 0 0 40px rgb(255 214 150 / .35); }
+
 /* ---- The work: the HUD line, the tape and the replay button ---- */
 .office .office-hud { margin: 0 0 18px; }
 .office .hud-label {
@@ -639,6 +713,9 @@ html.reduce-flashing .light-layers .gaze.on { transition-duration: .8s; }
   .office .station { order: 4; }
   .office .galvanometer { order: 5; width: 160px; }
   .office .codebook-spot { order: 6; padding-bottom: 2rem; }
+  /* Vane's notes hang under the codebook, the letter lies under the key [R20.9, R20.15]. */
+  .office .codebook-spot .vane-notes { position: relative; left: auto; top: auto; margin: 24px auto 0; width: min(240px, 80vw); --vn-size: 15px; }
+  .office .ada-letter { position: relative; left: auto; bottom: auto; order: 4; margin-top: -8px; }
   .office .window-wrap, .office .room-clock, .office .desk-lamp, .office .room-calendar, .office .sunlight { display: none; }
   .office .station { margin-top: 24px; padding-bottom: 12px; }
   .office .station::before { display: none; }

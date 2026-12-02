@@ -37,6 +37,7 @@ function morningShots() {
     { name: '21-morning-date', query: '&morning=1', wait: 600, pause: true },
     { name: '22-morning-room', query: '&morning=1', wait: 4500 },
     { name: '23-morning-logbook', query: '&morning=1', setup: `setTimeout(() => ${click('logbook')}, 500)`, wait: 1500 },
+    { name: '79-morning-logbook-360', width: 360, height: 800, query: '&morning=1', setup: `setTimeout(() => ${click('logbook')}, 500)`, wait: 1500 },
     { name: '24-morning-coat', query: '&morning=1', setup: `setTimeout(() => ${click('coat')}, 500)`, wait: 1500 },
     { name: '25-morning-record', query: '&morning=1', setup: `setTimeout(() => ${click('record')}, 500)`, wait: 1500 },
     { name: '26-morning-calendar', query: '&morning=1', setup: `setTimeout(() => ${click('calendar')}, 500)`, wait: 1500 },
@@ -136,6 +137,12 @@ const SHOTS = [
   // in the operator's own ink. `toStory` skips Day 3 on to a telegram; letters are then typed in.
   { name: '73-hand-vane', setup: toStory('s3-order', `for (const l of ${g}.state.message.letters.slice(0, 14)) { const s = ${g}.state; ${g}.dispatch({ type: 'HEARD', msgIndex: s.msgIndex, index: s.pos }); ${g}.dispatch({ type: 'LETTER', letter: l, t: performance.now() }); }`), wait: 2600 },
   { name: '74-hand-operator', setup: toStory('s3-still'), wait: 3200, pause: true }, // `pause`: its thought caught mid-fade
+  // What the story leaves in the office [R20.9, R20.15]: Vane's notes on the wall from Day 2 (on the wall,
+  // held up close, at 360 px) and the letter to Ada on the desk from Day 1.
+  { name: '75-notes-day2', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' })`, wait: 2000 },
+  { name: '76-notes-enlarged', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' }); setTimeout(() => document.querySelector('.office .vane-notes').click(), 800)`, wait: 2000 },
+  { name: '77-notes-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' })`, wait: 2000 },
+  { name: '78-letter-day1', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })`, wait: 2000 },
   // Morning 1 [R20.6 to R20.9]: `?morning=1` opens it, `&cutscene` goes straight to its slides.
   ...morningShots(),
   // Morning 2 [R20.10]: `?morning=2`.

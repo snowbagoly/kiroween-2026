@@ -22,6 +22,8 @@ import { createPressReader, attachKeyboard } from './input/keyboard.js';
 import { attachPointer } from './input/pointer.js';
 import { mountTouchKeys } from './ui/touch-keys.js';
 import { mountMorseChart } from './office/codebook.js';
+import { mountVaneNotes } from './office/vane-notes.js';
+import { mountLetter } from './office/letter.js';
 import { mountOffice, setKeyDown, setSounderDown } from './office/room.js';
 import { mountBird, mountRainbow } from './office/daylight.js';
 import { mountForm, mountTape, wordStarts, formatTime } from './office/forms.js';
@@ -179,12 +181,12 @@ window.addEventListener('pointerdown', (e) => {
 });
 
 // The codebook card: a click holds it up close, a click or Esc puts it back [R3.1a]. No letter key,
-// since the letters are needed for typing received messages.
+// since the letters are needed for typing received messages. Vane's notes beside it are held up the
+// same way (`card`) [R20.9].
 let codebookZoom = null;
-function toggleCodebook(open = !codebookZoom) {
+function toggleCodebook(open = !codebookZoom, card = office?.codebookSpot.querySelector('.morse-chart')) {
   codebookZoom?.remove();
   codebookZoom = null;
-  const card = office?.codebookSpot.querySelector('.morse-chart');
   if (!open || !card) return;
   codebookZoom = document.createElement('div');
   codebookZoom.className = 'codebook-zoom';
@@ -723,6 +725,11 @@ function buildDesk(s) {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: letter.toLowerCase(), cancelable: true })));
   const chart = mountMorseChart(office.codebookSpot);
   chart.addEventListener('click', () => toggleCodebook());
+  // Night Shift: Vane's notes beside the codebook from Day 2 [R20.9, R20.12], and the letter to Ada
+  // on the desk from Day 1 [R20.15]. Day Shift has neither.
+  office.notes = daylight ? null : mountVaneNotes(office.codebookSpot, { mode: s.mode });
+  office.notes?.el.addEventListener('click', () => toggleCodebook(true, office.notes.el));
+  office.letter = mountLetter(office.office.querySelector('.centre'), { mode: s.mode });
   // The message is a telegram form on the desk, and each press goes onto the paper tape [R3.1, R3.4a].
   office.tape = mountTape(office.work);
   if (daylight) {
@@ -762,6 +769,7 @@ function buildDesk(s) {
 function renderRun(s) {
   if (!desk || desk.mode !== s.mode) buildDesk(s);
   office?.setDay(s.day);
+  office?.notes?.setDay(s.day);
   desk.hud.textContent = hudLabel(s.mode, s.day) + (s.clock ? ` · ${s.clock.time}` : '');
   if (judge) desk.hud.insertAdjacentHTML('afterbegin', '<span class="judge-badge">JUDGE</span> '); // [R13.2]
   if (s.screen === 'tutorial') {

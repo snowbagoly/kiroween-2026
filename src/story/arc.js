@@ -9,7 +9,7 @@ export const VANE_NOTES = [
   'It must answer every call. It cannot keep silent.',
   'It can only give back what it has heard. It cannot make anything.',
   'It knows only what comes down the wire. Never what is kept off it.',
-  'It keeps to its terms, to the letter. Ask it a question it cannot answer, and it must let you go.',
+  'It keeps to its terms, to the letter. It cannot lie. Ask it a question it cannot answer, and it must let you go.',
   'It has heard every answer ever sent down this wire. I have no questions left.',
 ];
 
@@ -34,14 +34,16 @@ export const MORNINGS = {
         closeUp: {
           kind: 'page', title: 'Station 7. Log.', chaos: true, // his hand loses its hold, entry by entry
           lines: [
-            // He finds its rules one by one, and loses its terms: every question he asks, it has heard
-            // answered on the wire [design 21 "The rules"].
-            '14 Oct. Mile nine answered my call. There is no station at mile nine.',
+            // He finds its rules one by one, each by a test (14 Oct: it must answer; 20 Oct: it gives back
+            // what it hears; 25 Oct: it knows only the wire; 26 Oct, later: it cannot lie), and loses its
+            // terms: every question he asks, it has heard answered on the wire [R20.2a, design 21 "The rules"].
+            '14 Oct. Mile nine answered my call. There is no station at mile nine. I called it ten times more, to be sure. It answered every one.',
             '20 Oct. It sends back what I send. Late, and in my own hand.',
             '22 Oct. Head Office asks why I wired them at three in the morning. I was asleep.',
             '24 Oct. Played our waltz to keep my nerve. The sounder tapped along in three-four time.',
+            '25 Oct. Wrote a word on my blotter and asked it what I had written. It sent back the last word I wired. It knows only the wire.',
             '26 Oct. It offered terms. A question it cannot answer, and I go free. If not, it keeps my hand.',
-            '26 Oct, later. Asked it the price of ~~corn~~ wheat. It knew. Asked it the time. It knew.',
+            '26 Oct, later. Asked it the price of ~~corn~~ wheat. It knew. Asked it what tomorrow brings. NOT KNOWN, it said. True, so it counts.',
             '27 Oct. It has heard every answer. I have no questions left. Locked my ~~no~~ notes away. Set the lock to the one day I never forget.',
           ],
           thought: ['His hand is so steady on the first page. By the last, it runs right off the lines.', 'The one day he never forgets. A date, then. But whose?'],
