@@ -9,7 +9,8 @@
 /* Any touch screen, upright or sideways [R15.4]: a long press never selects text or opens the
    magnifier or the menu, and a quick second tap never zooms the page (Safari on iPhone). */
 @media (pointer: coarse) {
-  html { touch-action: manipulation; }
+  /* On every element: Safari on iPhone does not take it from the page alone. */
+  *, *::before, *::after { touch-action: manipulation; }
   html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   input, textarea { -webkit-user-select: text; user-select: text; }
 }
@@ -95,12 +96,12 @@
     margin: 4px auto 0;
     padding: 6px 4% 14px;
     box-sizing: border-box;
-    touch-action: none;
+    touch-action: manipulation; /* not none: Safari then sends touches it will not let us cancel */
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
   }
-  .office .station, .office .office-sounder { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .office .station, .office .office-sounder { touch-action: manipulation; /* not none: Safari then sends touches it will not let us cancel */ -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* The codebook hangs small beside the clock; a tap holds it up close, as on a computer [R3.1a]. */
   /* Shrunk with a transform in a box of its shrunk size; CSS zoom is not to be trusted on phones. */
   .office .codebook-spot { grid-area: clock; justify-self: end; align-self: start; position: relative; width: 104px; height: 126px; margin: 22px 2px 0 0; padding: 0; z-index: 2; rotate: 2deg; }
@@ -124,7 +125,7 @@
     align-items: center;
     gap: 6px;
     margin: 10px -6px 12px;
-    touch-action: none;
+    touch-action: manipulation; /* not none: Safari then sends touches it will not let us cancel */
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
@@ -141,7 +142,7 @@
     color: #1b120a;
     font: 700 16px/1 "Special Elite", "Courier New", monospace;
     box-shadow: 0 3px 0 #1b120a, 0 5px 6px rgb(0 0 0 / .5);
-    touch-action: none;
+    touch-action: manipulation; /* not none: Safari then sends touches it will not let us cancel */
   }
   .tk-key.struck { translate: 0 3px; box-shadow: 0 0 0 #1b120a, 0 2px 3px rgb(0 0 0 / .5); }
 }

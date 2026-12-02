@@ -177,6 +177,20 @@ const phoneMode = () => window.matchMedia?.('(pointer: coarse), (max-width: 600p
 document.addEventListener('selectstart', (e) => {
   if (window.matchMedia?.('(pointer: coarse)').matches && !e.target.closest?.('input, textarea')) e.preventDefault();
 });
+// Safari on iPhone zooms on a quick second tap, whatever the CSS says. Cancelling the second tap's
+// touchend stops it; a button still gets its click, sent here by hand [R15.4].
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const t = e.timeStamp;
+  const quick = t - lastTouchEnd < 350;
+  lastTouchEnd = t;
+  if (!quick || !e.cancelable || e.target.closest?.('input, textarea, select')) return;
+  e.preventDefault();
+  // The Morse key and the A to Z keys work on pointer events, so they need no click.
+  if (e.target.closest?.('.station, .touch-keys')) return;
+  const p = e.changedTouches?.[0];
+  e.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: p?.clientX ?? 0, clientY: p?.clientY ?? 0 }));
+}, { passive: false });
 // On a phone the dial sheet goes on with a tap anywhere but a button, as any key does [R15.1].
 window.addEventListener('pointerdown', (e) => {
   if (!inTutorial() || tutor?.sheet?.kind !== 'key' || now() < tutorReadyAt) return;
