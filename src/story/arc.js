@@ -346,5 +346,32 @@ export const ARC_SLIDES = {
   },
 };
 
+// The epilogue [R20.11, design 21]: after the Day 3 dawn in Night Shift, before the closing notice. The
+// end of the letter to Ada, over the station at first light, the Excelsior Rooms in spring sun and the
+// waltz in print.
+export const EPILOGUE_SLIDES = [
+  {
+    scene: 'station', art: { dawn: true }, music: true, wind: 0.25, wires: 0.2,
+    sounds: [[2600, 'curlew'], [10000, 'curlew']],
+    lines: [
+      'The line has been quiet since that night. The office clock has stopped, and no one winds it now.',
+      'Head Office has sent a linesman out to mile nine.',
+    ],
+  },
+  {
+    scene: 'hall', art: { day: true, spring: true }, music: true, wind: 0.1,
+    sounds: [[400, 'cabPassing'], [3200, 'cartPassing']],
+    lines: ['The Excelsior Rooms open again at Easter, and they want their pianist back.'],
+  },
+  {
+    scene: 'printed', music: true, indoors: true, wind: 0.05,
+    sounds: [[600, 'paperRustle']],
+    lines: [
+      'I have had the waltz printed at last. The first copy went to Mrs Vane.',
+      'The second is for you, Ada. With all my love, as ever.',
+    ],
+  },
+];
+
 // The morning after `day` in Night Shift, or null when there is none (yet).
 export const morningAfter = (day) => MORNINGS[day] ?? null;

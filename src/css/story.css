@@ -500,3 +500,8 @@
 .slide.by-day .sun-dust circle:nth-child(3n) { animation-duration: 13s; animation-delay: -9s; }
 .slide.by-day .hall-light { animation: none; }
 .slide.by-day .clouds { opacity: .55; }
+
+/* ---- The epilogue [R20.11] ---- */
+/* The station at first light: the lamp out, no one at the window, no smoke, no crows, no rain. */
+.slide.at-dawn :is(.lamp-dim, .window-shadow, .crows, .drizzle, .smoke, .leaves) { display: none; }
+.slide.at-dawn .clouds { opacity: .85; }
