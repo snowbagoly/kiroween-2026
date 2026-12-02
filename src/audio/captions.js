@@ -11,7 +11,6 @@ export const CAPTIONS = {
   sticks: '[the record sticks]',
   robin: '[a robin sings outside]',
   owl: '[an owl screeches]',
-  scream: '[a distant scream]',
   knock: '[knocking at the door]',
   static: '[static on the line]',
 };

@@ -1,4 +1,5 @@
-// Night Shift one-shot sounds [design 9 Voices, R6.1]: thunder, a barn owl, a distant scream and knocking.
+// Night Shift one-shot sounds [design 9 Voices, R6.1]: thunder, a barn owl and knocking.
+// (The distant scream was dropped on 02.12.2026: it sounded bad and broke into listening [R6.1].)
 // All synthesized. Each is one voice of the engine (so the 8-voice budget holds) and frees its nodes.
 
 function noise(ctx, seconds, shape = () => 1) {
@@ -114,48 +115,6 @@ export function playOwl(engine, { level = 0.16, calls = 1 + Math.round(Math.rand
   });
 }
 
-// Distant scream: two detuned saws gliding up, muffled, with a slow echo so it sounds far off.
-export function playScream(engine, { level = 0.12, seconds = 1.6 } = {}) {
-  return engine.voice((ctx, out) => {
-    const t = ctx.currentTime;
-    const a = ctx.createOscillator();
-    const b = ctx.createOscillator();
-    a.type = 'sawtooth';
-    b.type = 'sawtooth';
-    for (const [o, d] of [[a, 1], [b, 1.012]]) {
-      o.frequency.setValueAtTime(420 * d, t);
-      o.frequency.exponentialRampToValueAtTime(880 * d, t + seconds * 0.55);
-      o.frequency.exponentialRampToValueAtTime(640 * d, t + seconds);
-    }
-    const vib = ctx.createOscillator();
-    vib.frequency.value = 6;
-    const vibAmt = ctx.createGain();
-    vibAmt.gain.value = 14;
-    vib.connect(vibAmt); vibAmt.connect(a.frequency); vibAmt.connect(b.frequency);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 1700;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(level, t + 0.25);
-    g.gain.setValueAtTime(level, t + seconds * 0.7);
-    g.gain.linearRampToValueAtTime(0, t + seconds);
-    const delay = ctx.createDelay(1);
-    delay.delayTime.value = 0.32;
-    const fb = ctx.createGain();
-    fb.gain.value = 0.38;
-    const wet = ctx.createGain();
-    wet.gain.value = 0.6;
-    a.connect(lp); b.connect(lp); lp.connect(g);
-    g.connect(out);
-    g.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(out);
-    const end = t + seconds + 1.6; // let the echo die away
-    a.start(t); b.start(t); vib.start(t);
-    b.stop(end); vib.stop(end); a.stop(end);
-    return { source: a, nodes: [b, vib, vibAmt, lp, g, delay, fb, wet] };
-  });
-}
-
 // Knocking: 2 or 3 low thuds on a wooden door, a falling sine with a short muffled click.
 export function playKnock(engine, { level = 0.6, knocks = 2 + Math.round(Math.random()) } = {}) {
   return engine.voice((ctx, out) => {
@@ -193,4 +152,4 @@ export function playKnock(engine, { level = 0.6, knocks = 2 + Math.round(Math.ra
   });
 }
 
-export const HORROR_SOUNDS = { thunder: playThunder, owl: playOwl, scream: playScream, knock: playKnock };
+export const HORROR_SOUNDS = { thunder: playThunder, owl: playOwl, knock: playKnock };

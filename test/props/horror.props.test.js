@@ -55,7 +55,7 @@ test('R6.5, R6.7: no two effects closer than 8 s (4 s on Day 3), none while a ke
     for (let i = 1; i < fired.length; i++) assert.ok(fired[i].at - fired[i - 1].at >= gap, `${fired[i].at - fired[i - 1].at} ms`);
     for (const f of fired) assert.ok(!busy(f.at), `effect at ${f.at} while a key is down`);
     if (day === 1) assert.ok(fired.every((f) => f.at >= DAY1_CALM_MS), 'Day 1 starts calm');
-    if (day < 3) assert.ok(fired.every((f) => f.name !== 'scream'));
+    assert.ok(fired.every((f) => f.name !== 'scream'), 'no scream: dropped [R6.1]');
     assert.ok(fired.length > 0, 'something happens in ten minutes');
   }), RUNS);
 });

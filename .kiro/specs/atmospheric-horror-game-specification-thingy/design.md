@@ -43,7 +43,7 @@ src/
     voices.js           telegraph tone, sounder, tick, tock, static, bells, stamp, rustle
     office-sound.js     room tone, rain, wind, wires, hum; the phonograph's waltz as the night music
     fault-sound.js      the line spitting, the snap, knocks, phantom clicks, the figure, robin
-    horror-voices.js    one-shots: thunder, barn owl, scream, knocking            [R6.1]
+    horror-voices.js    one-shots: thunder, barn owl, knocking                    [R6.1]
     phonograph.js       period record sound: needle, warp, crackle, reverb, sticking
     piano.js            plain piano for the story's nocturne and the Day Shift waltz
     scores.js           the waltz and the nocturne as note data
@@ -343,7 +343,7 @@ phonograph, piano, music -> musicBus+
 
 Every sound module takes `{ ctx, sfxBus, musicBus }` from `engine.js`, so one volume, one mute and one "Music" switch rule everything [R6.8].
 
-**Office voices**: `audio/office-sound.js` (`createNightSound`) keeps the room going: rain, room tone (rumble and mains hum), wind gusts, singing wires, the sour drone, and the phonograph. `audio/fault-sound.js` has the one-offs of a failing line: the line spitting (crackle on the sounder, a dull "tock", a low sour swell on E♭ with a tritone), the line repeating a wrong letter, the snap (crack, thump, jammed tone), knocks, phantom clicks, the figure, the robin, and the last warning's swell and glassy cluster. `audio/voices.js` has the counter bell, the church bell striking six, the stamp and the rustle of a new form. `audio/horror-voices.js` has the horror one-shots [R6.1]: thunder, knocking, a distant scream, and a barn owl (`playOwl`, in place of a crow, which roosts and keeps quiet after dark): one or two long hissing screeches from out on the marsh, noise through three formant bands (about 1.7, 2.9 and 4.8 kHz) that rise a little and then droop, with a rough flutter (about 30 Hz) and a faint voiced edge, dulled by distance, with the marsh's echo.
+**Office voices**: `audio/office-sound.js` (`createNightSound`) keeps the room going: rain, room tone (rumble and mains hum), wind gusts, singing wires, the sour drone, and the phonograph. `audio/fault-sound.js` has the one-offs of a failing line: the line spitting (crackle on the sounder, a dull "tock", a low sour swell on E♭ with a tritone), the line repeating a wrong letter, the snap (crack, thump, jammed tone), knocks, phantom clicks, the figure, the robin, and the last warning's swell and glassy cluster. `audio/voices.js` has the counter bell, the church bell striking six, the stamp and the rustle of a new form. `audio/horror-voices.js` has the horror one-shots [R6.1]: thunder, knocking, and a barn owl (`playOwl`, in place of a crow, which roosts and keeps quiet after dark): one or two long hissing screeches from out on the marsh, noise through three formant bands (about 1.7, 2.9 and 4.8 kHz) that rise a little and then droop, with a rough flutter (about 30 Hz) and a faint voiced edge, dulled by distance, with the marsh's echo.
 
 **Music** [R6.2]:
 
@@ -361,7 +361,7 @@ Every sound module takes `{ ctx, sfxBus, musicBus }` from `engine.js`, so one vo
 
 ## 10. Directors [R6]
 
-**Horror** (`director/horror.js`): unchanged. `intensity` from day and lives; random one-shots (thunder, owl, scream, knocking) at least 8 s apart (4 s on Day 3), never while a key is down or a letter is being keyed.
+**Horror** (`director/horror.js`): unchanged. `intensity` from day and lives; random one-shots (thunder, owl, knocking; the scream was dropped on 02.12.2026, R6.1) at least 8 s apart (4 s on Day 3), never while a key is down or a letter is being keyed.
 
 **Dread** (`director/dread.js`) [R6.7]: effects fade in at set points of the night (the game clock as 0 to 1) and grow until dawn. Day 1 uses the points below, Day 2 starts each effect at 70% of them, and Day 3 has every effect at full strength from 22:00.
 
@@ -502,7 +502,7 @@ If late, cut in this order:
 1. Story slides 1 to 5 (keep slide 6, the office, as a short opening) [R17].
 1a. The story across the nights [R20], in this order: the mile nine slide (the letter tells it over the letter slide); the looking around in the mornings (each morning is only its cutscene); the epilogue's slides (the end of the letter is written on the closing notice). Never cut the story's telegrams, Vane's notes or the order (R18): they carry the story at little cost. The morning light (T53) was cut on 02.12.2026: the mornings stay at night.
 2. Dread's second hum, record wobble and phantom clicks [R6.7]; the light's stutter stays.
-3. Horror one-shot sounds (owl, scream, knocking, thunder) [R6.1].
+3. Horror one-shot sounds (owl, knocking, thunder) [R6.1].
 4. Day Shift music [R7.3].
 5. Phone support [R15].
 

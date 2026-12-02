@@ -22,10 +22,10 @@ test('director: Day 3 uses every effect type [R6.7]', () => {
   assert.ok(effectsFor(1).length < EFFECTS.length);
 });
 
-test('director: screams and knocks get more likely as intensity rises', () => {
+test('director: knocks get more likely as intensity rises', () => {
   const share = (i) => {
     let n = 0;
-    for (let k = 0; k < 1000; k++) { const e = pickEffect(i, 3, k / 1000); if (e === 'scream' || e === 'knock') n++; }
+    for (let k = 0; k < 1000; k++) { const e = pickEffect(i, 3, k / 1000); if (e === 'knock') n++; }
     return n;
   };
   assert.ok(share(1) > share(0));

@@ -107,7 +107,7 @@ Acceptance criteria:
 **User story:** As a player, I want to feel uneasy, so the game feels like a horror story.
 
 Acceptance criteria:
-1. WHILE in Night Shift mode THEN the system SHALL play the office's sounds (rain against the window, wind, the wires singing, the room tone of rumble and mains hum), plus random one-shot sounds: thunder, a barn owl screeching out on the marsh, distant screaming, and knocking. (Not a crow: crows roost and keep quiet after dark. The crows call only at dusk, in the story.)
+1. WHILE in Night Shift mode THEN the system SHALL play the office's sounds (rain against the window, wind, the wires singing, the room tone of rumble and mains hum), plus random one-shot sounds: thunder, a barn owl screeching out on the marsh, and knocking. (Not a crow: crows roost and keep quiet after dark. The crows call only at dusk, in the story. No distant scream: it sounded false, and it broke into listening to received letters.)
 2. WHILE in Night Shift mode THEN the music SHALL be the station's phonograph, heard from the next room, playing a waltz in E♭ minor on piano and reed organ through a period phonograph sound (needle noise, crackle, warp). It is the waltz the operator wrote years ago (R17). The key's tone SHALL be tuned to the music's key.
 3. WHILE in Night Shift mode THEN some messages SHALL contain strange text (for example "IT IS IN THE WIRES", "DO NOT ANSWER") mixed with normal work messages. Day 1 SHALL have normal messages only, except the last (5th) message, which SHALL be strange. Day 2 SHALL have at least 2 strange messages out of 5.
 3a. The last message of Day 1 SHALL be a fixed telegram from Head Office to "Mr E. Vane, Station 7": "WHY HAVE YOU NOT REPORTED". Vane is the missing operator. The strange messages MAY also include his wife ("HAS MY HUSBAND BEEN MOVED") and telegrams in his hand (for example "DO NOT ANSWER IT", "IT LEARNS YOUR HAND"). The story's telegrams on Day 2 and Day 3 are set out in R20.
@@ -207,7 +207,7 @@ Acceptance criteria:
 4. The Judge panel SHALL also provide "show-off" tools so the game looks good in seconds:
    a. **Mode switch without restart**: Night Shift and Day Shift toggle that keeps the current day. This replaces R1.6 for Judge mode only.
    b. **Scare dial**: a slider from 0 to 100% that sets the horror intensity, up to the Day 3 full level.
-   c. **Trigger effect**: one button per horror effect (thunder, owl, scream, knocking, static burst, flicker, strange message, each omen, the last warning). Each fires at once and ignores the R6.5 time limit.
+   c. **Trigger effect**: one button per horror effect (thunder, owl, knocking, static burst, flicker, strange message, each omen, the last warning). Each fires at once and ignores the R6.5 time limit.
    d. **Demo reel**: a "Play demo" button that runs a 30-second scripted tour on its own: auto-sending a message in Day Shift mode, switching to Night Shift, firing thunder, an owl and a strange message, losing a life with static, and ending on the statistics screen. The player can stop it with Esc.
    e. **Auto-play**: a switch that makes the game send and receive messages by itself at normal speed, so a judge can watch without touching the keyboard.
    f. **Speed**: x1 / x2 / x4 for the demo and auto-play.

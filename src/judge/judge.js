@@ -5,7 +5,7 @@
 // The panel only sends normal game events plus JUDGE_* events; it never changes the rules itself.
 
 export const EFFECT_BUTTONS = [
-  ['thunder', 'Thunder'], ['owl', 'Owl'], ['scream', 'Scream'], ['knock', 'Knocking'],
+  ['thunder', 'Thunder'], ['owl', 'Owl'], ['knock', 'Knocking'],
   ['static', 'Static burst'], ['flicker', 'Flicker'], ['strange', 'Strange message'],
 ];
 // The omens and the last warning [R13.4c, R6.4a, R6.4b]. They go through ctx.effect() too.
