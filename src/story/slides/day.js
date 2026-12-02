@@ -56,7 +56,11 @@ export const DAY_SKY = { '#0e0f12': '#5f93cf', '#1c1b1d': '#9cc0e4', '#3a3029': 
 // bright, cooled towards a grey violet, so the drawing keeps its order and the dark keeps its weight.
 export function dawnlit(color) {
   const [h, s, l] = toHsl(hex(color));
-  const cool = (h + (0.72 - h) * 0.25 + 1) % 1;
+  // The short way round the colour wheel: browns go by red towards violet, never through green.
+  let towards = 0.72 - h;
+  if (towards > 0.5) towards -= 1;
+  else if (towards < -0.5) towards += 1;
+  const cool = (h + towards * 0.25 + 1) % 1;
   return toHex(fromHsl([cool, s * 0.7, Math.min(0.62, 0.04 + l * 1.45)]));
 }
 

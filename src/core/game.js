@@ -356,9 +356,11 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       if ((e.mode === 'night' || e.mode === 'day') && s.mode !== e.mode) {
         s.mode = e.mode; // the demo starts in Day Shift even if a Night Shift run is open
         s.lives = createLives();
+        s.days = []; // the other mode's days never count in this one's totals
         emit('MODE_CHANGED', { mode: s.mode, day: s.day });
       }
       if (e.day === 'closing' || e.day === 'epilogue') {
+        s.order = null; // a run that is over has no order open [R18]
         if (!s.days.length) s.days = [1, 2, 3].map((day) => ({ day, ...SAMPLE_STATS }));
         const totals = runTotals(s.days, s.lives.lives);
         emit('RUN_FINISHED', { mode: s.mode, totals, best: totals });
@@ -414,7 +416,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       else if (s.screen === 'waiting' && s.clock && s.msgIndex < s.messages.length) for (const ev of s.clock.bring(s.msgIndex)) arrived(ev);
     },
     JUDGE_LIVES(e) {
-      if (!s.lives || s.screen === 'morning') return; // no lives in a morning [R20.6]
+      if (!s.lives || s.screen === 'morning' || s.screen === 'epilogue') return; // no lives in a morning or the epilogue [R20.6, R20.11]
       if (e.op === '-1') {
         const { lives, dead } = s.lives.loseLife();
         emit('LIFE_LOST', { lives, max: s.lives.max });
@@ -427,7 +429,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     },
     JUDGE_INFINITE(e) { s.infinite = !!e.on; },
     JUDGE_FORCE_GAMEOVER() {
-      if (s.screen === 'morning') return; // no game over in a morning [R20.6]
+      if (s.screen === 'morning' || s.screen === 'epilogue') return; // no game over in a morning or the epilogue: the run is over [R20.6, R20.11]
       ensureRun(s.mode ?? 'night');
       if (!s.day) startDay(1);
       emit('GAME_OVER', { day: s.day });

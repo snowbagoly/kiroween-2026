@@ -906,6 +906,11 @@ let epilogue = null;
 function renderEpilogue() {
   if (epilogue) return;
   audio.unlock();
+  // Nothing of the desk goes on under the slides, even after a Judge jump from mid-day.
+  scheduleNextMessage(null);
+  recv.stop();
+  reader.reset();
+  clearTimeout(thoughtTimer);
   if (desk) desk.layer.hidden = true; // the dawn notice goes; the closing notice comes after
   const sound = createStorySound(audio, { music: data.settings.music });
   const handle = playStory(document.body, sound, {
@@ -1316,6 +1321,8 @@ bus.on('ORDER_LAST', () => {
   office?.order?.last({ thought: ORDER_THOUGHTS.last });
 });
 bus.on('DAY_STARTED', () => { orderTyping = false; office?.order?.stop(); });
+// The run is over (the epilogue or the closing notice, also by a Judge jump): no order goes on [R18].
+bus.on('RUN_FINISHED', () => { orderTyping = false; office?.order?.stop(); });
 
 // ---- Kiroween Judge mode [R13] ------------------------------------------------
 

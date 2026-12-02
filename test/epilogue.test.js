@@ -1,7 +1,7 @@
 // The epilogue [T51, design 4, design 21, R20.11, R8.3].
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame } from '../src/core/game.js';
+import { createGame, SAMPLE_STATS } from '../src/core/game.js';
 import { defaultData } from '../src/core/settings.js';
 import { EPILOGUE_SLIDES } from '../src/story/arc.js';
 import { stationScene } from '../src/story/slides/station.js';
@@ -111,4 +111,37 @@ test('epilogue: the station at dawn, the hall in spring, the waltz in print [R20
   const html = storyHtml(EPILOGUE_SLIDES, 'The epilogue');
   assert.ok(html.includes('at-dawn') && html.includes('OPEN AGAIN') && html.includes('data-scene="printed"'));
   assert.ok(!html.includes('class="intro by-day'), 'the show itself is not by day');
+});
+
+test('epilogue: the dawn cools the night towards grey violet by red, never through green [R20.11]', async () => {
+  const { dawnlit } = await import('../src/story/slides/day.js');
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  for (const c of ['#0f0c0a', '#2a231c', '#5d4c39', '#3a3029', '#1c1b1d']) {
+    const [r, g, b] = rgb(dawnlit(c));
+    assert.ok(g <= r && g <= b, `${c} -> ${dawnlit(c)} is not green`);
+  }
+});
+
+test('epilogue: no game over and no lives lost in it; the run is over [R20.11, R13.3]', () => {
+  const g = createGame({ data: never(), judge: true, seed: 5 });
+  g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'epilogue' });
+  g.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' });
+  for (let i = 0; i < 12; i++) g.dispatch({ type: 'JUDGE_LIVES', op: '-1' });
+  assert.equal(g.state.screen, 'epilogue');
+});
+
+test('epilogue: the Judge jump from Day Shift counts no Day Shift day, and drops an open order [R13.3a, R18]', () => {
+  const g = createGame({ data: never(), judge: true, seed: 5 });
+  g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' });
+  playDay(g);
+  const ev = g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'epilogue' });
+  const fin = ev.find((e) => e.type === 'RUN_FINISHED');
+  assert.equal(fin.mode, 'night');
+  assert.equal(fin.totals.messages, 3 * SAMPLE_STATS.messages, 'the sample nights, not the Day Shift day');
+  const h = createGame({ data: never(), judge: true, seed: 5 });
+  h.dispatch({ type: 'PICK_MODE', mode: 'night' });
+  h.dispatch({ type: 'JUDGE_ORDER', step: 'sign' });
+  assert.equal(h.state.screen, 'order');
+  h.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'epilogue' });
+  assert.equal(h.state.order, null);
 });

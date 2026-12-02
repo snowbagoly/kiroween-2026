@@ -78,7 +78,6 @@ src/
     slides/             hall.js, room.js, advert.js, train.js, station.js, office.js
     arc.js              MORNINGS (things, close-ups, riddles), VANE_NOTES, the cutscenes' slides (ARC_SLIDES)  [R20]
     slides/             also logbook.js, label.js (Morning 1's cutscene); marsh.js (Morning 2's causeway and what Vane left there, MARSH_FINDS), tape.js, dawn-letter.js (Morning 2's cutscene); printed.js (the epilogue's waltz in print)
-    slides/ (to come)   printed.js (T51)
   ui/
     screens.js          start card, story offer, tutorial dialog and sheets, day intro card, notices
     options.js          Options menu and "Line Held"
