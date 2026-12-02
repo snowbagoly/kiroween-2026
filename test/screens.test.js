@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cardHtml, statsRows, hudLabel, DAY_INTROS, DAY_DATES, ROSTER } from '../src/ui/screens.js';
+import { MORNINGS } from '../src/story/arc.js';
+import { crossedTo } from '../src/office/room.js';
 
 const stats = { messages: 5, lettersCorrect: 80, mistakes: 4, accuracy: 95.2, wpm: 4.26, livesLeft: 7, longestStreak: 31, rank: 'Operator' };
 const buttons = (html) => [...html.matchAll(/data-action="([^"]+)">([^<]+)</g)].map((m) => m[2]);
@@ -24,7 +26,12 @@ test('screens: the day card shows the day and its date in November 1903, in ever
     const d = new Date(Date.UTC(1903, 10, 3 + day));
     assert.equal(DAY_DATES[day], `${d.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}, ${3 + day} November 1903`);
     assert.ok(ROSTER[day - 1].date.startsWith(DAY_DATES[day].slice(0, 3)) && ROSTER[day - 1].date.includes(` ${3 + day} Nov.`));
+    // The calendar on the wall is crossed off up to the day before.
+    assert.equal(crossedTo(day), 3 + day - 1);
   }
+  // Each morning comes before the next day, on the same date [R20.6].
+  assert.equal(MORNINGS[1].date, DAY_DATES[2]);
+  assert.equal(MORNINGS[2].date, DAY_DATES[3]);
 });
 
 test('screens: message done says sent or received', () => {

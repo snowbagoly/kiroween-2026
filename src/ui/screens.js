@@ -13,7 +13,7 @@ const MODE_BUTTONS = [
 
 export const MODE_NAMES = { night: 'Night Shift', day: 'Day Shift' };
 
-// Each day's date in November 1903, on its intro card [R9.8, design 5]: Day 1 is Wednesday the 4th.
+// Each day's date in November 1903, on its intro card [R9.8, design 4]: Day 1 is Wednesday the 4th.
 export const DAY_DATES = {
   1: 'Wednesday, 4 November 1903',
   2: 'Thursday, 5 November 1903',

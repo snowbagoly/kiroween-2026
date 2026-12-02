@@ -187,7 +187,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Done when: unit and property tests for the order's states pass (design 16: the sign only after every message is done; a question about love counts only after the sign and at any time after it; the love words as words, or run together but never overlapping GLOVE or CLOVER and never across a space (ALL OVER); a keyed question reads its word gaps from the player's hand; ADA never counts; `answerFor` row by row, never about love, never ADA; each answer's thought once; the pressure never falls while open and holds at its height; the hint at 90 s or the 4th answer; at most once a run, never in Day Shift; the last telegram costs no life and is not in the stats); the order plays through in Chrome with sound off; screenshots of the open order at its height, an answer with its thought, the Ada answer, the failed answer with its struck signatures, and Vane's last telegram with the smoke (shots 80 to 85). [R18, R20.2, R20.2a, R20.5]
 
 - [x] **T45. The date on the day card**
-  Needs: T41. The `dayIntro` card shows only "Day N" and that day's line. Add the date, for example "Day 1 · Wednesday, 4 November 1903", in every mode.
+  Needs: T41. The `dayIntro` card shows only "Day N" and that day's line. Add the date under it, for example "Wednesday, 4 November 1903", in every mode.
   Done when: the card for Day 1, 2 and 3 shows the right date (Wednesday 4, Thursday 5, Friday 6 November 1903), and a test checks it (`screens.test.js`; shots 90, 91). [R9.8, design 4]
 
 - [ ] **T46. The Day Shift story**
