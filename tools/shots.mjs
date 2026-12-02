@@ -128,6 +128,9 @@ const SHOTS = [
     wait: 8000,
   },
   { name: '06-game-over', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' }); setTimeout(() => ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }), 600)`, wait: 2500, key: '.dead-line' },
+  // The day card with its date [R9.8]: "Restart this day" after a game over brings it back.
+  { name: '90-day-card', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' }); setTimeout(() => { ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }); ${g}.dispatch({ type: 'RESTART_DAY' }); }, 600)`, wait: 2500 },
+  { name: '91-day-card-day-shift-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3, mode: 'day' }); setTimeout(() => { ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }); ${g}.dispatch({ type: 'RESTART_DAY' }); }, 600)`, wait: 2500 },
   { name: '07-dawn', query: '&dawn', wait: 3500 },
   { name: '08-dawn-notice', query: '&dawn', wait: 8000 },
   { name: '09-one-column-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })`, wait: 2000 },
