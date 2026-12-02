@@ -173,6 +173,10 @@ window.addEventListener('keydown', (e) => {
 
 // A phone or tablet, or an upright phone-sized window: the tutorial talks about taps [R15].
 const phoneMode = () => window.matchMedia?.('(pointer: coarse), (max-width: 600px)').matches ?? false;
+// On a touch screen a long press never starts a text selection, wherever it lands [R15.4].
+document.addEventListener('selectstart', (e) => {
+  if (window.matchMedia?.('(pointer: coarse)').matches && !e.target.closest?.('input, textarea')) e.preventDefault();
+});
 // On a phone the dial sheet goes on with a tap anywhere but a button, as any key does [R15.1].
 window.addEventListener('pointerdown', (e) => {
   if (!inTutorial() || tutor?.sheet?.kind !== 'key' || now() < tutorReadyAt) return;

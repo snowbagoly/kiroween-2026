@@ -25,12 +25,17 @@ export function attachPointer(target, reader, { enabled = () => true } = {}) {
   };
   const menu = (e) => e.preventDefault?.(); // a long hold is a dash, never the context menu [R15.4]
 
+  // Safari on iPhone starts its selection, magnifier and double-tap zoom from the touch itself, which a
+  // cancelled pointerdown does not stop: the touch must be cancelled too. Pointer events still come.
+  const touch = (e) => { if (e.cancelable) e.preventDefault(); };
+  target.addEventListener('touchstart', touch, { passive: false });
   target.addEventListener('pointerdown', down);
   target.addEventListener('pointerup', up);
   target.addEventListener('pointercancel', cancel);
   target.addEventListener('lostpointercapture', cancel);
   target.addEventListener('contextmenu', menu);
   return () => {
+    target.removeEventListener('touchstart', touch, { passive: false });
     target.removeEventListener('pointerdown', down);
     target.removeEventListener('pointerup', up);
     target.removeEventListener('pointercancel', cancel);
