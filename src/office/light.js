@@ -6,7 +6,7 @@ import { FIGURE_SHAPE } from './drawings.js';
 
 export const GAZE_DEPTH = { from: 0.55, to: 0.9 }; // how dark the rest of the room goes, strong and weak line
 export const LAYERS_HTML = `<div class="light-layers" aria-hidden="true">
-  <div class="cold"></div><div class="closing"></div><div class="gaze"></div><div class="darkness"></div><div class="flash"></div>
+  <div class="cold"></div><div class="closing"></div><div class="gaze"></div><div class="order-dark"></div><div class="darkness"></div><div class="flash"></div>
   <svg class="apparition" viewBox="0 0 100 300">${FIGURE_SHAPE}</svg>
 </div>`;
 
@@ -28,6 +28,7 @@ export function mountLight(stage, office, { calm = () => false, rng = Math.rando
   const gazeEl = $('.gaze');
   const closingEl = $('.closing');
   const flashEl = $('.flash');
+  const orderDark = $('.order-dark');
   const figure = $('.apparition');
   const galv = office.querySelector('.galvanometer');
   const windowEl = office.querySelector('.room-window');
@@ -84,6 +85,19 @@ export function mountLight(stage, office, { calm = () => false, rng = Math.rando
     crack(on = true) { galv.classList.toggle('cracked', on); },
     // The figure reflected in the window, behind the operator's chair.
     watched(on) { windowEl?.classList.toggle('watched', on); },
+    // The open order: the figure a step nearer the glass with each answer, 0 to 1; it never comes in [R18.3].
+    nearer(step) { windowEl?.style.setProperty('--near', Math.min(1, Math.max(0, step)).toFixed(2)); },
+
+    // The open order: the room darkens to `level` (0 to 1), leaving a pool of light round each of `els`
+    // (the key, the codebook, Vane's notes, the letter to Ada, the order's card) [R18.3, design 19].
+    dimAround(level, els = []) {
+      const holes = els.filter(Boolean).map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0)
+        .map((b) => `radial-gradient(ellipse ${(b.width * 0.8).toFixed(0)}px ${(b.height * 0.8).toFixed(0)}px at ${(b.left + b.width / 2).toFixed(0)}px ${(b.top + b.height / 2).toFixed(0)}px, transparent 62%, #000 100%)`);
+      const mask = holes.length ? holes.join(', ') : 'none';
+      orderDark.style.maskImage = mask;
+      orderDark.style.webkitMaskImage = mask;
+      orderDark.style.opacity = Math.min(1, Math.max(0, level)).toFixed(3);
+    },
 
     // The line snapping: a white flash and the room jolting [R5.5]. No flash with "Reduce flashing".
     snap() {
@@ -122,6 +136,8 @@ export function mountLight(stage, office, { calm = () => false, rng = Math.rando
       office.classList.remove('blue-flame');
       layers.classList.remove('blue-flame');
       windowEl?.classList.remove('watched');
+      windowEl?.style.removeProperty('--near');
+      orderDark.style.opacity = 0;
       if (newDay) galv.classList.remove('cracked');
     },
     unmount() { clear(); layers.remove(); },

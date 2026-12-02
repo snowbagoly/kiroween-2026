@@ -127,6 +127,25 @@ export function knock(engine, { near = false } = {}) {
   });
 }
 
+// One heartbeat in the open order [R18.3, design 19]: two low thumps, lub and dub, felt more than heard.
+// `level` 0 to 1 grows with the pressure. On the effects bus.
+export function heartbeat(engine, { level = 0.6 } = {}) {
+  return faultOneOff(engine, 0.8, (ctx, out, n) => {
+    for (const [at, f, lvl] of [[0, 62, 1], [0.2, 52, 0.7]]) {
+      const t = ctx.currentTime + 0.02 + at;
+      const o = n(ctx.createOscillator());
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.16);
+      const g = n(ctx.createGain());
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.9 * level * lvl, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + 0.3);
+    }
+  });
+}
+
 // The sounder giving one click by itself, though nobody is sending [R6.7].
 export function phantomClick(engine) {
   return faultOneOff(engine, 0.3, (ctx, out, n) => {

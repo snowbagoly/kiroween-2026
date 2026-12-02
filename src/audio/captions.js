@@ -14,6 +14,10 @@ export const CAPTIONS = {
   scream: '[a distant scream]',
   knock: '[knocking at the door]',
   static: '[static on the line]',
+  sounder: '[the sounder taps by itself]', // the open order [R18.3]
+  heartbeat: '[a heartbeat, quickening]',
+  waltz: '[the waltz, slow and out of tune]',
+  pipe: '[pipe smoke drifts past the lamp]',
 };
 
 export const captionFor = (name) => CAPTIONS[name] ?? null;
