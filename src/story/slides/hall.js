@@ -6,7 +6,8 @@ import { inDaylight, withDayParts, DAY_SKY } from './day.js';
 // says "and their piano with them" (see story.css).
 // By day the same front in the sun: SOLD OUT across the poster, nothing on the door, flowers in boxes under the ballroom
 // windows, the doors not chained, and no rain, fog or lamplight.
-export const hallScene = (_prefix = 'of', { day = false } = {}) => {
+// `spring` (by day, for the epilogue [R20.11]): the Rooms open again at Easter, pasted across the bill.
+export const hallScene = (_prefix = 'of', { day = false, spring = false } = {}) => {
   const svg = `
   <svg class="slide${day ? ' by-day' : ''}" data-scene="hall" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 920px 440px">
     <defs>
@@ -331,7 +332,7 @@ export const hallScene = (_prefix = 'of', { day = false } = {}) => {
     </g>
   </svg>`;
   if (!day) return svg;
-  return withDayParts(inDaylight(svg, HALL_KEEP), HALL_DAY);
+  return withDayParts(inDaylight(svg, HALL_KEEP), spring ? { ...HALL_DAY, bill: HALL_SPRING_BILL } : HALL_DAY);
 };
 
 // Colours kept as they are by day: the sky's own, the clouds white, the print on the bills.
@@ -530,3 +531,10 @@ const HALL_DAY = {
       <text x="612" y="623" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="19" textLength="104" lengthAdjust="spacingAndGlyphs" fill="#fbf1dc">SOLD OUT</text>
     </g>`,
 };
+
+// The epilogue's bill [R20.11]: the season's strip, in the Rooms' green, OPEN AGAIN AT EASTER.
+const HALL_SPRING_BILL = `<g transform="rotate(-14 612 620)">
+      <rect x="546" y="603" width="132" height="28" fill="#2f6a44"/>
+      <text x="612" y="616" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="11" textLength="96" lengthAdjust="spacingAndGlyphs" fill="#fbf1dc">OPEN AGAIN</text>
+      <text x="612" y="627.5" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="9" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#fbf1dc">AT EASTER</text>
+    </g>`;

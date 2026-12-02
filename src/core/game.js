@@ -18,10 +18,10 @@ import { createOrder, LAST_TELEGRAM, LOVE_ASK } from '../director/order.js';
 export const FAULT_GRACE_MS = 3000;
 
 // `order`: the open order on Day 3, after the sign; the clock is held [R18.3].
-export const SCREENS = ['start', 'storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'dayStats', 'morning', 'gameOver', 'closing'];
+export const SCREENS = ['start', 'storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'dayStats', 'morning', 'epilogue', 'gameOver', 'closing'];
 export const MODES = ['night', 'day'];
 export const LAST_DAY = 3;
-const RUN_SCREENS = ['storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'dayStats', 'morning', 'gameOver'];
+const RUN_SCREENS = ['storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'dayStats', 'morning', 'epilogue', 'gameOver'];
 // The screens that get TICK events. In `order` they run the order, not the clock.
 export const CLOCK_SCREENS = ['playing', 'messageDone', 'waiting', 'order'];
 
@@ -319,7 +319,8 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     const totals = runTotals(s.days, s.lives.lives);
     setSaved(updateBest(saved, s.mode, totals));
     emit('RUN_FINISHED', { mode: s.mode, totals, best: saved.best[s.mode] });
-    go('closing');
+    // Night Shift ends the story with the epilogue, then the closing notice [R20.11, R8.3].
+    go(storyOn() ? 'epilogue' : 'closing');
   }
 
   // ---- Kiroween Judge mode [design 13, R13.3, R13.4a] ----------------------------
@@ -347,19 +348,22 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   const inRun = () => s.mode !== null && RUN_SCREENS.concat('closing').includes(s.screen);
 
   const judgeHandlers = {
-    // Day 1, 2, 3 or 'closing', in one click. Lands on the first message, not the intro card.
+    // Day 1, 2, 3, 'epilogue' or 'closing', in one click. Lands on the first message, not the intro card.
+    // The epilogue is Night Shift's alone [R20.11].
     JUDGE_JUMP_DAY(e) {
+      if (e.day === 'epilogue') e = { ...e, mode: 'night' };
       ensureRun(e.mode ?? s.mode ?? 'night');
       if ((e.mode === 'night' || e.mode === 'day') && s.mode !== e.mode) {
         s.mode = e.mode; // the demo starts in Day Shift even if a Night Shift run is open
         s.lives = createLives();
         emit('MODE_CHANGED', { mode: s.mode, day: s.day });
       }
-      if (e.day === 'closing') {
+      if (e.day === 'closing' || e.day === 'epilogue') {
         if (!s.days.length) s.days = [1, 2, 3].map((day) => ({ day, ...SAMPLE_STATS }));
         const totals = runTotals(s.days, s.lives.lives);
         emit('RUN_FINISHED', { mode: s.mode, totals, best: totals });
-        go('closing');
+        s.day = LAST_DAY;
+        go(e.day);
         return;
       }
       const day = Math.min(LAST_DAY, Math.max(1, Math.round(Number(e.day) || 1)));
@@ -595,6 +599,8 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       },
       MAIN_MENU: endRunToStart,
     },
+    // The epilogue's lantern slides; at their end, or on Esc, the closing notice [R20.11].
+    epilogue: { STORY_DONE() { go('closing'); } },
     closing: { CONTINUE: endRunToStart },
   };
 

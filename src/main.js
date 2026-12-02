@@ -31,7 +31,7 @@ import { mountLight } from './office/light.js';
 import { createOrderScene } from './director/order-scene.js';
 import { ORDER_THOUGHTS, isWordGap } from './director/order.js';
 import { playStory } from './story/intro.js';
-import { MORNINGS, ARC_SLIDES } from './story/arc.js';
+import { MORNINGS, ARC_SLIDES, EPILOGUE_SLIDES } from './story/arc.js';
 import { mountMorning } from './office/morning.js';
 import { createStorySound } from './story/story-sound.js';
 import { createFaults, strainLevel, CLOSING_DARK } from './director/faults.js';
@@ -891,11 +891,39 @@ function render() {
   const s = st();
   updateNight();
   if (s.screen !== 'morning') leaveMorning();
+  if (s.screen !== 'epilogue') leaveEpilogue();
   if (s.screen === 'start') renderStart();
   else if (s.screen === 'storyOffer') renderStoryOffer();
   else if (s.screen === 'story') renderStory();
   else if (s.screen === 'morning') renderMorning(s);
+  else if (s.screen === 'epilogue') renderEpilogue();
   else renderRun(s);
+}
+
+// The epilogue [R20.11]: the end of the letter to Ada as three lantern slides over the office at dawn,
+// with the nocturne; at their end, or on Esc, the closing notice.
+let epilogue = null;
+function renderEpilogue() {
+  if (epilogue) return;
+  audio.unlock();
+  if (desk) desk.layer.hidden = true; // the dawn notice goes; the closing notice comes after
+  const sound = createStorySound(audio, { music: data.settings.music });
+  const handle = playStory(document.body, sound, {
+    slides: EPILOGUE_SLIDES,
+    breakOff: false,
+    label: 'The epilogue',
+    onDone: () => {
+      if (epilogue !== handle) return;
+      epilogue = null;
+      if (st().screen === 'epilogue') game.dispatch({ type: 'STORY_DONE' });
+    },
+  });
+  epilogue = handle;
+}
+function leaveEpilogue() {
+  const e = epilogue;
+  epilogue = null;
+  e?.skip();
 }
 
 // The story is offered on the start card's office [R17.6]. "Always go straight to the desk" is saved.
@@ -1400,10 +1428,11 @@ if (judge) {
     dawn: judgeDawn,
     story: () => judgeStory(0),
     morning: (n) => { audio.unlock(); game.dispatch({ type: 'JUDGE_MORNING', n }); },
+    epilogue: () => { audio.unlock(); game.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'epilogue' }); }, // [R20.11]
     order: (step) => { audio.unlock(); game.dispatch({ type: 'JUDGE_ORDER', step }); }, // [R18.9]
     exit: () => { window.location.href = window.location.pathname; }, // back to the start screen, no Judge
     get speed() { return judgeUi?.speed ?? 1; },
-  }, { welcome: !query.has('story') && !query.has('dawn') && !query.has('morning') });
+  }, { welcome: !query.has('story') && !query.has('dawn') && !query.has('morning') && !query.has('epilogue') });
   // Dev query strings for checks, Judge mode only [design 13]: `?story=5` the story from slide 5,
   // `?dawn` the dawn of Day 1, `?dread=0.9` the late-night room at once, `?mode=day` Day Shift first
   // (with `?story=N`, the Day Shift story).
@@ -1411,6 +1440,8 @@ if (judge) {
   if (query.has('dread')) judgeSetScare(Number(query.get('dread')) || 0);
   if (query.has('story')) judgeStory(Math.max(0, (Number(query.get('story')) || 1) - 1));
   else if (query.has('dawn')) judgeDawn();
+  // `?epilogue` plays the epilogue at once [R20.11].
+  else if (query.has('epilogue')) game.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'epilogue' });
   // `?morning=1` opens Morning 1; `&cutscene` goes straight on to its cutscene [R20].
   else if (query.has('morning')) {
     game.dispatch({ type: 'JUDGE_MORNING', n: Number(query.get('morning')) || 1 });
@@ -1427,7 +1458,7 @@ options = mountOptions(document.body, {
   },
   inRun: () => st().screen !== 'start',
   // Esc puts a morning's close-up away, or skips the story or a cutscene, without opening Options [R20.7, R17.5].
-  escapeTaken: () => !!morningUi?.open || !!cutscene || !!story,
+  escapeTaken: () => !!morningUi?.open || !!cutscene || !!story || !!epilogue,
   handLine,
   onForgetHand: () => { hand.forget(); data = setHand(data, null); store.save(data); showHand(); return handLine(); },
   onEndGame: () => game.dispatch({ type: 'END_GAME' }),

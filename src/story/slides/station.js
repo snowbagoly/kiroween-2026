@@ -1,13 +1,15 @@
-// Slide 5 of the story [R17.1], and by day for Day Shift [R19.3].
-import { inDaylight, withDayParts } from './day.js';
+// Slide 5 of the story [R17.1], by day for Day Shift [R19.3], and at dawn for the epilogue [R20.11].
+import { inDaylight, inDawn, withDayParts } from './day.js';
 
 // 5. The station from outside: alone on the marsh, the wires running off into the fog.
 // By day: a clear morning, the station house whitewashed under its slates with no lamp lit, swallows
 // on the wires instead of the crows, no reeds or standing water, wild flowers in the grass and no bare trees,
 // no rain.
-export const stationScene = (_prefix = 'of', { day = false } = {}) => {
+// At dawn (the epilogue): the same night drawing at first light, the sky rose and gold low down, the
+// water holding it; the lamp out, the window dark, no smoke from the chimney, no crows, no rain.
+export const stationScene = (_prefix = 'of', { day = false, dawn = false } = {}) => {
   const svg = `
-  <svg class="slide${day ? ' by-day' : ''}" data-scene="station" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 700px 640px">
+  <svg class="slide${day ? ' by-day' : ''}${dawn ? ' at-dawn' : ''}" data-scene="station" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 700px 640px">
     <defs>
       <linearGradient id="st-sky" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#101216"/><stop offset=".4" stop-color="#232327"/>
@@ -167,8 +169,30 @@ export const stationScene = (_prefix = 'of', { day = false } = {}) => {
       <path class="leaf" fill="#7a5428" style="--y: 829px; --dur: 7.9s; --delay: -5.3s" d="M0 0 c2.5 -3.1 6.3 -2.5 7.5 0 c-1.9 2.5 -5.6 3.1 -7.5 0z"/>
     </g>
   </svg>`;
+  if (dawn) return withDayParts(inDawn(svg, STATION_DAWN_KEEP), STATION_DAWN);
   if (!day) return svg;
   return withDayParts(inDaylight(svg, STATION_KEEP), STATION_DAY);
+};
+
+// At dawn: a slate sky going rose and then gold down to the horizon, the low cloud lit pink from below,
+// the far shore and the fog violet, the water holding the gold.
+const STATION_DAWN_KEEP = {
+  '#101216': '#323a52', '#232327': '#5c5a72', '#4a4036': '#b48078', '#7a6146': '#eab47e',
+  '#b98a52': '#ffcf8c', '#3d352d': '#b88a86', '#121316': '#3e3e52',
+  '#5f4f3e': '#6e6070', '#463a2f': '#544a5a', '#4b3f33': '#56495a', '#40362c': '#4a4050',
+  '#a28f72': '#e2c4b4', '#9a8a70': '#cdb4aa',
+  '#4c4135': '#5e5250', '#2c251f': '#373036', '#16120f': '#1e1a1e',
+  '#6d5a43': '#e2b08a', '#3a3128': '#4c4452', '#5a4936': '#a88480', '#2a221b': '#342e3a',
+};
+const STATION_DAWN = {
+  // The sun not yet up: a glow on the horizon to the east, under the cloud.
+  sun: `<defs><radialGradient id="st-dawn" cx="1180" cy="604" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff0c8" stop-opacity=".9"/><stop offset=".12" stop-color="#ffd896" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#f0a080" stop-opacity=".18"/><stop offset="1" stop-color="#f0a080" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1600" height="900" fill="url(#st-dawn)"/>`,
+  // The window with no lamp behind it: dark glass with a little sky in it, and its cross.
+  house: `<rect x="670" y="655" width="21" height="27" fill="#2a2834"/><path fill="#6e6070" opacity=".5" d="M672 680 L679 656 H682 L675 680Z"/>
+    <path fill="#141216" d="M679.5 655 h2 v27 h-2z M670 667.5 h21 v2 h-21z"/>`,
 };
 
 // By day: a blue morning sky with white cloud, the distance pale and blue, the marsh green and gold,

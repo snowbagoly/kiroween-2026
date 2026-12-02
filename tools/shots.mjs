@@ -25,6 +25,7 @@ const g = 'window.__nightShift.game';
 // `then` runs once it is on the desk (the office is drawn first).
 const toStory = (id, then = '') => `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3, mode: 'night' }); setTimeout(() => { for (let i = 0; i < 20 && !(${g}.state.screen === 'playing' && ${g}.state.message?.id === '${id}'); i++) ${g}.dispatch({ type: 'JUDGE_SKIP' }); ${then} }, 800)`;
 
+const space = "window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }))";
 // The order [R18.9]: `receive`, `sign` or `ask` in one click; `ask(q)` writes a question on its line.
 const order = (step) => `${g}.dispatch({ type: 'JUDGE_ORDER', step: '${step}' })`;
 const ask = (q) => `[...'${q}'].forEach((c) => ${g}.dispatch(c === ' ' ? { type: 'ORDER_SPACE' } : { type: 'LETTER', letter: c, t: performance.now() }))`;
@@ -155,6 +156,11 @@ const SHOTS = [
   { name: '83-order-kept', setup: order('ask'), wait: 30000, pause: true },
   { name: '85-order-360', width: 360, height: 800, setup: `${order('sign')}; setTimeout(() => ${ask('WHERE ARE YOU')}, 900)`, wait: 11000, pause: true },
   { name: '84-order-last', setup: `${order('ask')}; setTimeout(() => ${g}.dispatch({ type: 'ORDER_STOPPED' }), 400)`, wait: 3200, pause: true },
+  // The epilogue [R20.11]: `?epilogue` plays it; Space moves on a slide. Each slide with its letter written.
+  { name: '86-epilogue-station', query: '&epilogue', wait: 10500 },
+  { name: '87-epilogue-hall', query: '&epilogue', setup: `setTimeout(() => ${space}, 1500)`, wait: 8000 },
+  { name: '88-epilogue-printed', query: '&epilogue', setup: `setTimeout(() => ${space}, 1500); setTimeout(() => ${space}, 3000)`, wait: 12500 },
+  { name: '89-epilogue-360', width: 360, height: 800, query: '&epilogue', setup: `setTimeout(() => ${space}, 1500); setTimeout(() => ${space}, 3000)`, wait: 12500 },
   // Morning 1 [R20.6 to R20.9]: `?morning=1` opens it, `&cutscene` goes straight to its slides.
   ...morningShots(),
   // Morning 2 [R20.10]: `?morning=2`.

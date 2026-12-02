@@ -51,3 +51,16 @@ export function withDayParts(svg, parts) {
 
 // The sky by day: clear blue, paler toward the roofs, and the sun's warmth from the upper right.
 export const DAY_SKY = { '#0e0f12': '#5f93cf', '#1c1b1d': '#9cc0e4', '#3a3029': '#e8e4d4' };
+
+// A night colour at first light, for the epilogue [R20.11]: a little lighter than at night, never
+// bright, cooled towards a grey violet, so the drawing keeps its order and the dark keeps its weight.
+export function dawnlit(color) {
+  const [h, s, l] = toHsl(hex(color));
+  const cool = (h + (0.72 - h) * 0.25 + 1) % 1;
+  return toHex(fromHsl([cool, s * 0.7, Math.min(0.62, 0.04 + l * 1.45)]));
+}
+
+// Every #rrggbb in an SVG string at first light; `keep` maps a colour to its own dawn colour.
+export function inDawn(svg, keep = {}) {
+  return svg.replace(/#[0-9a-fA-F]{6}\b/g, (c) => keep[c.toLowerCase()] ?? dawnlit(c));
+}
