@@ -108,7 +108,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Done when: property test on random text passes (count, length, trigger fits); a long message shows "Phew, that must be a rich guy!"; a cryptic message shows the savings reaction. [R12.1 to R12.4a, R12.6]
 
 - [x] **T22. Horror one-shot sounds** (first cut)
-  Needs: T3, T19. Build thunder, crow (an owl since T54), scream, knocking, static voices and the captions.
+  Needs: T3, T19. Build thunder, crow (an owl since T54), scream (dropped on 02.12.2026), knocking, static voices and the captions.
   Done when: each sound plays from the Judge test button or a console call; caption text shows when "Captions" is on. [R6.1, R10.3]
 
 - [x] **T23. Day Shift music** (second cut)

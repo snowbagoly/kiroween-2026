@@ -10,9 +10,9 @@ export const DAY1_CALM_MS = 25000; // Day 1 starts calm: nothing in the first 25
 export const BUSY_RETRY_MS = 500;
 export const STRANGE_BOOST = 0.15;
 
-// Effect types per stage. Day 3 uses the full set [R6.7].
-export const EFFECTS = ['thunder', 'owl', 'knock', 'scream'];
-const STAGE_EFFECTS = { 1: ['thunder', 'owl'], 2: ['thunder', 'owl', 'knock'], 3: EFFECTS };
+// Effect types per stage. Day 3 uses the full set [R6.7]. (No scream: dropped on 02.12.2026 [R6.1].)
+export const EFFECTS = ['thunder', 'owl', 'knock'];
+const STAGE_EFFECTS = { 1: ['thunder', 'owl'], 2: EFFECTS, 3: EFFECTS };
 
 const clampUnit = (v) => Math.min(1, Math.max(0, Number(v) || 0));
 const fullSet = (day) => day >= 3;
@@ -37,10 +37,10 @@ export function effectsFor(day) {
   return fullSet(day) ? EFFECTS : STAGE_EFFECTS[day] ?? STAGE_EFFECTS[1];
 }
 
-// Picks an effect. Screams and knocks get a larger share as intensity rises.
+// Picks an effect. Knocks get a larger share as intensity rises.
 export function pickEffect(intensity, day, r) {
   const list = effectsFor(day);
-  const weights = list.map((e) => (e === 'scream' || e === 'knock' ? 0.3 + 1.7 * clampUnit(intensity) : 1));
+  const weights = list.map((e) => (e === 'knock' ? 0.3 + 1.7 * clampUnit(intensity) : 1));
   const total = weights.reduce((a, b) => a + b, 0);
   let x = clampUnit(r) * total;
   for (let i = 0; i < list.length; i++) {
