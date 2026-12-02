@@ -614,7 +614,59 @@ function marshScrub(p) {
   return { far: trees.map(tree).join('') + bushes.map(bush).join(''), near, willowAt: w };
 }
 
-export const marshScene = (p = 'mm') => {
+// The epilogue's marker at the ninth pole's foot [R20.11]: there is no grave, for there is no body, so
+// the operator has made a cross of the broken tenth pole's old crossarm, its pin holes still in it, and
+// stood it in a little cairn. The photograph from behind the clock (Vane standing, M. laughing) hangs
+// on it in a small black frame, bound on with a twist of telegraph wire, and the last Michaelmas daisies
+// stand in a jam jar at its foot, with a few laid down on the stones. Drawn about its foot at (0, 0).
+function marshMarker() {
+  const daisy = (x, y, r = 3.2) => {
+    const petals = Array.from({ length: 8 }, (_, i) => `<ellipse cx="0" cy="${marshNum(-r * 0.62)}" rx="${marshNum(r * 0.26)}" ry="${marshNum(r * 0.5)}" transform="rotate(${i * 45})"/>`).join('');
+    return `<g transform="translate(${x} ${y})"><g fill="#a58fcf">${petals}</g><circle r="${marshNum(r * 0.32)}" fill="#e2c34a"/></g>`;
+  };
+  const stems = [[-23, -15, -30, -33], [-21, -15, -20, -38], [-19, -15, -12, -31], [-22, -15, -26, -24], [-20, -15, -16, -25]];
+  return `
+    <!-- Its shadow, and the cairn it stands in. -->
+    <ellipse cx="6" cy="2" rx="40" ry="5" fill="#2a2418" opacity=".45"/>
+    <g stroke="#4a463c" stroke-width=".8">
+      <ellipse cx="-14" cy="-1" rx="9" ry="5.4" fill="#8c887a"/><ellipse cx="13" cy="-.5" rx="10" ry="5.6" fill="#7c786a"/>
+      <ellipse cx="0" cy="1" rx="8" ry="4.6" fill="#9a968a"/><ellipse cx="-5" cy="-6" rx="7" ry="4.4" fill="#86826f"/>
+      <ellipse cx="8" cy="-6.5" rx="6.4" ry="4" fill="#948f80"/><ellipse cx="24" cy="1.5" rx="5.4" ry="3.4" fill="#706c60"/>
+    </g>
+    <!-- The cross: the upright and the bar, both cut from the old crossarm, grey with weather. -->
+    <g stroke="#3a3127" stroke-width="1">
+      <path fill="#7a6e5c" d="M-4.6 -8 L-4.2 -106 H4.2 L4.6 -8Z"/>
+      <path fill="#857864" d="M-31 -84 H31 V-76 H-31Z"/>
+    </g>
+    <g fill="none" stroke="#5e5446" stroke-width=".6" opacity=".7"><path d="M-1.6 -10 V-104"/><path d="M1.8 -12 V-100"/><path d="M-29 -80.6 H29"/></g>
+    <g fill="#2e261e"><circle cx="0" cy="-97" r="1.4"/><circle cx="-23" cy="-80" r="1.4"/><circle cx="23" cy="-80" r="1.4"/><circle cx="0" cy="-30" r="1.4"/></g>
+    <!-- Telegraph wire wound round the crossing, and on down to hold the frame. -->
+    <g fill="none" stroke="#56585a" stroke-width=".9" stroke-linecap="round">
+      <path d="M-5.6 -85 L5.6 -75 M-5.6 -82 L5.6 -72.5 M-5.6 -78.5 L5.6 -86.5 M-5.6 -75.5 L5.6 -83.6"/>
+      <path d="M-6 -60.6 Q-6.4 -68 -3.6 -73.6 M6 -60.6 Q6.4 -68 3.6 -73.6"/>
+    </g>
+    <!-- The photograph in its frame: sepia, a man standing, a woman seated beside a little table. -->
+    <g transform="rotate(-3 0 -50)">
+      <rect x="-9.5" y="-62" width="19" height="25" rx="1" fill="#17130f"/>
+      <rect x="-7.4" y="-59.8" width="14.8" height="20.6" fill="#b89c70"/>
+      <path fill="#5a4630" d="M-4.6 -39.2 V-49 q0 -3 1.6 -3.4 q-1.6 -1.6 0 -3.4 q1.8 -.8 2.4 1.2 q-.4 1.6 -1.4 2.2 q1.8 .4 1.8 3.4 V-39.2Z"/>
+      <path fill="#7a6248" d="M0 -39.2 q.4 -5.6 2.6 -6.4 q-1.4 -1.6 .2 -3.2 q1.8 -.6 2.2 1.2 q-.2 1.4 -1.2 2 q2.6 1 2.2 6.4Z"/>
+      <path fill="#d8c8a2" d="M2.6 -44.4 h4 v1 h-4z"/>
+      <path fill="none" stroke="#fff" stroke-width=".7" opacity=".45" d="M-6 -42 L3 -58"/>
+    </g>
+    <!-- The jam jar of Michaelmas daisies, and a few laid down on the stones. -->
+    <g fill="none" stroke="#4e6a3a" stroke-width=".9" stroke-linecap="round">${stems.map(([x0, y0, x1, y1]) => `<path d="M${x0} ${y0} Q${(x0 + x1) / 2 + 1.5} ${(y0 + y1) / 2} ${x1} ${y1}"/>`).join('')}
+      <path d="M6 -3 Q14 -6 22 -5 M8 -1 Q16 -2 25 1"/></g>
+    <path fill="#c9d6d0" fill-opacity=".45" stroke="#e4ece6" stroke-width=".8" d="M-27 -16 H-14 L-14.6 -1 Q-20.5 1 -26.4 -1Z"/>
+    <path fill="none" stroke="#fff" stroke-width=".7" opacity=".5" d="M-24.6 -13 V-4"/>
+    ${stems.map(([, , x, y]) => daisy(x, y)).join('')}${daisy(22.6, -5.6, 2.8)}${daisy(25.6, .6, 2.8)}`;
+}
+
+// `mended` (the epilogue's mile nine [R20.11]): the same causeway on the fourteenth of November, a clear
+// cold day with a little mist left. The linesman has been: the tenth pole stands again, the wire runs on,
+// and the starlings sit the whole line, the last span too. Vane's things are gone, and at the ninth
+// pole's foot is the marker the operator made him (marshMarker).
+export const marshScene = (p = 'mm', { mended = false } = {}) => {
   const scrub = marshScrub(p);
   // The causeway: its far edge, and on the right its near edge above the dyke.
   // Well past the frame on every side, so a screen of another shape sees the marsh go on, not its edges.
@@ -641,6 +693,7 @@ export const marshScene = (p = 'mm') => {
     return `<g class="starlings">${marshBirds(a, b, sag, [5, 4, 3][i], marshFogged(b.k + 0.5), 40 + i)}</g>`;
   }).join('');
   const t = ninth.tie;
+  const lastSpanSag = (ninth.tie.y + poles[1].tie.y) / 2 + Math.abs(ninth.tie.x - poles[1].tie.x) * 0.09;
   // A tenth and an eleventh pole, on the causeway's far edge to the right, in the fog. Above, the tenth
   // is snapped two-fifths up and its top bowed over to the ground, the wire dragged down with it; the
   // eleventh is lost in the fog. The still water shows them both standing whole all the same, each
@@ -654,6 +707,15 @@ export const marshScene = (p = 'mm') => {
   const sagY = (a, b) => (a.y + b.y) / 2 + Math.abs(a.x - b.x) * 0.09;
   const beyond = { x: 2100, y: phantoms[1].tie.y + 70 };
   const wireOn = [t, phantoms[0].tie, phantoms[1].tie, beyond];
+  // Mended: the tenth and eleventh stand on the causeway as the water always showed them, the wire tied
+  // on, and the birds back on the last span and the next.
+  const standing = phantoms.map((ph, i) => marshPole(ph, marshFogged(8.4 - i * 0.8)).body).join('');
+  const wireMended = wireOn.slice(0, -1).map((a, i) => {
+    const b = wireOn[i + 1];
+    return `M${marshNum(a.x)} ${marshNum(a.y)} Q${marshNum((a.x + b.x) / 2)} ${marshNum(sagY(a, b))} ${marshNum(b.x)} ${marshNum(b.y)}`;
+  }).join(' ');
+  const birdsBack = `<g class="starlings">${marshBirds(ninth, poles[1], lastSpanSag, 7, marshFogged(8.7), 48)}</g>
+      <g class="starlings">${marshBirds(phantoms[0], ninth, sagY(t, phantoms[0].tie), 5, marshFogged(8.4), 49)}</g>`;
   // The broken tenth: the stump with a splintered top, and the top half still hanging on by its
   // splinters, turned 120 degrees about the break so its cross-arm lies by the ground.
   const broken = (() => {
@@ -769,10 +831,11 @@ export const marshScene = (p = 'mm') => {
   const steps = [650, 610, 570, 530, 490, 450, 392].map((y, i) => `<rect x="${i % 2 ? 788 : 762}" y="${y}" width="10" height="3.4" rx="1"/>`).join('');
 
   return `
-  <svg class="slide" data-scene="marsh" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 780px 520px">
+  <svg class="slide${mended ? ' mended' : ''}" data-scene="marsh" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="--focus: 780px 520px">
     <defs>
       <linearGradient id="${p}-sky" x1="0" y1="0" x2="0" y2="900" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#8f9490"/><stop offset=".35" stop-color="#aeb0a8"/><stop offset=".6" stop-color="#c8c6ba"/>
+        ${mended ? '<stop offset="0" stop-color="#8e9aa2"/><stop offset=".35" stop-color="#b4bab6"/><stop offset=".6" stop-color="#d6d2c2"/>'
+    : '<stop offset="0" stop-color="#8f9490"/><stop offset=".35" stop-color="#aeb0a8"/><stop offset=".6" stop-color="#c8c6ba"/>'}
       </linearGradient>
       <linearGradient id="${p}-flats" x1="0" y1="${MARSH_HORIZON}" x2="0" y2="760" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="#8e8a78"/><stop offset=".5" stop-color="#6e6a56"/><stop offset="1" stop-color="#4e4a3a"/>
@@ -808,7 +871,10 @@ export const marshScene = (p = 'mm') => {
     </defs>
     <g class="camera">
       <rect x="-840" y="-500" width="3280" height="1800" fill="url(#${p}-sky)"/>
-      <g class="clouds"><rect x="-1000" y="-500" width="3600" height="1020" fill="#7d817e" filter="url(#${p}-cloud)" opacity=".7"/></g>
+      ${mended ? `<!-- A low winter sun, pale through the cloud. -->
+      <ellipse cx="300" cy="440" rx="260" ry="120" fill="#f0e6c8" opacity=".35" filter="url(#${p}-blur)"/>
+      <circle cx="300" cy="440" r="26" fill="#f6efd8" opacity=".75" filter="url(#${p}-blur)"/>` : ''}
+      <g class="clouds"><rect x="-1000" y="-500" width="3600" height="1020" fill="#7d817e" filter="url(#${p}-cloud)" opacity="${mended ? '.45' : '.7'}"/></g>
       <!-- Now and then three crows cross far off, from the station side (css/morning.css). -->
       <g class="marsh-crows" fill="#3a3a36">${marshCrows(p)}</g>
       <!-- The far side of the marsh, hardly there: a low bank and a few bare trees. -->
@@ -864,12 +930,14 @@ export const marshScene = (p = 'mm') => {
       <g class="marsh-scrub">${scrub.far}</g>
       <!-- The line of poles, back towards the station, each fainter in the fog. -->
       <g class="far-poles">${far9.map((pole) => `<g class="far-pole">${pole.body}</g>`).join('')}</g>
+      ${mended ? `<!-- The tenth and eleventh poles, standing again. -->
+      <g class="mended-poles">${standing}</g>` : ''}
       <g class="marsh-wire" fill="none" stroke-width="1.6">${spans}
-        <path class="wire-span" stroke="url(#${p}-wire-fade)" d="${wireAbove}"/>
+        <path class="wire-span" stroke="url(#${p}-wire-fade)" d="${mended ? wireMended : wireAbove}"/>
       </g>
-      <!-- The tenth pole, snapped, its top bowed over to the ground. -->
+      ${mended ? birdsBack : `<!-- The tenth pole, snapped, its top bowed over to the ground. -->
       <g class="broken-pole">${broken.body}</g>
-      ${marshScrap('tape2', snag.x, snag.y, { len: 26, angle: 74, twist: 0.9 })}
+      ${marshScrap('tape2', snag.x, snag.y, { len: 26, angle: 74, twist: 0.9 })}`}
       ${birds}
       <ellipse class="fog fog-mid" cx="360" cy="618" rx="700" ry="26" fill="#c2c0b4" opacity=".55" filter="url(#${p}-blur)"/>
       <!-- The causeway, and the dyke along its near side. -->
@@ -900,7 +968,7 @@ export const marshScene = (p = 'mm') => {
       <path fill="none" stroke="#a9a698" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".42" d="${rim.join(' ')}"/>
       <g class="reeds reeds-bank" fill="#3a3528" data-reeds='${JSON.stringify(bankReeds)}'></g>
       <g class="marsh-willow">${scrub.near}</g>
-      <g class="footprints">${marshFootprints()}</g>
+      ${mended ? '' : `<g class="footprints">${marshFootprints()}</g>`}
       <!-- The ninth pole: its steps, the wire tied on, and the mile post at its foot. -->
       <g class="ninth-pole">
         ${ninth.body}
@@ -910,7 +978,8 @@ export const marshScene = (p = 'mm') => {
           <text x="828" y="708" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="34" fill="#1e1a16">9</text>
         </g>
       </g>
-      ${marshDraw('marsh-watch', 'watch', p, 752, 386, 84, 70)}
+      ${mended ? `<!-- The marker the operator made him, where the test set stood. -->
+      <g class="marsh-marker" transform="translate(706 756) scale(1.55)">${marshMarker()}</g>` : `${marshDraw('marsh-watch', 'watch', p, 752, 386, 84, 70)}
       <!-- The test set at the pole's foot, its leads up the pole to the wire, its tape over the grass. -->
       <path fill="none" stroke="#1e1a16" stroke-width="1.1" d="M752 700 C768 600 774 400 ${marshNum(t.x - 2)} ${marshNum(t.y + 6)} M756 702 C772 600 778 400 ${marshNum(t.x + 2)} ${marshNum(t.y + 6)}"/>
       ${marshDraw('marsh-testset', 'testset', p, 650, 686, 118, 83)}
@@ -920,11 +989,11 @@ export const marshScene = (p = 'mm') => {
       <!-- The rest of the tape, torn off and blown along the causeway: in the reeds by the lantern, and at
            the water's edge by the boots (the third hangs on the broken pole's wire). -->
       ${marshScrap('tape1', 292, 790, { len: 40, angle: -18, twist: 0.5 })}
-      ${marshScrap('tape3', 1052, 822, { len: 38, angle: 8, twist: 0.2, wet: true })}
+      ${marshScrap('tape3', 1052, 822, { len: 38, angle: 8, twist: 0.2, wet: true })}`}
       <!-- The fog bank on the right that the wire and the causeway go into, and a low fog over the dyke. -->
-      <rect class="fog fog-bank" x="700" y="200" width="1900" height="600" fill="url(#${p}-bank)"/>
+      <rect class="fog fog-bank" x="700" y="200" width="1900" height="600" fill="url(#${p}-bank)"${mended ? ' opacity=".42"' : ''}/>
       <!-- Past the frame on the right (a wide screen), the fog thickens to the edge: a veil, no shape. -->
-      <rect class="fog fog-beyond" x="1560" y="-500" width="900" height="1800" fill="url(#${p}-beyond)"/>
+      <rect class="fog fog-beyond" x="1560" y="-500" width="900" height="1800" fill="url(#${p}-beyond)"${mended ? ' opacity=".5"' : ''}/>
       <ellipse class="fog fog-low" cx="1300" cy="800" rx="520" ry="26" fill="#c8c6ba" opacity=".3" filter="url(#${p}-blur)"/>
       <g class="reeds reeds-near" fill="#2e2a1f" data-reeds='[{"x": [-830, 420], "base": 905, "h": [40, 130], "n": 190, "seed": 75, "cattail": 0.15}, {"x": [1380, 2430], "base": 905, "h": [50, 150], "n": 190, "seed": 76, "cattail": 0.15}]'></g>
     </g>

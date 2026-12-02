@@ -161,7 +161,7 @@ const SHOTS = [
   { name: '84-order-last', setup: `${order('ask')}; setTimeout(() => ${g}.dispatch({ type: 'ORDER_STOPPED' }), 400)`, wait: 3200, pause: true },
   // The epilogue [R20.11]: `?epilogue` plays it; Space moves on a slide. Each slide with its letter written.
   { name: '86-epilogue-station', query: '&epilogue', wait: 10500 },
-  { name: '87-epilogue-hall', query: '&epilogue', setup: `setTimeout(() => ${space}, 1500)`, wait: 8000 },
+  { name: '87-epilogue-mile-nine', query: '&epilogue', setup: `setTimeout(() => ${space}, 1500)`, wait: 8000 },
   { name: '88-epilogue-printed', query: '&epilogue', setup: `setTimeout(() => ${space}, 1500); setTimeout(() => ${space}, 3000)`, wait: 12500 },
   { name: '89-epilogue-360', width: 360, height: 800, query: '&epilogue', setup: `setTimeout(() => ${space}, 1500); setTimeout(() => ${space}, 3000)`, wait: 12500 },
   // Morning 1 [R20.6 to R20.9]: `?morning=1` opens it, `&cutscene` goes straight to its slides.

@@ -12,6 +12,7 @@ import { labelScene } from './slides/label.js';
 import { tapeScene } from './slides/tape.js';
 import { dawnLetterScene } from './slides/dawn-letter.js';
 import { printedScene } from './slides/printed.js';
+import { marshScene } from './slides/marsh.js';
 import { PAINTS } from '../office/drawings.js';
 import { growScenery } from '../office/scenery.js';
 
@@ -23,9 +24,13 @@ export const SLIDE_DARK_MS = 400; // and the dark between them, as the lantern's
 export const SLIDE_FADE_IN_MS = 2200; // the next slide coming up out of the dark; matches story.css
 export const BREAK_OFF_MS = 1800; // from the letter breaking off to the office
 export const FADE_OUT_MS = 2200; // the lantern fading into the office; matches story.css
+// With `cadence` (the epilogue [R20.11]): the last picture is held while the nocturne plays to its close,
+// until its last chord has rung a while, and then the lantern and the sound fade out slowly together.
+export const LAST_CHORD_HOLD_MS = 3000;
+export const ENDING_FADE_MS = 6000; // matches .intro.leaving.ending in story.css
 
 // The mornings' cutscenes (story/arc.js) use the same player with their own slides [R20.8].
-const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene, tape: tapeScene, dawnLetter: dawnLetterScene, printed: printedScene };
+const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene, tape: tapeScene, dawnLetter: dawnLetterScene, printed: printedScene, marsh: (_p, opts) => marshScene('em', opts) };
 
 // Each slide: its picture, the letter's lines, and its sound picture. wind, rain, drips, wires, train
 // and ticking are how loud (0 to 1); indoors muffles the sounds outside; music plays the nocturne under
@@ -126,7 +131,7 @@ export function slideMs(slide, last = STORY_SLIDES.at(-1)) {
 export const storyMs = (slides = STORY_SLIDES) => slides.reduce((t, s, i) => t + slideMs(s, slides.at(-1)) + (i ? SLIDE_FADE_OUT_MS + SLIDE_DARK_MS : 0), 0) + BREAK_OFF_MS;
 
 // `day`: the slides drawn by day, for the Day Shift story [R19]. A slide's own `art` options draw it
-// its own way (the epilogue's station at dawn, its hall in spring sun) [R20.11].
+// its own way (the epilogue's station at dawn, its mile nine mended) [R20.11].
 export function storyHtml(list = STORY_SLIDES, label = 'The story', { day = false } = {}) {
   const slides = list.map((s) => SCENE_ART[s.scene]('of', { day, ...(s.art ?? {}) })).join('');
   return `<section class="intro${day ? ' by-day' : ''} active started" aria-label="${label}">
@@ -148,7 +153,7 @@ export function storyHtml(list = STORY_SLIDES, label = 'The story', { day = fals
 // `slides` and `breakOff`: the story ends with the sounder breaking in; a morning's cutscene passes its own
 // slides and `breakOff: false`, and fades out after its last slide [R20.8]. `day`: the Day Shift story,
 // its own slides drawn by day, with its own music [R19].
-export function playStory(parent, sound, { onDone = () => {}, from = 0, day = false, slides = day ? DAY_STORY_SLIDES : STORY_SLIDES, breakOff: breaks = true, label } = {}) {
+export function playStory(parent, sound, { onDone = () => {}, from = 0, day = false, slides = day ? DAY_STORY_SLIDES : STORY_SLIDES, breakOff: breaks = true, cadence = false, label } = {}) {
   from = Math.min(slides.length - 1, Math.max(0, Math.floor(Number(from)) || 0));
   parent.insertAdjacentHTML('beforeend', storyHtml(slides, label, { day }));
   const root = parent.lastElementChild;
@@ -237,7 +242,12 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, day = fa
     });
     if (i < slides.length - 1) later(t - LINE_PAUSE_MS + SLIDE_HOLD_MS, () => changeSlide(i + 1));
     else if (breaks) later(t - LINE_PAUSE_MS, breakOff);
-    else later(t - LINE_PAUSE_MS + SLIDE_HOLD_MS, finish);
+    else later(t - LINE_PAUSE_MS, () => {
+      // The letter is written. With `cadence` the nocturne goes on to its close, and the show ends with it.
+      const tail = cadence && slide.music && sound.piano.on ? sound.piano.cadence() : null;
+      if (tail === null) later(SLIDE_HOLD_MS, () => finish({ slowly: cadence }));
+      else later(Math.max(SLIDE_HOLD_MS, tail * 1000 + LAST_CHORD_HOLD_MS), () => finish({ slowly: true }));
+    });
   }
 
   // The letter breaks off as the sounder starts clattering, and the office takes over.
@@ -249,14 +259,16 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, day = fa
     later(BREAK_OFF_MS, finish);
   }
 
-  function finish() {
+  // `slowly`: the end of the epilogue, the lantern and the last chord fading out together.
+  function finish({ slowly = false } = {}) {
     if (done) return;
     done = true;
     clear();
     window.removeEventListener('keydown', onKey, true);
     root.classList.add('leaving');
-    sound.dispose(1.5);
-    setTimeout(() => root.remove(), FADE_OUT_MS);
+    if (slowly) root.classList.add('ending');
+    sound.dispose(slowly ? ENDING_FADE_MS / 1000 : 1.5);
+    setTimeout(() => root.remove(), slowly ? ENDING_FADE_MS : FADE_OUT_MS);
     onDone();
   }
 

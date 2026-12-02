@@ -5,7 +5,7 @@ import { createGame, SAMPLE_STATS } from '../src/core/game.js';
 import { defaultData } from '../src/core/settings.js';
 import { EPILOGUE_SLIDES } from '../src/story/arc.js';
 import { stationScene } from '../src/story/slides/station.js';
-import { hallScene } from '../src/story/slides/hall.js';
+import { marshScene } from '../src/story/slides/marsh.js';
 import { printedScene } from '../src/story/slides/printed.js';
 import { storyHtml } from '../src/story/intro.js';
 
@@ -81,27 +81,38 @@ test('epilogue: the Judge jump plays it in Night Shift, from any mode [R13.3a, R
 });
 
 test('epilogue: three slides with the end of the letter, as in design 21 [R20.11]', () => {
-  assert.deepEqual(EPILOGUE_SLIDES.map((s) => s.scene), ['station', 'hall', 'printed']);
+  assert.deepEqual(EPILOGUE_SLIDES.map((s) => s.scene), ['station', 'marsh', 'printed']);
   assert.deepEqual(EPILOGUE_SLIDES[0].art, { dawn: true });
-  assert.deepEqual(EPILOGUE_SLIDES[1].art, { day: true, spring: true });
+  assert.deepEqual(EPILOGUE_SLIDES[1].art, { mended: true });
   const text = EPILOGUE_SLIDES.flatMap((s) => s.lines).join(' ');
-  for (const bit of ['quiet since that night', 'no one winds it now', 'linesman out to mile nine', 'open again at Easter', 'printed at last', 'The first copy went to Mrs Vane', 'The second is for you, Ada']) assert.ok(text.includes(bit), bit);
+  for (const bit of ['quiet since that night', 'no one winds it now', 'linesman out to mile nine', 'On the fourteenth, Mrs Vane’s birthday', 'the whole line', 'a cross from the old crossarm', 'his photograph', 'printed at last', 'The first copy went to Mrs Vane', 'The second is for you, Ada']) assert.ok(text.includes(bit), bit);
   for (const s of EPILOGUE_SLIDES) {
     assert.ok(s.music, 'the nocturne under every slide [design 9]');
     assert.ok(s.lines.every((l) => l.length <= 120), 'each line fits the letter');
   }
 });
 
-test('epilogue: the station at dawn, the hall in spring, the waltz in print [R20.11]', () => {
+test('epilogue: the station at dawn, mile nine mended, the waltz in print [R20.11]', () => {
   const dawn = stationScene('of', { dawn: true });
   assert.ok(dawn.includes('at-dawn'));
   assert.ok(!dawn.includes('by-day'));
   assert.ok(!dawn.includes('<!--day:'), 'every mark filled or dropped');
   assert.notEqual(dawn, stationScene('of'), 'not the night drawing');
-  const spring = hallScene('of', { day: true, spring: true });
-  assert.ok(spring.includes('OPEN AGAIN') && spring.includes('AT EASTER'));
-  assert.ok(!spring.includes('>SOLD OUT<'));
-  assert.ok(hallScene('of', { day: true }).includes('>SOLD OUT<'), 'the Day Shift story keeps its own bill');
+  // Mile nine mended: the tenth pole stands, birds on the last span, the marker; none of Vane's things.
+  const grey = marshScene('em');
+  const mended = marshScene('em', { mended: true });
+  assert.ok(!mended.includes('NaN'), 'every number drawn');
+  for (const cls of ['mended-poles', 'marsh-marker']) {
+    assert.ok(mended.includes(`class="${cls}"`), cls);
+    assert.ok(!grey.includes(`class="${cls}"`), `not in Morning 2: ${cls}`);
+  }
+  for (const cls of ['broken-pole', 'marsh-watch', 'marsh-testset', 'marsh-boots', 'marsh-lantern', 'footprints', 'scrap']) {
+    assert.ok(grey.includes(`class="${cls}`), `Morning 2 keeps ${cls}`);
+    assert.ok(!mended.includes(`class="${cls}`), `gone at mile nine: ${cls}`);
+  }
+  const starlings = (svg) => svg.split('class="starlings"').length - 1;
+  assert.equal(starlings(mended), starlings(grey) + 2, 'the birds back on the last span and the next');
+  assert.equal(marshScene('em', { mended: true }), mended, 'the same every time');
   const printed = printedScene();
   assert.ok(printed.includes('data-scene="printed"'));
   assert.ok(printed.includes('VALSE') && printed.includes('For E. and M. Vane'));
@@ -109,7 +120,9 @@ test('epilogue: the station at dawn, the hall in spring, the waltz in print [R20
   assert.equal(printedScene(), printed, 'the same every time');
   // The player draws each slide its own way.
   const html = storyHtml(EPILOGUE_SLIDES, 'The epilogue');
-  assert.ok(html.includes('at-dawn') && html.includes('OPEN AGAIN') && html.includes('data-scene="printed"'));
+  assert.ok(html.includes('at-dawn') && html.includes('marsh-marker') && html.includes('data-scene="printed"'));
+  // Its own prefix, so its ids never clash with the station's on the same page.
+  assert.ok(html.includes('id="em-sky"'));
   assert.ok(!html.includes('class="intro by-day'), 'the show itself is not by day');
 });
 
@@ -144,4 +157,58 @@ test('epilogue: the Judge jump from Day Shift counts no Day Shift day, and drops
   assert.equal(h.state.screen, 'order');
   h.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'epilogue' });
   assert.equal(h.state.order, null);
+});
+
+// The nocturne plays to its close at the end of the epilogue [R20.11, design 9].
+function fakePianoCtx() {
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} });
+  const notes = [];
+  const node = () => ({ connect: (x) => x, disconnect() {} });
+  return {
+    notes, currentTime: 0, sampleRate: 4000,
+    createGain() { return { ...node(), gain: param() }; },
+    createConvolver() { return node(); },
+    createStereoPanner() { return { ...node(), pan: param() }; },
+    createBiquadFilter() { return { ...node(), frequency: param(), Q: param() }; },
+    createOscillator() { const o = { ...node(), frequency: param(), detune: param(), start: (t) => notes.push(t), stop() {} }; return o; },
+    createBuffer(ch, len) { const d = new Float32Array(len); return { getChannelData: () => d }; },
+    createBufferSource() { return { ...node(), start() {}, stop() {} }; },
+  };
+}
+
+test('epilogue: the nocturne goes on to its own last bars and rolls its last chord, never cut off [R20.11]', async () => {
+  const { Piano, CADENCE_BARS, pianoUntilLast, pianoBarBeat } = await import('../src/audio/piano.js');
+  const { NOCTURNE, NOCTURNE_BEAT_SECONDS: beat } = await import('../src/audio/scores.js');
+  const n = NOCTURNE.length;
+  // The close starts on the dominant and ends on the tonic.
+  assert.deepEqual(NOCTURNE.slice(n - CADENCE_BARS).map(([c]) => c), ['Bb', 'Ebm', 'EbmLow']);
+  assert.ok(pianoBarBeat(n - 1, n, beat) > pianoBarBeat(n - 2, n, beat), 'it slows into the last chord');
+  assert.equal(pianoUntilLast(n - 1, n, beat), 0);
+
+  const ctx = fakePianoCtx();
+  const piano = new Piano(ctx, { connect() {} }, { on: true });
+  assert.equal(piano.cadence(), null, 'nothing to close before it plays');
+  piano.play();
+  // Some way in (the epilogue's last slide comes about 35 s into the music): book a few bars.
+  for (let s = 0; s < 36; s += 0.5) { ctx.currentTime = s; piano.schedule(); }
+  const booked = piano.bar;
+  assert.ok(booked < n - CADENCE_BARS);
+  const tail = piano.cadence();
+  assert.equal(piano.bar, n - CADENCE_BARS, 'on to the close after the bars already booked');
+  assert.ok(Math.abs(tail - (piano.nextBarAt - ctx.currentTime + pianoUntilLast(n - CADENCE_BARS, n, beat))) < 1e-9);
+  assert.ok(tail > 10 && tail < 20, `${tail.toFixed(1)} s to the last chord`);
+  // Played on, the last chord comes when it said, and nothing after it.
+  for (let s = 36; s < 36 + tail + 4; s += 0.5) { ctx.currentTime = s; piano.schedule(); }
+  assert.equal(piano.bar, n);
+  assert.ok(Math.abs(piano.lastAt - (36 + tail)) < 0.6);
+  assert.ok(Math.max(...ctx.notes) < piano.lastAt + 1, 'the last chord is the last thing played');
+  assert.ok(Math.abs(piano.cadence() - Math.max(0, piano.lastAt - ctx.currentTime)) < 1e-9, 'asked again, the same last chord');
+  piano.stop(0.1);
+  // Already in its close, it is left alone.
+  const p2 = new Piano(fakePianoCtx(), { connect() {} }, { on: true });
+  p2.play();
+  p2.bar = n - 2;
+  p2.cadence();
+  assert.equal(p2.bar, n - 2);
+  p2.stop(0.1);
 });

@@ -18,6 +18,8 @@
 }
 .intro.active { display: flex; }
 .intro.leaving { opacity: 0; }
+/* The end of the epilogue: the last picture fades slowly with the last chord (ENDING_FADE_MS) [R20.11]. */
+.intro.leaving.ending { transition: opacity 6s ease-in-out; }
 /* The film grain and vignette lie over the show as well. */
 
 .intro-title {
@@ -505,3 +507,5 @@
 /* The station at first light: the lamp out, no one at the window, no smoke, no crows, no rain. */
 .slide.at-dawn :is(.lamp-dim, .window-shadow, .crows, .drizzle, .smoke, .leaves) { display: none; }
 .slide.at-dawn .clouds { opacity: .85; }
+/* The epilogue's mile nine, mended [R20.11]: the heron stands; the crows and its flight are the morning's. */
+.slide[data-scene="marsh"] :is(.heron-fly, .marsh-crows) { display: none; }

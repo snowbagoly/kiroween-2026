@@ -218,7 +218,7 @@ export function closeUpHtml(closeUp) {
       <div class="cu-tape-main">
         <div class="cu-tape-head">
           <div class="cu-instrument">${svgOf(MARSH_FINDS.testset(), 'aria-hidden="true"')}</div>
-          <ol class="cu-tape" aria-label="The paper tape, with his pencil over it">
+          <ol class="cu-tape" aria-label="The paper tape, with Mr Vane’s pencil over it">
             ${(closeUp.rows ?? []).map((r, i) => `<li class="tape-row" data-hand="${r.hand}"><p class="cu-sr">${cardText(r.text)}</p>${tapeLineHtml(encodeText(r.text), { pencil: r.text, shaky: r.hand === 'vane', seed: 11 + i })}</li>`).join('')}
           </ol>
         </div>

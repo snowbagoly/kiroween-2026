@@ -4,6 +4,19 @@ const PIANO_LEVEL = 1.6;
 const PIANO_INHARMONICITY = .0003; // a real string's overtones run a little sharp, more so the higher they go
 const PIANO_ROOM_SECONDS = 2.8;    // the room it is played in
 const LEFT_HAND = [[0, 0, .55], [.5, 1, .34], [1, 2, .3], [2, 3, .3], [3, 2, .24]]; // [beat, chord note, velocity]
+export const CADENCE_BARS = 3; // the score's close: the dominant, the tonic, and the last chord rolled [design 9]
+
+// Breathing: the end of each phrase is held back, the last two bars most of all. The beat of bar `bar`.
+export const pianoBarBeat = (bar, length, beat) => {
+  const fromEnd = length - 1 - bar;
+  return beat * (fromEnd === 0 ? 1.4 : fromEnd === 1 ? 1.2 : bar % 8 === 7 ? 1.12 : 1);
+};
+// Seconds from the start of bar `from` to the start of the score's last bar, its last chord.
+export const pianoUntilLast = (from, length, beat) => {
+  let t = 0;
+  for (let bar = from; bar < length - 1; bar++) t += pianoBarBeat(bar, length, beat) * 4;
+  return t;
+};
 
 // The piano the story's nocturne is played on [R17.4]: a good instrument, softly played and heard plainly, in
 // a quiet room (not through the phonograph's horn, so the record's waltz stays apart when it comes).
@@ -47,6 +60,18 @@ export class Piano {
     this.schedule();
   }
 
+  // Goes on to the close [R20.11, design 9]: after the bars already booked, the score's last bars, so the
+  // tune ends as it was written (the dominant, the tonic, the last chord rolled and left to ring), not cut
+  // off. Returns the seconds from now to that last chord, or null when it is not playing.
+  cadence() {
+    if (!this.playing) return null;
+    const now = this.ctx.currentTime;
+    const length = this.score.length;
+    if (this.bar >= length) return Math.max(0, this.lastAt - now); // the last chord is already booked
+    this.bar = Math.max(this.bar, length - CADENCE_BARS);
+    return Math.max(0, this.nextBarAt - now) + pianoUntilLast(this.bar, length, this.beat);
+  }
+
   // Fades away over roughly the given seconds, and plays no further.
   stop(seconds = 1) {
     clearTimeout(this.timer);
@@ -61,11 +86,10 @@ export class Piano {
     const now = this.ctx.currentTime;
     this.nextBarAt = Math.max(this.nextBarAt, now); // a throttled tab skips ahead rather than catching up
     while (this.bar < this.score.length && this.nextBarAt < now + 2) {
-      // Breathing: the end of each phrase is held back, the last two bars most of all.
-      const fromEnd = this.score.length - 1 - this.bar;
-      const phraseEnd = this.bar % 8 === 7;
-      const beat = this.beat * (fromEnd === 0 ? 1.4 : fromEnd === 1 ? 1.2 : phraseEnd ? 1.12 : 1);
-      this.playBar(this.score[this.bar], this.nextBarAt, beat, fromEnd === 0);
+      const last = this.bar === this.score.length - 1;
+      const beat = pianoBarBeat(this.bar, this.score.length, this.beat);
+      if (last) this.lastAt = this.nextBarAt;
+      this.playBar(this.score[this.bar], this.nextBarAt, beat, last);
       this.nextBarAt += beat * 4;
       this.bar++;
     }
