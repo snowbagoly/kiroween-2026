@@ -1,7 +1,7 @@
 // Morning 1's cutscene, slide 2 [R20.8, R20.9, design 21].
 
 // His record, taken off the phonograph and held up to the window in the grey morning: a black disc,
-// its grooves catching the light, and on its paper label, in his hand, "Our waltz. E. & M., Excelsior
+// its grooves catching the light, and on its paper label, in his hand, "Our waltz. E. & M. Vane, Excelsior
 // Rooms, June 1899". Behind it the marsh, the rain on the glass and the line's poles going away.
 export const labelScene = () => {
   const CX = 820;
@@ -75,7 +75,7 @@ export const labelScene = () => {
         <circle cx="${CX}" cy="${CY}" r="7" fill="#0a0908"/>
         <g font-family="Caveat, cursive" fill="#23283a" text-anchor="middle" transform="rotate(5 ${CX} ${CY})">
           <text x="${CX}" y="${CY - 54}" font-size="38" font-weight="700">Our waltz.</text>
-          <text x="${CX}" y="${CY - 14}" font-size="32">E. &amp; M.</text>
+          <text x="${CX}" y="${CY - 14}" font-size="32">E. &amp; M. Vane</text>
           <text x="${CX}" y="${CY + 48}" font-size="25">Excelsior Rooms,</text>
           <text x="${CX}" y="${CY + 78}" font-size="25">June 1899</text>
         </g>

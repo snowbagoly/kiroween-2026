@@ -350,6 +350,8 @@
 /* The test set's tape: the rows he pencilled over, its last answer with a slot under each letter, and
    the codebook beside it. */
 .morning-card[data-kind="tape"] { width: min(60rem, 100%); }
+/* His log holds eight entries: a wider page keeps them all on the card with no scrolling [R20.9]. */
+.morning-card[data-kind="page"] { width: min(46rem, 100%); }
 .morning-card .cu-tapeset { display: flex; gap: 1.2rem; align-items: flex-start; }
 .morning-card .cu-tape-main { flex: 1; min-width: 0; }
 .morning-card .cu-tape-head { display: flex; gap: 1rem; align-items: flex-start; }
@@ -446,6 +448,7 @@
   .morning.heron-off :is(.heron-fly, .heron-wing, .heron-bob, .heron-legs) { animation: none; }
   .morning.heron-off .heron-stand { transition: opacity 1.5s 1s; }
   .morning[data-scene="marsh"] .art.lit { transform: none; }
+}
 /* Phones [R15.3]: a close-up fits the screen the browser leaves (dvh, not vh, which counts the
    browser's bars), with smaller writing, so it needs no scrolling. */
 @media (max-width: 600px) {

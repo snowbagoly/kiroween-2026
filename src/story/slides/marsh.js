@@ -333,7 +333,7 @@ const marshLift = ([gx, gz], h = 0) => [MARSH_CX + (gx * MARSH_FOCAL) / gz, MARS
 
 // The causeway's top underfoot [design 21]: rough turf all over it, the cart track's two wheel ruts with
 // rain standing in them and grass between, and a linesman's clutter in the grass (a spare cross-arm
-// rotting, a coil of old wire, a green glass insulator, a few stones). Everything is laid out on the
+// rotting, a coil of old wire, a few stones). Everything is laid out on the
 // ground through the scene's camera, so it is small and close-packed far off and larger near by. The
 // turf is a few thousand tufts in a dozen paths, by distance and tone: cheap to draw, and it never moves.
 // No turf grows in the ruts, where he trod, or at the ninth pole's foot. From a seed, the same every time.
@@ -482,18 +482,6 @@ function marshGround() {
     return `<path fill="none" stroke="#2e2c28" stroke-width="1.7" d="${rings} M${pathOf(trail)}"/>
         <path fill="none" stroke="#7a7466" stroke-width=".6" opacity=".6" d="${rings}"/>`;
   })();
-  // A green glass insulator, lying on its side where it fell.
-  const glass = (() => {
-    const [x, y] = [176, 724];
-    const k = (y - MARSH_HORIZON) / 200;
-    return `<g transform="translate(${x} ${y}) scale(${n(k)}) rotate(-12)">
-        <ellipse cx="1" cy="3" rx="13" ry="3" fill="#2e2a20" opacity=".5"/>
-        <path fill="#3b5a50" d="M-10 -6 h10 c5 0 9 2 11 5 l2 4 h-23z"/>
-        <path fill="#4f7468" d="M-12 3 h25 v2 h-25z"/>
-        <ellipse cx="-11" cy="-1.5" rx="2.6" ry="4.8" fill="#2c463e"/>
-        <path fill="none" stroke="#a9c8bc" stroke-width="1" opacity=".6" d="M-7 -4.5 h6 q4 0 7 2"/>
-      </g>`;
-  })();
   // A few stones, pale and wet.
   const stones = [[-180, 668, 0.14], [-60, 700, 0.1], [110, 760, 0.16], [440, 712, 0.11], [612, 845, 0.18], [1120, 742, 0.12], [-420, 640, 0.15]].map(([x, y, r]) => {
     const px = (r * MARSH_FOCAL * (y - MARSH_HORIZON)) / (MARSH_FOCAL * MARSH_EYE);
@@ -507,7 +495,7 @@ function marshGround() {
       + `<g fill="#9c9a8c" opacity=".36">${puddles.map((d) => `<path d="${d}"/>`).join('')}</g>`,
     turf,
     cotton: cotton.join(''),
-    clutter: plank + coil + glass + stones,
+    clutter: plank + coil + stones,
   };
 }
 
