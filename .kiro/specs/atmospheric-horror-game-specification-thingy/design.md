@@ -12,7 +12,7 @@ This document explains how the requirements in `requirements.md` are built. Requ
 ## 2. Project layout
 
 ```
-index.html              page shell, base styles and mode colours; loaded by dev server and inlined by the build
+index.html              page shell, base styles, mode colours and the tab icon (N in Morse, an inline SVG); loaded by dev server and inlined by the build
 build.mjs               inlines src/ and fonts/ into dist/index.html (and the dev pages)
 fonts/                  Special Elite, IM Fell English SC, Caveat (.woff2), fonts.css, licences  [R11.2]
 dev/                    manual check pages for sound (audio.html, night.html), built to dist/dev-*.html
@@ -476,7 +476,7 @@ As before. New: the story's letter is real text with `aria-live="polite"`, so a 
 
 ## 17. Build, publish, repository [R14]
 
-- `node build.mjs` writes `dist/index.html`: inline CSS, JS and fonts (base64 woff2), no network calls. The build fails on any link to another site [R11.2].
+- `node build.mjs` writes `dist/index.html`: inline CSS, JS and fonts (base64 woff2), no network calls. The tab icon is an SVG data URI in `index.html`, so it needs no file either. The build fails on any link to another site [R11.2].
 - The font licences (SIL Open Font License for IM Fell English SC and Caveat, Apache 2.0 for Special Elite) are kept in `fonts/` and named in the README.
 - Publish `dist/` to a static host (GitHub Pages) [R14.1].
 - The game is called "Night Shift" in the page title, the start card, the README, the Judge welcome card and the storage key.

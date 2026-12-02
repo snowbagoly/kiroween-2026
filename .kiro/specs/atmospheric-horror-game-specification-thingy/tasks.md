@@ -243,7 +243,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Done when: one full play in each mode feels right to the team. [R6.7, R8]
 
 - [ ] **T30. Publish and repository**
-  Needs: T28. Build `dist/index.html`, publish to a public link, write the README (problem, audience, how to play, how to open Judge mode), confirm the license and that `.kiro/` is committed.
+  Needs: T28. Build `dist/index.html` (with its tab icon, an inline SVG: done), publish to a public link, write the README (problem, audience, how to play, how to open Judge mode), confirm the license and that `.kiro/` is committed.
   Done when: the public link opens with one click on a clean browser; the repository is public. [R14.1 to R14.3]
 
 - [ ] **T31. Video script and recording**
