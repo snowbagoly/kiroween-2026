@@ -64,7 +64,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     lives: null, stats: null, days: [], checkpoint: null, judge, clock: null, drain: null, done: 0, arrivals: [],
     morning: null, // { n, rules } between two nights [R20.6]
     order: null, // the order on Day 3 (director/order.js), once it is written down [R18]
-    carried: [], lastSent: '', // what the line carried this run, for the order's answers [R18.4]
+    carried: [], // what the line carried this run, `{ id, text, from, role, day }`, for the order's answers [R18.4]
   };
 
   const out = [];
@@ -77,7 +77,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   const message = () => s.messages[s.msgIndex] ?? null;
 
   function clearRun() {
-    Object.assign(s, { mode: null, day: 0, messages: [], msgIndex: 0, pos: 0, msgMistakes: 0, lives: null, stats: null, days: [], checkpoint: null, morning: null, order: null, carried: [], lastSent: '' });
+    Object.assign(s, { mode: null, day: 0, messages: [], msgIndex: 0, pos: 0, msgMistakes: 0, lives: null, stats: null, days: [], checkpoint: null, morning: null, order: null, carried: [] });
   }
 
   // Day start is the checkpoint [R5.6a]: earlier days are copied; this day starts fresh.
@@ -95,6 +95,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     s.msgMistakes = 0;
     s.graceUntil = -Infinity;
     s.order = null;
+    s.carried = s.carried.filter((t) => t.day < s.day); // a jump or a restart never hears a day twice
     s.lives.reset();
     s.stats = createStats();
     s.done = 0;
@@ -167,7 +168,8 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   }
 
   // What the order knows of the line: every telegram it carried this run, and the last one sent [R18.4].
-  const heard = () => ({ telegrams: s.carried, lastSent: s.lastSent });
+  const heard = () => ({ telegrams: s.carried, lastSent: s.carried.findLast((t) => t.role === 'send')?.text ?? '' });
+  const carry = (m) => s.carried.push({ id: m.id, text: m.text, from: m.from ?? '', role: m.role, day: s.day });
   // The day's work: the messages that count, not Vane's last telegram.
   const workCount = () => s.messages.filter((m) => !m.extra).length;
 
@@ -181,8 +183,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       go('messageDone');
       return;
     }
-    s.carried.push({ id: m.id, text: m.text, from: m.from ?? '' });
-    if (m.role === 'send') s.lastSent = m.text;
+    carry(m);
     s.done += 1;
     s.stats.messageDone();
     const { lives, refilled } = s.lives.messageDone(s.msgMistakes === 0);
@@ -372,13 +373,17 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       if (e.mode !== 'night' && e.mode !== 'day') return;
       if (!s.mode) { ensureRun(e.mode); startDay(1); startMessage(); return; }
       if (s.mode === e.mode) return;
+      // The order is Night Shift's alone: switching drops it, and the open order goes back to the desk [R18.8].
+      const ordering = s.screen === 'order' || !!message()?.extra;
+      s.order = null;
       s.mode = e.mode;
       const keep = s.msgIndex;
       s.messages = buildDay(s.day || 1, s.mode, rng);
       s.msgIndex = Math.min(keep, s.messages.length - 1);
       emit('MODE_CHANGED', { mode: s.mode, day: s.day });
       emit('LIVES_SET', { lives: s.lives.lives, max: s.lives.max });
-      if (s.screen === 'playing' || s.screen === 'messageDone') startMessage();
+      if (ordering) { s.msgIndex = s.messages.length - 1; nextMessage(); } // the day's work is done: on to the dawn
+      else if (s.screen === 'playing' || s.screen === 'messageDone') startMessage();
       else go(s.screen);
     },
     // Puts a chosen message on the desk now (demo reel, "strange message" button).
@@ -399,7 +404,9 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     JUDGE_SKIP() {
       // In a morning, "Type it correctly" and "Skip" solve the riddle [R13.3a, R20].
       if (s.screen === 'morning') { if (s.morning.rules.solve()) emit('MORNING_SOLVED', { n: s.morning.n, judge: true }); return; }
-      if (s.screen === 'playing' || s.screen === 'messageDone') nextMessage();
+      // Vane's last telegram is sent, not skipped past: the order must end for the dawn to come [R18.6].
+      if (s.screen === 'playing' && message()?.extra) finishMessage();
+      else if (s.screen === 'playing' || s.screen === 'messageDone') nextMessage();
       else if (s.screen === 'waiting' && s.clock && s.msgIndex < s.messages.length) for (const ev of s.clock.bring(s.msgIndex)) arrived(ev);
     },
     JUDGE_LIVES(e) {
@@ -449,7 +456,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       const doneTo = (i) => {
         s.clock?.start();
         if (i > 0) s.clock?.bring(Math.min(i, s.clock ? s.messages.length - 1 : i));
-        for (let k = s.done; k < i; k++) { const m = s.messages[k]; s.carried.push({ id: m.id, text: m.text, from: m.from ?? '' }); if (m.role === 'send') s.lastSent = m.text; }
+        for (let k = s.done; k < i; k++) carry(s.messages[k]);
         s.done = i;
         s.msgIndex = i;
       };
@@ -621,6 +628,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         done: s.done,
         morning: s.morning ? { n: s.morning.n, ...s.morning.rules.state } : null,
         order: s.order ? s.order.state : null,
+        carried: s.carried.map((t) => t.id), // what the order has heard this run, by id [R18.4]
       };
     },
     get saved() { return saved; },

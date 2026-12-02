@@ -42,6 +42,12 @@ export function createOrderScene(deps) {
   let timers = [];
   let stutterTimer = null;
   let captioned = false;
+  // Answers play one after another, never over each other; a new epoch (the failing, or a stop) drops
+  // whatever is still queued or tapping.
+  let epoch = 0;
+  let queue = Promise.resolve();
+  let failing = false;
+  const onMove = () => { if (running && !failing) requestAnimationFrame(dim); }; // the pools of light follow the room
   const later = (ms, f) => { const t = setTimeout(() => { timers = timers.filter((x) => x !== t); f(); }, ms); timers.push(t); return t; };
   const wait = (ms) => new Promise((r) => later(ms, r));
   // Holds while Options is open, then goes on [R18.8].
@@ -92,14 +98,15 @@ export function createOrderScene(deps) {
   function dim() { deps.light.dimAround(orderDim(p), [...deps.holes(), card?.el]); }
 
   // Taps `text` on the sounder letter by letter, writing it onto `line` as it goes. `upTo` letters only.
-  async function tapOut(text, line, { hand, speed, upTo = Infinity }) {
+  async function tapOut(text, line, { hand, speed, upTo = Infinity, alive = () => running }) {
     let shown = '';
     let n = 0;
     for (const c of text) {
-      if (!running) return;
+      if (!alive()) return;
       if (c === ' ') { shown += ' '; await wait(deps.letterGapMs() * 1.2 / speed); continue; }
       if (n >= upTo) break;
       await whenFree();
+      if (!alive()) return;
       const h = deps.tap(c, { hand, speed, level: 0.3 });
       await wait(tapMs(h));
       shown += c;
@@ -107,6 +114,25 @@ export function createOrderScene(deps) {
       line.write(shown);
       await wait(deps.letterGapMs() / speed);
     }
+  }
+
+  async function playAnswer({ question, text, thought, ada }, my) {
+    const alive = () => running && !failing && epoch === my && !!card;
+    if (!alive()) return;
+    talking = true;
+    clearTimeout(advTimer);
+    raceUntil = performance.now() + ORDER_RACE_MS;
+    // The heart skips a beat, then races [design 19].
+    clearTimeout(heartTimer);
+    heartTimer = setTimeout(heartStep, 60000 / ORDER_HEART_BPM.from);
+    const line = card.line({ hand: 'operator', question });
+    await tapOut(text, line, { hand: deps.playerHand(), speed: 1.5, alive });
+    if (!alive()) return;
+    if (thought) deps.thought(thought);
+    if (ada) deps.caption('heartbeat');
+    talking = false;
+    clearTimeout(advTimer);
+    advTimer = setTimeout(advertStep, 900);
   }
 
   const api = {
@@ -119,6 +145,9 @@ export function createOrderScene(deps) {
       answered = 0;
       advIdx = 0;
       captioned = false;
+      failing = false;
+      window.addEventListener('resize', onMove);
+      window.addEventListener('scroll', onMove, { capture: true, passive: true });
       deps.form?.classList.add('order-away');
       card = mountOrderCard(deps.spot);
       deps.caption('sounder');
@@ -143,26 +172,16 @@ export function createOrderScene(deps) {
     },
     question(text) { card?.question(text); },
     // It answers at once, quickly and in the player's own hand, then goes back to the advert [R18.4].
-    async answer({ question, text, thought, ada }) {
-      if (!running || !card) return;
-      talking = true;
+    // A second question asked while it still taps the first waits its turn.
+    answer(a) {
+      if (!running || failing) return queue;
+      card?.question(''); // asked: the line is free for the next question
       answered += 1;
-      card.question('');
-      raceUntil = performance.now() + ORDER_RACE_MS;
-      // The heart skips a beat, then races [design 19].
-      clearTimeout(heartTimer);
-      heartTimer = setTimeout(heartStep, 60000 / ORDER_HEART_BPM.from);
-      // The figure at the window, a step nearer with each answer; it never comes in [R18.3, R18.4a].
       deps.light.watched(true);
-      deps.light.nearer(Math.min(1, answered / 6));
-      const line = card.line({ hand: 'operator', question });
-      await tapOut(text, line, { hand: deps.playerHand(), speed: 1.5 });
-      if (!running) return;
-      if (thought) deps.thought(thought);
-      if (ada) deps.caption('heartbeat');
-      talking = false;
-      clearTimeout(advTimer);
-      advTimer = setTimeout(advertStep, 900);
+      deps.light.nearer(Math.min(1, answered / 6)); // the figure, a step nearer with each answer [R18.4a]
+      const my = epoch;
+      queue = queue.then(() => playAnswer(a, my));
+      return queue;
     },
     // A thought that helps; with the letter's, "Dearest Ada," catches the light [R18.3].
     hint({ kind, text }) {
@@ -173,7 +192,11 @@ export function createOrderScene(deps) {
     // A question about love: it tries the loves it has heard, each slower and breaking off sooner, each
     // signature struck; then it stops dead, and everything with it [R18.6].
     async kept({ question, attempts, thought }) {
-      if (!running || !card) return;
+      if (!running || !card || failing) return;
+      failing = true;
+      epoch += 1; // an answer still tapping stops where it is
+      const my = epoch;
+      const alive = () => running && epoch === my;
       talking = true;
       clearTimeout(advTimer);
       card.question('');
@@ -184,15 +207,15 @@ export function createOrderScene(deps) {
       for (const a of attempts) {
         await wait(700);
         const line = card.line({ hand: a.hand });
-        await tapOut(a.text, line, { hand: a.hand === 'vane' ? VANE_HAND : null, speed: a.speed * ATTEMPT_PACE, upTo: a.cut });
-        if (!running) return;
+        await tapOut(a.text, line, { hand: a.hand === 'vane' ? VANE_HAND : null, speed: a.speed * ATTEMPT_PACE, upTo: a.cut, alive });
+        if (!alive()) return;
         line.breakOff(a.from);
         await wait(900);
       }
       // Dead, in the middle of a letter: one lone dot, and nothing after it.
       deps.tap('E', { speed: 0.45, level: 0.25 });
       await wait(260);
-      if (!running) return;
+      if (!alive()) return;
       clearTimeout(heartTimer);
       clearTimeout(stutterTimer);
       deps.record?.cut();
@@ -205,6 +228,7 @@ export function createOrderScene(deps) {
       deps.light.dimAround(0, []);
       deps.thought(thought);
       await wait(4500);
+      if (!alive()) return;
       deps.warp(0);
       deps.record?.setOn(deps.music());
       running = false;
@@ -225,6 +249,11 @@ export function createOrderScene(deps) {
     stop() {
       running = false;
       talking = false;
+      failing = false;
+      epoch += 1;
+      queue = Promise.resolve();
+      window.removeEventListener('resize', onMove);
+      window.removeEventListener('scroll', onMove, { capture: true });
       clearTimeout(advTimer);
       clearTimeout(heartTimer);
       clearTimeout(stutterTimer);

@@ -11,7 +11,9 @@ import { RUNS } from './arbitraries.js';
 
 // Ordinary words a player might ask with; none of love, none with ADA in it.
 const WORDS = ['WHAT', 'IS', 'THE', 'PRICE', 'OF', 'WHEAT', 'WHO', 'ARE', 'YOU', 'WHERE', 'DO', 'WANT', 'WRITE', 'TO', 'THINK',
-  'NAME', 'TRAIN', 'LATE', 'SHIP', 'TOMORROW', 'GLOVE', 'CLOVER', 'PLOVER', 'MOTHER', 'SAFE', 'HOME', 'WEATHER', 'RAIN', 'WHY'];
+  'NAME', 'TRAIN', 'LATE', 'SHIP', 'TOMORROW', 'GLOVE', 'CLOVER', 'PLOVER', 'MOTHER', 'SAFE', 'HOME', 'WEATHER', 'RAIN', 'WHY',
+  // Words whose ends and starts spell a love word or ADA across the space: ALL OVER, IDEA REST, IDEA DAY.
+  'ALL', 'OVER', 'IDEA', 'REST', 'DAY', 'A', 'WHEN', 'MESSAGE', 'BIG', 'READ', 'BOOK', 'MADAM'];
 const word = fc.constantFrom(...WORDS);
 const plain = fc.array(word, { minLength: 1, maxLength: 7 }).map((w) => w.join(' '));
 const loveWord = fc.constantFrom(...LOVE_WORDS);

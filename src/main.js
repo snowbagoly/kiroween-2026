@@ -29,7 +29,7 @@ import { mountBird, mountRainbow } from './office/daylight.js';
 import { mountForm, mountTape, wordStarts, formatTime } from './office/forms.js';
 import { mountLight } from './office/light.js';
 import { createOrderScene } from './director/order-scene.js';
-import { ORDER_THOUGHTS } from './director/order.js';
+import { ORDER_THOUGHTS, isWordGap } from './director/order.js';
 import { playStory } from './story/intro.js';
 import { MORNINGS, ARC_SLIDES } from './story/arc.js';
 import { mountMorning } from './office/morning.js';
@@ -115,6 +115,7 @@ const inTutorial = () => st().screen === 'tutorial' && !options?.isOpen;
 // The open order [R18.3]: the key and typed letters both write the question.
 const ordering = () => st().screen === 'order' && !options?.isOpen;
 let orderTyping = false; // the question is being typed: Space then parts the words, it keys nothing
+let lastKeyUpAt = -Infinity;
 let tone = null;
 let lastInputAt = -Infinity; // the last Space press or typed letter
 let tutor = null; // the tutorial sheets while the tutorial screen is open
@@ -130,6 +131,8 @@ const reader = createPressReader({
     return canPlay() && role() === 'send' ? st().message?.letters?.[st().pos] ?? null : null;
   },
   onPressStart: () => {
+    // In the open order, a long pause since the last letter is a space between words [R18.4].
+    if (ordering() && !orderTyping && st().order?.question && isWordGap(now() - lastKeyUpAt, hand.letterGap)) game.dispatch({ type: 'ORDER_SPACE' });
     lastInputAt = now();
     audio.unlock();
     tone = playTone(audio, nightRoom() ? { freq: KEY_TONE_HZ } : {}); // in the office, tuned to the waltz's Eb
@@ -138,6 +141,8 @@ const reader = createPressReader({
     game.dispatch({ type: 'INPUT', t: now() });
   },
   onPressEnd: ({ ms, symbol }) => {
+    lastKeyUpAt = now();
+    if (ordering()) game.dispatch({ type: 'INPUT', t: now() }); // a letter is on its way: the question waits for it
     tone?.stop();
     tone = null;
     if (desk) setKeyDown(desk.stage, false);
@@ -1271,12 +1276,11 @@ bus.on('ORDER_LETTER', ({ question }) => office?.order?.question(question));
 bus.on('ORDER_CLEARED', () => { orderTyping = false; office?.order?.question(''); });
 bus.on('ORDER_ANSWER', ({ question, kind, text, thought, pressure }) => {
   orderTyping = false;
-  reader.reset();
   office?.order?.pressure(pressure);
   office?.order?.answer({ question, text, thought, ada: kind === 'ada' });
 });
 bus.on('ORDER_HINT', (h) => office?.order?.hint(h));
-bus.on('ORDER_KEPT', (k) => { orderTyping = false; reader.reset(); office?.order?.kept(k); });
+bus.on('ORDER_KEPT', (k) => { orderTyping = false; office?.order?.kept(k); });
 // Vane's last telegram is handed in: the counter bell, no one there, and his pipe smoke [R18.6].
 bus.on('ORDER_LAST', () => {
   playBell(audio);

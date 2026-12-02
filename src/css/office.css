@@ -412,7 +412,8 @@
 }
 html.reduce-flashing .light-layers .order-dark { transition-duration: 4s; } /* each step eased in [R18.8] */
 /* The figure in the window comes a step nearer the glass with each answer [R18.3]. */
-.office .room-window .window-figure { transform-box: fill-box; transform-origin: 50% 100%; scale: calc(1 + var(--near, 0) * .5); transition: scale 1.6s ease-out, opacity 1s; }
+/* On an inner group, so the figure's own placement in the window is left as it is. */
+.office .room-window .wf-near { transform-box: fill-box; transform-origin: 50% 100%; scale: calc(1 + var(--near, 0) * .5); transition: scale 1.6s ease-out; }
 /* Vane's last telegram: a thin curl of pipe smoke off the form, up past the lamp [R18.6]. */
 .office .pipe-smoke { position: absolute; left: 50%; bottom: 40%; width: 120px; height: 400px; translate: -50% 0; pointer-events: none; z-index: 5; }
 .office .pipe-smoke svg { width: 100%; height: 100%; overflow: visible; }
@@ -433,7 +434,7 @@ html.reduce-flashing .light-layers .order-dark { transition-duration: 4s; } /* e
   /* A faint haze that comes and goes, instead of the moving curl. */
   .office .pipe-smoke path { stroke-dasharray: none; stroke-dashoffset: 0; animation: pipe-haze 6s ease-in-out forwards; stroke-width: 18; filter: blur(14px); }
   @keyframes pipe-haze { 0%, 100% { opacity: 0; } 40%, 60% { opacity: .35; } }
-  .office .room-window .window-figure { transition: none; }
+  .office .room-window .wf-near { transition: none; }
 }
 @media (max-width: 1050px) {
   .office .order-card { width: min(320px, 92vw); }

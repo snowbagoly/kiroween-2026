@@ -5,8 +5,10 @@ import { defaultData } from '../src/core/settings.js';
 import {
   createOrder, answerFor, isAboutLove, hasAda, pressure, attemptsFor, thoughtFor,
   ORDER_THOUGHTS, LOVE_WORDS, LAST_TELEGRAM, ADVERT, SIGN_DELAY_MS, QUESTION_PAUSE_MS,
-  FIRST_HINT_MS, LETTER_HINT_MS, LETTER_HINT_EVERY_MS, VANE_GOODNIGHT, WIFE_QUESTION,
+  FIRST_HINT_MS, LETTER_HINT_MS, LETTER_HINT_EVERY_MS, VANE_GOODNIGHT, WIFE_QUESTION, isWordGap,
 } from '../src/director/order.js';
+import { createHand } from '../src/core/hand.js';
+import { MORSE } from '../src/core/morse.js';
 
 // The order on Day 3, the end of the story [T44, R18, design 19].
 
@@ -257,4 +259,106 @@ test('order: a key press holds the question open; Space and Backspace part and c
   assert.equal(o.clear(), true);
   assert.equal(o.state.question, '');
   assert.equal(o.space(), false); // nothing to part
+});
+
+
+test('order: a word never counts across a space unless it fits the words exactly [R18.4, R18.4a]', () => {
+  for (const q of ['WHERE IS IT ALL OVER', 'IDEA REST', 'BIG LOVE IS', 'SHIP LOVE']) assert.equal(isAboutLove(q), q === 'BIG LOVE IS' || q === 'SHIP LOVE', q);
+  assert.equal(answerFor('WHERE IS IT ALL OVER', HEARD).kind !== 'love', true);
+  assert.ok(isAboutLove('LO VE'), 'a stray space inside a word still reads');
+  assert.ok(isAboutLove('WHO DOYOULOVE'), 'run together inside one word');
+  assert.ok(isAboutLove('WHODO YOULOVE'));
+  assert.notEqual(answerFor('WHEN A MESSAGE COMES', HEARD).kind, 'name', 'NAME is not in WHEN A MESSAGE');
+  assert.notEqual(answerFor('WHAT DO YOU WRITE WITH INK', HEARD).kind, 'think');
+  assert.equal(answerFor('WHAT IS YOURNAME', HEARD).kind, 'name');
+  assert.equal(answerFor('WHO ARE YOU', HEARD).kind, 'name');
+  assert.equal(answerFor('WHOAREYOU', HEARD).kind, 'name');
+  assert.notEqual(answerFor('I WRITE TOMORROW', HEARD).kind, 'write', 'WRITE TO is not in WRITE TOMORROW');
+  assert.equal(answerFor('WHO DO YOU WRITETO', HEARD).kind, 'write');
+  assert.ok(hasAda('WHO ISADA'));
+  assert.ok(!hasAda('MADAM'));
+  assert.ok(!hasAda('READ A BOOK'));
+});
+
+test('order: keyed with the hand\'s own gaps, a question has no spaces but at word gaps [R18.4]', () => {
+  const hand = createHand();
+  assert.ok(!isWordGap(hand.letterGap, hand.letterGap), 'a letter gap is not a word gap');
+  assert.ok(!isWordGap(hand.letterGap * 1.5, hand.letterGap));
+  assert.ok(isWordGap(hand.letterGap * 2, hand.letterGap));
+  // Keying WHO IS ADA as the press reader would: each press, its release, then the letter after the
+  // hand's letter gap; between words a longer pause, which main.js turns into a space.
+  const g = createGame({ data: never(), judge: true, timed: true, seed: 9 });
+  g.dispatch({ type: 'JUDGE_ORDER', step: 'sign' });
+  const out = [];
+  const key = (q) => {
+    const words = q.split(' ');
+    words.forEach((w, wi) => {
+      if (wi > 0) { out.push(...ticks(g, hand.letterGap, 100)); g.dispatch({ type: 'ORDER_SPACE' }); }
+      for (const c of w) {
+        for (const sym of MORSE[c]) {
+          g.dispatch({ type: 'INPUT' }); // down
+          out.push(...ticks(g, sym === '.' ? hand.dot : hand.dash, 50));
+          g.dispatch({ type: 'INPUT' }); // up
+          out.push(...ticks(g, hand.unit, 50));
+        }
+        out.push(...ticks(g, hand.letterGap, 50));
+        g.dispatch({ type: 'LETTER', letter: c });
+      }
+    });
+  };
+  key('WHO IS ADA');
+  assert.ok(!out.some((e) => e.type === 'ORDER_ANSWER'), 'not asked before the last letter');
+  assert.equal(g.state.order.question, 'WHO IS ADA');
+  const ev = ticks(g, QUESTION_PAUSE_MS + 200);
+  assert.equal(ev.find((e) => e.type === 'ORDER_ANSWER').kind, 'ada');
+  // A slow hand: the letter comes long after the release, and the question still waits for it.
+  const slow = createHand({ dot: 260, dash: 800 });
+  g.dispatch({ type: 'LETTER', letter: 'W' });
+  g.dispatch({ type: 'INPUT' });
+  ticks(g, 1500, 100); // a long dash, the key held
+  g.dispatch({ type: 'INPUT' });
+  const held = ticks(g, slow.letterGap, 100);
+  assert.ok(!held.some((e) => e.type === 'ORDER_ANSWER'), 'held open while a letter is on its way');
+});
+
+test('order: the Judge\'s Skip on Vane\'s last telegram sends it, and the dawn comes [R18.6, R13]', () => {
+  const g = createGame({ data: never(), judge: true, timed: true, seed: 9 });
+  g.dispatch({ type: 'JUDGE_ORDER', step: 'ask' });
+  g.dispatch({ type: 'ORDER_STOPPED' });
+  assert.equal(g.state.message.extra, true);
+  g.dispatch({ type: 'JUDGE_SKIP' });
+  assert.equal(g.state.order.phase, 'done');
+  g.dispatch({ type: 'NEXT_MESSAGE' });
+  assert.ok(ticks(g, 20000).some((e) => e.type === 'DAWN'));
+});
+
+test('order: switching to Day Shift drops the order and the night runs on [R18.8, R13.4a]', () => {
+  for (const at of ['open', 'last']) {
+    const g = createGame({ data: never(), judge: true, timed: true, seed: 9 });
+    g.dispatch({ type: 'JUDGE_ORDER', step: at === 'open' ? 'sign' : 'ask' });
+    if (at === 'last') g.dispatch({ type: 'ORDER_STOPPED' });
+    g.dispatch({ type: 'JUDGE_SET_MODE', mode: 'day' });
+    assert.equal(g.state.order, null, at);
+    assert.notEqual(g.state.screen, 'order', at);
+    assert.ok(!g.state.messages.some((m) => m.extra), at);
+    assert.ok(ticks(g, 20000).some((e) => e.type === 'DAWN'), `${at}: the clock runs again`);
+  }
+});
+
+test('order: a restarted day is never heard twice [R18.4, R5.6a]', () => {
+  const g = day3();
+  finish(g);
+  finish(g);
+  const before = g.state.carried.length;
+  assert.ok(before >= 2);
+  g.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' });
+  g.dispatch({ type: 'RESTART_DAY' });
+  assert.equal(g.state.carried.length, before - 2, 'the day starts again from what the nights before it carried');
+  g.dispatch({ type: 'INPUT', t: 0 });
+  for (let i = 0; i < 5; i++) finish(g);
+  const ids = g.state.carried;
+  assert.equal(new Set(ids).size, ids.length, 'no telegram heard twice');
+  // A Judge jump back to Day 2 forgets Day 3 and Day 2 as well.
+  g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' });
+  assert.equal(g.state.carried.length, 0, 'jumped to, Day 1 was never played');
 });
