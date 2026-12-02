@@ -75,16 +75,20 @@ test('dread: Day 1 starts each effect at its point, Day 2 at 70% of it, Day 3 in
   const d1 = dreadLevels(DREAD_FROM.wind, { day: 1 });
   assert.equal(d1.wind, 0);
   assert.ok(dreadLevels(DREAD_FROM.wind, { day: 2 }).wind > 0);
-  assert.equal(dreadLevels(0, { day: 3 }).knock, 1);
-  assert.equal(dreadLevels(1, { day: 1 }).knock, 1);
+  assert.equal(dreadLevels(0, { day: 3 }).phantom, 1);
+  assert.equal(dreadLevels(1, { day: 1 }).phantom, 1);
+  // The knocking at the door is the director's alone [R6.1].
+  assert.equal('knock' in dreadLevels(1, { day: 3 }), false);
 });
 
-test('dread: nothing happens early on Day 1, and clicks and knocks only in quiet moments', () => {
+test('dread: nothing happens early on Day 1, and clicks only in quiet moments; it never knocks', () => {
   const d = createDread({ day: 1, rng: () => 0 });
   assert.deepEqual(d.tick(1, 0.1), []);
   const late = createDread({ day: 3, rng: () => 0 });
   const e = late.tick(1, 0.5, { quiet: false });
   assert.ok(e.every((x) => x.type === 'flicker'));
+  const night = createDread({ day: 3, rng: Math.random });
+  for (let i = 0; i < 2000; i++) for (const x of night.tick(0.5, 0.9)) assert.notEqual(x.type, 'knock');
 });
 
 test('dread: events keep 8 s apart', () => {

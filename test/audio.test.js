@@ -109,3 +109,11 @@ test('audio: held tone stops on stop()', () => {
   v.stop(); v.stop();
   assert.ok(stoppedAt > 0);
 });
+
+// Every knock is one door knock: the knuckle's crack and the panel's short ring, no deep boom [design 9, R6.1].
+test('audio: the door knock is bright and short, with no boom under it', async () => {
+  const { DOOR_MODES, DOOR_KNOCK_GAP_S } = await import('../src/audio/horror-voices.js');
+  assert.ok(DOOR_MODES.every(([f]) => f >= 150), 'no mode in the boom range');
+  assert.ok(DOOR_MODES.every(([f, q]) => q / (Math.PI * f) < 0.02), 'each mode rings out in a few hundredths of a second');
+  assert.ok(DOOR_KNOCK_GAP_S >= 0.18 && DOOR_KNOCK_GAP_S <= 0.3, 'a firm knock-knock');
+});

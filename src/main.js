@@ -534,7 +534,7 @@ function runFaults(actions) {
     if (a.type === 'spit') lineFault(audio, a.severity);
     else if (a.type === 'gaze') light.gaze(a.severity, a.holdMs);
     else if (a.type === 'stutter') {
-      const ms = light.flicker(a.strength, { blackout: a.blackout, onBlackout: a.knock ? () => knock(audio, { near: true }) : null });
+      const ms = light.flicker(a.strength, { blackout: a.blackout, onBlackout: a.knock ? () => knock(audio) : null });
       flickerBuzz(audio, ms / 1000);
       if (a.knock) captions.show('knockNear');
     } else if (a.type === 'echo') {
@@ -585,7 +585,7 @@ function lastWarning() {
       blackout: true,
       blackoutMs: 2700,
       onBlackout: () => {
-        knock(audio, { near: true });
+        knock(audio);
         captions.show('knockNear');
         setTimeout(() => apparition(audio, 1.3), 1400);
       },
@@ -614,7 +614,6 @@ function runDread(progress) {
   for (const e of office.dread.tick(seconds, progress, { quiet: quietNow() })) {
     if (e.type === 'flicker' && !office.light.flickering) flickerBuzz(audio, office.light.flicker(e.strength) / 1000);
     else if (e.type === 'phantom') { phantomClick(audio); office.gauge.twitch?.(); }
-    else if (e.type === 'knock') { knock(audio); captions.show('knock'); }
   }
 }
 

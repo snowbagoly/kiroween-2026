@@ -37,10 +37,15 @@ export function effectsFor(day) {
   return fullSet(day) ? EFFECTS : STAGE_EFFECTS[day] ?? STAGE_EFFECTS[1];
 }
 
-// Picks an effect. Knocks get a larger share as intensity rises.
-export function pickEffect(intensity, day, r) {
-  const list = effectsFor(day);
-  const weights = list.map((e) => (e === 'knock' ? 0.3 + 1.7 * clampUnit(intensity) : 1));
+// The knocking at the door is only now and then [R6.1]: a smaller share than thunder or the owl, a
+// little larger as intensity rises, and never twice within KNOCK_GAP_MS.
+export const KNOCK_GAP_MS = 90000;
+export const knockWeight = (intensity) => 0.25 + 0.35 * clampUnit(intensity);
+
+// Picks an effect. `knockReady`: false while the last knock is too recent.
+export function pickEffect(intensity, day, r, { knockReady = true } = {}) {
+  const list = effectsFor(day).filter((e) => e !== 'knock' || knockReady);
+  const weights = list.map((e) => (e === 'knock' ? knockWeight(intensity) : 1));
   const total = weights.reduce((a, b) => a + b, 0);
   let x = clampUnit(r) * total;
   for (let i = 0; i < list.length; i++) {
@@ -65,6 +70,7 @@ export function createHorrorDirector({
   let paused = false;
   let timer = null;
   let last = null; // time of the last effect
+  let lastKnock = null; // and of the last knock, which keeps far apart [R6.1]
   let dueAt = null; // when the next effect is wanted
   let pausedLeft = null;
 
@@ -85,7 +91,9 @@ export function createHorrorDirector({
     if (isBusy()) { arm(t + BUSY_RETRY_MS); return; } // try again in 500 ms [design 10]
     last = t;
     const i = intensity();
-    onEffect(pickEffect(i, st.day, rng()), { intensity: i, at: t });
+    const effect = pickEffect(i, st.day, rng(), { knockReady: lastKnock === null || t - lastKnock >= KNOCK_GAP_MS });
+    if (effect === 'knock') lastKnock = t;
+    onEffect(effect, { intensity: i, at: t });
     arm(t + gapFor(i, st.day, rng()));
   }
 

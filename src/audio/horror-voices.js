@@ -115,40 +115,97 @@ export function playOwl(engine, { level = 0.16, calls = 1 + Math.round(Math.rand
   });
 }
 
-// Knocking: 2 or 3 low thuds on a wooden door, a falling sine with a short muffled click.
+// The ringing of a wooden door's panel when it is struck: [Hz, Q, gain]. Wood damps fast, so each mode
+// is gone in a few hundredths of a second; there is no deep boom under it [design 9].
+export const DOOR_MODES = [[210, 7, 1], [360, 9, 0.8], [560, 10, 0.6], [880, 11, 0.42], [1350, 10, 0.28]];
+export const DOOR_KNOCK_GAP_S = 0.22; // a firm knock-knock-knock
+const DOOR_KNOCK_GAIN = 1.7; // about the old knock's peak; brighter, so it carries as well
+
+// A knock on a wooden door, every knock in the game sounds like this [design 9]: for each blow the
+// knuckle's hard crack (a few ms of bright noise) and the panel's short ring (DOOR_MODES), a little of
+// the panel's weight, and one dark echo off the passage. `times`: seconds from now; `levels`: each
+// blow's force. Plays into `out` (a panner may sit there); returns { source, nodes } for the caller to
+// free. The blows come from one buffer, so the source ends when they do.
+export function doorKnockInto(ctx, out, { times, levels = times.map(() => 1), level = 0.6 } = {}) {
+  const t = ctx.currentTime;
+  const sr = ctx.sampleRate;
+  const span = times[times.length - 1] + 0.45;
+  const buf = ctx.createBuffer(1, Math.ceil(sr * span), sr);
+  const d = buf.getChannelData(0);
+  times.forEach((at, k) => {
+    const from = Math.floor(at * sr);
+    for (let i = 0; i < 0.012 * sr && from + i < d.length; i++) d[from + i] += (Math.random() * 2 - 1) * levels[k] * Math.exp(-i / (0.0018 * sr));
+  });
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const sum = ctx.createGain();
+  sum.gain.value = level * DOOR_KNOCK_GAIN;
+  sum.connect(out);
+  const nodes = [sum];
+  // The knuckle's crack: the bright top of the blow.
+  const crack = ctx.createBiquadFilter();
+  crack.type = 'bandpass';
+  crack.frequency.value = 2400;
+  crack.Q.value = 0.8;
+  const crackGain = ctx.createGain();
+  crackGain.gain.value = 1.1;
+  src.connect(crack).connect(crackGain).connect(sum);
+  nodes.push(crack, crackGain);
+  // The panel ringing.
+  for (const [f, q, g] of DOOR_MODES) {
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = f * (0.97 + Math.random() * 0.06);
+    bp.Q.value = q;
+    const gain = ctx.createGain();
+    gain.gain.value = g * q * 0.9; // a narrow band passes little of a click: make up for it
+    src.connect(bp).connect(gain).connect(sum);
+    nodes.push(bp, gain);
+  }
+  // The panel's weight: a short, small thump, never a boom.
+  const body = ctx.createOscillator();
+  body.type = 'sine';
+  const bodyGain = ctx.createGain();
+  bodyGain.gain.setValueAtTime(0, t);
+  times.forEach((at, k) => {
+    body.frequency.setValueAtTime(165, t + at);
+    body.frequency.exponentialRampToValueAtTime(125, t + at + 0.05);
+    bodyGain.gain.setValueAtTime(0, t + at);
+    bodyGain.gain.linearRampToValueAtTime(0.32 * levels[k], t + at + 0.003);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, t + at + 0.07);
+  });
+  body.connect(bodyGain).connect(sum);
+  body.start(t);
+  body.stop(t + span);
+  nodes.push(body, bodyGain);
+  // The passage: one early echo, darker and softer.
+  const echo = ctx.createDelay(0.2);
+  echo.delayTime.value = 0.034;
+  const dark = ctx.createBiquadFilter();
+  dark.type = 'lowpass';
+  dark.frequency.value = 2200;
+  const fb = ctx.createGain();
+  fb.gain.value = 0.22;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.3;
+  sum.connect(echo).connect(dark).connect(wet).connect(out);
+  dark.connect(fb).connect(echo);
+  nodes.push(echo, dark, fb, wet);
+  src.start(t);
+  return { source: src, nodes };
+}
+
+// The knocking at the door [R6.1]: two or three firm blows, the middle one a touch softer.
 export function playKnock(engine, { level = 0.6, knocks = 2 + Math.round(Math.random()) } = {}) {
   return engine.voice((ctx, out) => {
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    const og = ctx.createGain();
-    og.gain.setValueAtTime(0, t);
-    const click = ctx.createBufferSource();
-    const span = knocks * 0.3 + 0.3;
-    const sr = ctx.sampleRate;
-    const times = Array.from({ length: knocks }, (_, i) => 0.03 + i * (0.26 + Math.random() * 0.05));
-    click.buffer = noise(ctx, span, (x, i) => {
-      const s = i / sr;
-      const k = times.find((at) => s >= at && s < at + 0.03);
-      return k === undefined ? 0 : Math.exp(-(s - k) / 0.006);
-    });
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 500;
-    const cg = ctx.createGain();
-    cg.gain.value = level * 0.7;
-    for (const at of times) {
-      osc.frequency.setValueAtTime(110, t + at);
-      osc.frequency.exponentialRampToValueAtTime(55, t + at + 0.12);
-      og.gain.setValueAtTime(0, t + at);
-      og.gain.linearRampToValueAtTime(level, t + at + 0.004);
-      og.gain.exponentialRampToValueAtTime(0.001, t + at + 0.16);
-    }
-    osc.connect(og); og.connect(out);
-    click.connect(lp); lp.connect(cg); cg.connect(out);
-    osc.start(t); click.start(t);
-    osc.stop(t + span);
-    return { source: osc, nodes: [og, click, lp, cg] };
+    const times = Array.from({ length: knocks }, (_, i) => 0.03 + i * (DOOR_KNOCK_GAP_S + Math.random() * 0.04));
+    const levels = times.map((_, i) => (i === 1 ? 0.82 : 1) * (0.92 + Math.random() * 0.16));
+    let into = out;
+    const pan = ctx.createStereoPanner?.();
+    if (pan) { pan.pan.value = 0.35; pan.connect(out); into = pan; }
+    const v = doorKnockInto(ctx, into, { times, levels, level });
+    if (pan) v.nodes.push(pan);
+    return v;
   });
 }
 

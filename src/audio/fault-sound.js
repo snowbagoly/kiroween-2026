@@ -2,6 +2,8 @@
 // R6.7, R5.5]. One-off sounds: each builds its nodes on the effects bus and frees them when done.
 // They need a click first (no context before), and do nothing without one.
 
+import { doorKnockInto } from './horror-voices.js';
+
 export const STING_ROOT = 77.78; // Eb2: the low swell under a mistake, with a sour tritone above it
 
 // Builds a one-off sound with `build(ctx, out, n)`, where n(node) keeps a node to free after `seconds`.
@@ -105,25 +107,15 @@ export function flickerBuzz(engine, seconds) {
   });
 }
 
-// Two or three dull knocks off in the building; or, near, three hard ones on the wall right behind.
-export function knock(engine, { near = false } = {}) {
+// Three hard knocks on the wall right behind, slow and deliberate [R6.4b]: the same door knock as the
+// night's (doorKnockInto), nearer and harder. Not a voice of the engine, so a full budget never drops it.
+export function knock(engine) {
   return faultOneOff(engine, 2, (ctx, out, n) => {
-    const p = faultPanner(ctx, n, out, (Math.random() < 0.5 ? -1 : 1) * (near ? Math.random() * 0.2 : 0.4 + Math.random() * 0.4));
-    const count = near ? 3 : 2 + Math.floor(Math.random() * 2);
-    for (let i = 0; i < count; i++) {
-      const t = ctx.currentTime + i * (near ? 0.42 + Math.random() * 0.05 : 0.32 + Math.random() * 0.08);
-      const src = faultNoise(ctx, n, 0.35);
-      const bp = n(ctx.createBiquadFilter());
-      bp.type = 'bandpass';
-      bp.frequency.value = near ? 110 + Math.random() * 20 : 140 + Math.random() * 40;
-      bp.Q.value = 3;
-      const g = n(ctx.createGain());
-      g.gain.setValueAtTime(near ? 9 : 3.5, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + (near ? 0.3 : 0.2));
-      src.connect(bp); bp.connect(g); g.connect(p);
-      src.start(t);
-      if (near) faultClack(ctx, n, p, 0.5, 800, t); // close by, the knuckle on the wood is heard too
-    }
+    const p = faultPanner(ctx, n, out, (Math.random() < 0.5 ? -1 : 1) * Math.random() * 0.2);
+    const times = [0.02, 0.46 + Math.random() * 0.04, 0.92 + Math.random() * 0.04];
+    const { source, nodes } = doorKnockInto(ctx, p, { times, levels: [1, 0.95, 1.1], level: 1.1 });
+    n(source);
+    nodes.forEach(n);
   });
 }
 
