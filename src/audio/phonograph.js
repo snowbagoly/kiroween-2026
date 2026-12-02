@@ -42,6 +42,8 @@ export function createPhonograph(engine, { on = true, rng = Math.random, setTime
   let stuck = 0;
   let tick = null;
   let barsPlayed = 0;
+  let slow = 1; // the record running slow and flat: the thing playing it back over the wire [R18.3]
+  let flat = 0; // cents
 
   const keep = (n) => { nodes.push(n); return n; };
   const level = () => (musicOn ? RECORD_LEVEL : 0);
@@ -132,7 +134,7 @@ export function createPhonograph(engine, { on = true, rng = Math.random, setTime
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.frequency.value = midiToHz(note) * ratio;
-        osc.detune.value = detune;
+        osc.detune.value = detune - flat;
         g.gain.setValueAtTime(lvl, start);
         g.gain.exponentialRampToValueAtTime(0.0001, start + decay / ratio);
         osc.connect(g);
@@ -168,7 +170,7 @@ export function createPhonograph(engine, { on = true, rng = Math.random, setTime
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
         osc.frequency.value = midiToHz(note);
-        osc.detune.value = detune;
+        osc.detune.value = detune - flat;
         osc.connect(filter);
         osc.start(start);
         osc.stop(end);
@@ -223,7 +225,7 @@ export function createPhonograph(engine, { on = true, rng = Math.random, setTime
         if (stuck === 0) barIndex = (barIndex + 1) % TUNE.length;
         continue;
       }
-      const beat = beatFor(barIndex, TUNE.length, BEAT);
+      const beat = beatFor(barIndex, TUNE.length, BEAT) / slow;
       playBar(TUNE[barIndex], nextBarAt, beat);
       nextBarAt += beat * 3;
       barIndex += 1;
@@ -286,6 +288,9 @@ export function createPhonograph(engine, { on = true, rng = Math.random, setTime
     // The needle catching in a scratch: one turn of the record, times times over, with a tick each time
     // [R6.4a]. It starts with the next bar not yet booked.
     stick(times) { stuck = Math.max(0, Math.round(times)); },
+    // The waltz slowed and out of tune, for the open order: `speed` (0.8 is slow) and `cents` flat, from
+    // the next bar booked [R18.3, design 19]. slowDown(1, 0) puts it right.
+    slowDown(speed = 1, cents = 0) { slow = Math.min(1, Math.max(0.5, Number(speed) || 1)); flat = Math.max(0, Number(cents) || 0); },
   };
   return api;
 }

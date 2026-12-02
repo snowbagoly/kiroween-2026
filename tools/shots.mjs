@@ -25,6 +25,10 @@ const g = 'window.__nightShift.game';
 // `then` runs once it is on the desk (the office is drawn first).
 const toStory = (id, then = '') => `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3, mode: 'night' }); setTimeout(() => { for (let i = 0; i < 20 && !(${g}.state.screen === 'playing' && ${g}.state.message?.id === '${id}'); i++) ${g}.dispatch({ type: 'JUDGE_SKIP' }); ${then} }, 800)`;
 
+// The order [R18.9]: `receive`, `sign` or `ask` in one click; `ask(q)` writes a question on its line.
+const order = (step) => `${g}.dispatch({ type: 'JUDGE_ORDER', step: '${step}' })`;
+const ask = (q) => `[...'${q}'].forEach((c) => ${g}.dispatch(c === ' ' ? { type: 'ORDER_SPACE' } : { type: 'LETTER', letter: c, t: performance.now() }))`;
+
 // Morning 1's shots: the date card, the room, close-ups, the lock, the open drawer, the cutscene.
 function morningShots() {
   const click = (id) => `document.querySelector('.thing[data-thing="${id}"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`;
@@ -143,6 +147,14 @@ const SHOTS = [
   { name: '76-notes-enlarged', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' }); setTimeout(() => document.querySelector('.office .vane-notes').click(), 800)`, wait: 2000 },
   { name: '77-notes-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' })`, wait: 2000 },
   { name: '78-letter-day1', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })`, wait: 2000 },
+  // The order on Day 3 [R18.3 to R18.6]: open at its height, an answer and its thought, the Ada answer,
+  // the loves it gives back with their signatures struck, and Vane's last telegram with his pipe smoke.
+  { name: '80-order-open', setup: `${order('sign')}; setTimeout(() => window.__nightShift.office().order.pressure(1), 900)`, wait: 7000 },
+  { name: '81-order-answer', setup: `${order('sign')}; setTimeout(() => ${ask('WHAT IS YOUR NAME')}, 900)`, wait: 12500, pause: true },
+  { name: '82-order-ada', setup: `${order('sign')}; setTimeout(() => ${ask('WHO IS ADA')}, 900)`, wait: 11000, pause: true },
+  { name: '83-order-kept', setup: order('ask'), wait: 30000, pause: true },
+  { name: '85-order-360', width: 360, height: 800, setup: `${order('sign')}; setTimeout(() => ${ask('WHERE ARE YOU')}, 900)`, wait: 11000, pause: true },
+  { name: '84-order-last', setup: `${order('ask')}; setTimeout(() => ${g}.dispatch({ type: 'ORDER_STOPPED' }), 400)`, wait: 3200, pause: true },
   // Morning 1 [R20.6 to R20.9]: `?morning=1` opens it, `&cutscene` goes straight to its slides.
   ...morningShots(),
   // Morning 2 [R20.10]: `?morning=2`.

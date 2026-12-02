@@ -240,7 +240,7 @@ export function drawWindow({ id = 'window', reflection = [46, 204], dropsLayer =
         <g class="day-only window-bird"><path class="bird-wings" fill="none" stroke="#2a2a26" stroke-width="1.8" stroke-linecap="round" d="M-10 2 Q-5 -5 0 2 Q5 -5 10 2"/></g>
         <g class="window-rain" opacity=".08"><rect x="-40" y="-140" width="300" height="420" fill="url(#${id}-rain)"/></g>
         <!-- Someone standing in the room behind the operator, reflected in the glass; hidden until the last warning shows it. -->
-        <g class="window-figure" opacity="0" fill="url(#${id}-figure)" transform="translate(114 50) scale(.56)">${FIGURE_SHAPE}</g>
+        <g class="window-figure" opacity="0" fill="url(#${id}-figure)" transform="translate(114 50) scale(.56)"><g class="wf-near">${FIGURE_SHAPE}</g></g>
       </g>
       <!-- The lamp nearby, reflected in the dark glass. -->
       <g class="lamp-reflection" transform="translate(${reflection[0]} ${reflection[1]})">

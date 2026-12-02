@@ -362,6 +362,84 @@
 .office .ada-letter.lit .al-head { text-shadow: 0 0 10px rgb(255 214 150 / .95), 0 0 2px rgb(255 230 180 / .9); }
 .office .ada-letter.lit .al-sheet { box-shadow: 0 10px 14px rgb(0 0 0 / .55), 0 0 40px rgb(255 214 150 / .35); }
 
+/* ---- The open order [R18.3 to R18.6, design 19] ---- */
+/* The form makes way for the order's card: the order in Vane's ink, then a form in the operator's own
+   hand that the advertisement fills as the sounder taps it, the line for their question, its answers. */
+.office .telegram.order-away { display: none; }
+.office .order-card {
+  position: relative;
+  width: 320px;
+  box-sizing: border-box;
+  padding: 12px 18px 12px;
+  background: linear-gradient(170deg, #ebe1c6, #d6c79f);
+  color: #3a2f22;
+  box-shadow: 0 14px 30px rgb(0 0 0 / .7), inset 0 0 26px rgb(120 90 40 / .25);
+  transform: rotate(-.8deg);
+  animation: order-in 1.4s ease-out;
+}
+@keyframes order-in { from { opacity: 0; transform: translateY(8px) rotate(-.8deg); } }
+.office .oc-order {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  margin: 0 0 8px; padding-bottom: 6px;
+  border-bottom: 2px double rgb(58 47 34 / .5);
+  font: 700 22px/1.1 "Caveat", cursive; color: var(--ink-vane);
+}
+.office .oc-sig { font-size: 18px; letter-spacing: .08em; }
+.office .oc-form { font: 500 20px/1.25 "Caveat", cursive; color: var(--ink-letter); }
+.office .oc-advert { margin: 0 0 8px; min-height: 2.5em; letter-spacing: .04em; }
+.office .oc-word { white-space: nowrap; }
+.office .oc-l { opacity: 0; transition: opacity .25s; }
+.office .oc-l.on { opacity: 1; }
+.office .order-card.failing .oc-advert { display: none; }
+.office .oc-ask { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.office .oc-label { flex: none; font: 13px/1 "IM Fell English SC", serif; color: #3a2f22; }
+.office .oc-question {
+  flex: 1; min-height: 1.25em; border-bottom: 1px solid rgb(42 47 110 / .55);
+  font-size: 22px; letter-spacing: .06em; overflow-wrap: anywhere;
+}
+.office .oc-answers { min-height: 3.6em; margin-top: 6px; }
+.office .oc-line { margin: 4px 0 0; font-size: 21px; line-height: 1.15; letter-spacing: .05em; overflow-wrap: anywhere; }
+.office .oc-line.hand-vane { color: var(--ink-vane); font-weight: 700; }
+.office .oc-line:not(.hand-vane):not(.hand-operator) { color: #22303f; }
+.office .oc-q { display: block; font-size: 15px; opacity: .65; }
+.office .oc-q::after { content: ' ?'; }
+.office .oc-from { margin-left: 4px; font-size: 17px; text-decoration-thickness: 2px; }
+.office .oc-line.broken .oc-a { opacity: .85; }
+/* The room darkens round its pools of light: the masks' holes must all show, so they intersect. */
+.light-layers .order-dark {
+  background: #000; opacity: 0; transition: opacity 1.2s ease-in-out;
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+html.reduce-flashing .light-layers .order-dark { transition-duration: 4s; } /* each step eased in [R18.8] */
+/* The figure in the window comes a step nearer the glass with each answer [R18.3]. */
+/* On an inner group, so the figure's own placement in the window is left as it is. */
+.office .room-window .wf-near { transform-box: fill-box; transform-origin: 50% 100%; scale: calc(1 + var(--near, 0) * .5); transition: scale 1.6s ease-out; }
+/* Vane's last telegram: a thin curl of pipe smoke off the form, up past the lamp [R18.6]. */
+.office .pipe-smoke { position: absolute; left: 50%; bottom: 40%; width: 120px; height: 400px; translate: -50% 0; pointer-events: none; z-index: 5; }
+.office .pipe-smoke svg { width: 100%; height: 100%; overflow: visible; }
+.office .pipe-smoke path {
+  fill: none; stroke: rgb(214 206 190 / .5); stroke-width: 5; stroke-linecap: round; filter: blur(3px);
+  stroke-dasharray: 600; stroke-dashoffset: 600; opacity: 0;
+  animation: pipe-rise 6s ease-out forwards;
+}
+.office .pipe-smoke .ps2 { stroke-width: 3; animation-delay: .8s; }
+@keyframes pipe-rise {
+  0% { stroke-dashoffset: 600; opacity: 0; }
+  20% { opacity: .9; }
+  70% { opacity: .55; }
+  100% { stroke-dashoffset: 0; opacity: 0; transform: translate(6px, -60px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office .order-card { animation: none; }
+  /* A faint haze that comes and goes, instead of the moving curl. */
+  .office .pipe-smoke path { stroke-dasharray: none; stroke-dashoffset: 0; animation: pipe-haze 6s ease-in-out forwards; stroke-width: 18; filter: blur(14px); }
+  @keyframes pipe-haze { 0%, 100% { opacity: 0; } 40%, 60% { opacity: .35; } }
+  .office .room-window .wf-near { transition: none; }
+}
+@media (max-width: 1050px) {
+  .office .order-card { width: min(320px, 92vw); }
+}
+
 /* ---- The work: the HUD line, the tape and the replay button ---- */
 .office .office-hud { margin: 0 0 18px; }
 .office .hud-label {
