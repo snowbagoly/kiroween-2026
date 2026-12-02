@@ -63,7 +63,8 @@ export function mountForm(parent) {
 
   return {
     el,
-    show(text, role = 'send', { to = '', from = '' } = {}) {
+    // `hand` ('vane' or 'operator') writes the form in that person's ink [R20.5a].
+    show(text, role = 'send', { to = '', from = '', hand = null } = {}) {
       cur = { text, role, pos: 0, wrongAt: null };
       mistakes = 0;
       $('.tg-to').textContent = to;
@@ -72,6 +73,8 @@ export function mountForm(parent) {
       $('.tg-origin').textContent = role === 'receive' ? 'Received at: Station 7' : 'Office of origin: Station 7';
       $('.tg-stamp-word').textContent = STAMPS[role];
       el.classList.toggle('incoming', role === 'receive');
+      el.classList.toggle('hand-vane', hand === 'vane');
+      el.classList.toggle('hand-operator', hand === 'operator');
       el.classList.remove('sent', 'arrive', 'empty');
       void el.offsetWidth; // restart the slide-in
       el.classList.add('arrive');
@@ -100,7 +103,7 @@ export function mountForm(parent) {
       $('.tg-to').textContent = '';
       $('.tg-from').textContent = '';
       $('.tg-tally').textContent = '';
-      el.classList.remove('sent', 'arrive', 'incoming', 'strange');
+      el.classList.remove('sent', 'arrive', 'incoming', 'strange', 'hand-vane', 'hand-operator');
       el.classList.add('empty');
       draw();
     },

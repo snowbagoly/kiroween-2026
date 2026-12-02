@@ -23,6 +23,7 @@ export const fits = (reaction, message) => !!TRIGGER_FITS[reaction.trigger]?.(me
 
 export function createThoughts({ rng = Math.random } = {}) {
   let shownToday = 0;
+  let storyLeft = 0; // story thoughts still to come today: they keep their place in the day's two
   const usedReactions = new Set();
   const usedFacts = new Set();
 
@@ -36,11 +37,21 @@ export function createThoughts({ rng = Math.random } = {}) {
 
   return {
     get shownToday() { return shownToday; },
-    newDay() { shownToday = 0; },
+    // `messages` is the day's list: its story thoughts are kept a place [R12.2, R20.4, R20.5].
+    newDay(messages = []) {
+      shownToday = 0;
+      storyLeft = Math.min(MAX_PER_DAY, messages.filter((m) => m?.thought).length);
+    },
+    // A story telegram's own thought: always, and it does not wait for a reaction [R20.4, R20.5].
+    story(message) {
+      if (!message?.thought) return null;
+      return { id: message.id, kind: 'story', text: message.thought };
+    },
     // Called when a message appears. Returns { id, kind, text } or null.
     // The caller must call `shown(thought)` when it really showed it (it may drop one if the player was busy).
     pick(message) {
-      if (shownToday >= MAX_PER_DAY) return null;
+      if (message?.thought) return null; // its own thought comes through story()
+      if (shownToday + storyLeft >= MAX_PER_DAY) return null;
       // A cryptic message gets a cryptic reaction even when it is also long: that is the better joke.
       const fitting = REACTIONS.filter((r) => fits(r, message))
         .sort((a, b) => (b.trigger === 'cryptic-message') - (a.trigger === 'cryptic-message'));
@@ -53,6 +64,7 @@ export function createThoughts({ rng = Math.random } = {}) {
     shown(thought) {
       if (!thought) return;
       shownToday += 1;
+      if (thought.kind === 'story') storyLeft = Math.max(0, storyLeft - 1);
       if (thought.kind === 'reaction') usedReactions.add(thought.id);
     },
     // Judge "Show a thought": the next fact at once, ignoring the daily limit [R13.4h].

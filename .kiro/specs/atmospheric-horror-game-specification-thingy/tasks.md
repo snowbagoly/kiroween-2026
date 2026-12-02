@@ -204,7 +204,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 
 ## Phase 8. The story across the three nights (28.11 to 30.11)
 
-- [ ] **T47. The story's telegrams**
+- [x] **T47. The story's telegrams**
   Needs: T41. Add the story's telegrams for Night Shift (design 6, step 4a): on Day 2 a message from VN, Mrs M. Vane's "IS HE WITH YOU" and the echo (Day 1's last telegram, Head Office's question to Vane, coming back from "Station 7" in the player's own hand); the echo's thought "That is the telegram I sent last night. In my hand. It sends just as I do."; Day 3 in a fixed order (design 6, step 4a): Mrs M. Vane's "HIS GOODNIGHT CAME TONIGHT STOP IS HE THERE", "WHO DO YOU WRITE TO" from "Station 7" in their own hand (with the operator's thought "It knows every telegram on this line, and still it has to ask. Has it ever had anyone?"), the order (a VN stand-in until T44), an ordinary telegram, and "I AM STILL HERE" to Mr E. Vane, a form to send in the operator's own hand (with the thought "That is my writing. I never wrote this."). Add `hand` to messages: VN's forms in a dark ink and played in Vane's slower, heavier hand by the sequencer, the operator's in the ink of the letter to Ada. Day Shift is unchanged.
   Done when: message tests pass for 1000 seeds (Day 2 has a VN message, Mrs Vane's and the echo, Day 3 has its five in the fixed order, Day Shift has none, the strange counts still hold, no telegram carries ADA); both inks pass the contrast test; screenshots of a VN form and a form in the operator's hand. [R20.2 to R20.5a, R6.3, R6.3a, R10.4]
 

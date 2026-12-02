@@ -6,7 +6,7 @@ import { createGame, CLOCK_SCREENS } from './core/game.js';
 import { createSettingsStore, setSetting, setHand } from './core/settings.js';
 import { createHand } from './core/hand.js';
 import { createAudioEngine } from './audio/engine.js';
-import { playLetter, armDownAt } from './audio/sequencer.js';
+import { playLetter, armDownAt, VANE_HAND, VANE_LEVEL, VANE_LETTER_PAUSE_MS } from './audio/sequencer.js';
 import { MORSE, meterFill } from './core/morse.js';
 import { createNightSound, KEY_TONE_HZ } from './audio/office-sound.js';
 import { createDayMusic } from './audio/music-day.js';
@@ -272,9 +272,20 @@ function animateArm(schedule, end) {
 }
 
 // Plays one received letter with the sounder arm. Returns the schedule, or null with no sound.
+// Whose hand a received telegram is in [R20.5a]: Vane's slower, heavier one, the player's own, or none.
+function receivedHand(message) {
+  if (message?.hand === 'vane') return { hand: VANE_HAND, level: VANE_LEVEL };
+  if (message?.hand === 'operator') return { hand: { dot: hand.dot / 1000, dash: hand.dash / 1000, gap: hand.unit / 1000 } };
+  return {};
+}
+
+// Vane leaves longer between his letters than the stations do [R20.5a].
+const nextLetterPause = () => (st().mode !== 'day' && st().message?.hand === 'vane' ? VANE_LETTER_PAUSE_MS : NEXT_LETTER_PAUSE_MS);
+
 function playReceived(letter, speed = 1) {
   audio.unlock();
-  const h = playLetter(audio, letter, nightRoom() ? { speed, freq: KEY_TONE_HZ } : { speed });
+  const own = st().mode !== 'day' ? receivedHand(st().message) : {};
+  const h = playLetter(audio, letter, nightRoom() ? { speed, freq: KEY_TONE_HZ, ...own } : { speed, ...own });
   if (h) {
     recv.busyUntil = h.end;
     animateArm(h.schedule, h.end);
@@ -1010,8 +1021,10 @@ bus.on('MORNING_STARTED', () => leaveMorning());
 
 let thoughts = createThoughts();
 let thoughtTimer = null;
+let storyPending = false; // a story thought is waiting: a reaction never takes its place
 const THOUGHT_DELAY_MS = 700; // shortly after the message appears
 const THOUGHT_GIVE_UP_MS = 6000; // still busy after this: drop it, it was never shown
+const STORY_GIVE_UP_MS = 30000; // a story thought waits longer for a quiet moment [R20.4, R20.5]
 // Never while Space is down or the player is typing [R12.2].
 const thoughtBlocked = () => reader.pressing || now() - lastInputAt < 1200 || !!options?.isOpen;
 
@@ -1028,20 +1041,26 @@ function showThought(th) {
 }
 
 function queueThought(th) {
+  const story = th.kind === 'story';
+  if (storyPending && !story) return;
   clearTimeout(thoughtTimer);
-  const until = now() + THOUGHT_GIVE_UP_MS;
+  storyPending = story;
+  const until = now() + (story ? STORY_GIVE_UP_MS : THOUGHT_GIVE_UP_MS);
   const attempt = () => {
     const sc = st().screen;
-    if (sc !== 'playing' && sc !== 'messageDone') return;
-    if (!thoughtBlocked()) { showThought(th); return; }
+    if (sc !== 'playing' && sc !== 'messageDone' && !(story && sc === 'waiting')) { storyPending = false; return; }
+    if (!thoughtBlocked()) { storyPending = false; showThought(th); return; }
     if (now() < until) thoughtTimer = setTimeout(attempt, 300);
+    else storyPending = false;
   };
   thoughtTimer = setTimeout(attempt, THOUGHT_DELAY_MS);
 }
 
 bus.on('RUN_STARTED', () => { thoughts = createThoughts(); });
 bus.on('DAY_STARTED', ({ lives, max }) => {
-  thoughts.newDay(); // at most 2 thoughts a day [R12.2]
+  thoughts.newDay(st().messages); // at most 2 thoughts a day, the story's kept a place [R12.2]
+  clearTimeout(thoughtTimer);
+  storyPending = false;
   if (!desk) return;
   desk.gauge.setMax(max, lives);
   applySettings();
@@ -1051,6 +1070,8 @@ bus.on('MESSAGE_STARTED', ({ message }) => {
   card.role = message.role;
   const th = thoughts.pick(message);
   if (th) queueThought(th);
+  // A form in the operator's own hand is seen at once: their thought comes with it [R20.5].
+  if (message.role === 'send' && st().mode !== 'day') { const story = thoughts.story(message); if (story) queueThought(story); }
   desk?.row.show(message.text, message.role, message);
   tapeWords = wordStarts(message.text);
   if (office) playRustle(audio); // the new form slides across the desk
@@ -1076,7 +1097,7 @@ bus.on('LETTER_OK', ({ next, letter }) => {
     if (tapeWords.has(next)) office.tape.gap();
   }
   recv.idleUsed = false;
-  if (next < (st().message?.letters.length ?? 0)) playCurrent(NEXT_LETTER_PAUSE_MS); // R4.3
+  if (next < (st().message?.letters.length ?? 0)) playCurrent(nextLetterPause()); // R4.3
 });
 bus.on('LETTER_WRONG', ({ got }) => {
   if (role() === 'receive' && MORSE[got]) lastPattern = MORSE[got];
@@ -1096,7 +1117,10 @@ bus.on('LIFE_LOST', ({ lives, kind }) => {
 bus.on('LIFE_REFILLED', ({ lives }) => { desk?.gauge.set(lives); easeFaults(lives); updateNight(); });
 bus.on('LIVES_SET', ({ lives, max }) => { if (desk && desk.gauge.state.max !== max) desk.gauge.setMax(max, lives); else desk?.gauge.set(lives); easeFaults(lives); updateNight(); });
 // A finished form is stamped SENT or RECEIVED with the office's time [R3.7, R4.5b].
-bus.on('MESSAGE_DONE', () => {
+bus.on('MESSAGE_DONE', ({ index }) => {
+  // A received story telegram is only read once it is all written down: the thought comes then [R20.4, R20.5].
+  const done = st().messages[index];
+  if (done?.role === 'receive' && st().mode !== 'day') { const story = thoughts.story(done); if (story) queueThought(story); }
   if (!office) return;
   desk?.row.stamp?.(st().clock?.time ?? formatTime(office.minutes));
   playStamp(audio);

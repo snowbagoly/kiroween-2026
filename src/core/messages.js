@@ -1,9 +1,13 @@
 // Message pool and day builder [design 6, R6.3, R6.7, R7.2, R9.2, R12.5].
 // The telegrams themselves are in message-pool.js.
-import { POOL } from './message-pool.js';
+import { POOL, STORY } from './message-pool.js';
 import { shuffle, randomInt } from './rng.js';
 
-export const MESSAGES = POOL;
+// The story's telegrams, Night Shift only [R20.4, R20.5]. Day 3's has a null where its ordinary one goes.
+const STORY_LIST = [...STORY[2].vane, STORY[2].wife, STORY[2].echo, ...STORY[3].filter(Boolean)];
+export const MESSAGES = [...POOL, ...STORY_LIST];
+export { STORY };
+export const ORDER_ID = 's3-order'; // VN's order on Day 3 [R18.1]
 // Day 1's last telegram in Night Shift: Head Office asking Mr Vane why he has not reported [R6.3a].
 export const VANE_ID = 'd1-16';
 
@@ -71,6 +75,12 @@ export function checkDay(list, day, mode) {
     const send = list.filter((m) => m.role === 'send').length;
     if (send < 2 || MESSAGES_PER_DAY - send < 2) broken.push('roles');
   }
+  // The story [R20.1, R20.4, R20.5]: none of it by day; Day 2 has a VN message, Mrs Vane's and the
+  // echo; Day 3 is its five in a fixed order, the 4th an ordinary telegram to send.
+  const has = (m) => list.some((x) => x.id === m.id);
+  if (mode === 'day' && list.some((m) => m.story)) broken.push('story');
+  if (mode !== 'day' && day === 2 && !(STORY[2].vane.some(has) && has(STORY[2].wife) && has(STORY[2].echo))) broken.push('story');
+  if (mode !== 'day' && day === 3 && STORY[3].some((x, i) => (x ? list[i]?.id !== x.id : list[i]?.strange || list[i]?.role !== 'send'))) broken.push('story');
   return broken;
 }
 
@@ -78,11 +88,28 @@ const withInfo = (m, role) => ({ ...m, role, letters: lettersOf(m.text), length:
 
 // Picks 5 messages for a day. `mode` is 'night' or 'day'. `rng` comes from createRng(seed).
 export function buildDay(day, mode, rng) {
-  const pool = MESSAGES.filter((m) => m.day === day);
+  const pool = POOL.filter((m) => m.day === day);
   const normal = pool.filter((m) => !m.strange);
   const strange = mode === 'day' ? [] : pool.filter((m) => m.strange);
   const rule = strangeRule(day, mode);
+  const night = mode !== 'day';
   for (let i = 0; i < MAX_TRIES; i++) {
+    // Day 3 of the story: its five in order, with one ordinary telegram to send as the 4th [R20.5].
+    if (night && day === 3) {
+      const ordinary = normal.filter((m) => !m.thread);
+      const pick = ordinary[randomInt(rng, ordinary.length)];
+      const list = STORY[3].map((x) => (x ? withInfo(x, x.kind) : withInfo(pick, 'send')));
+      if (checkDay(list, day, mode).length === 0) return list;
+      continue;
+    }
+    // Day 2 of the story: its three are the day's strange messages, among two of the day's work [R20.4].
+    if (night && day === 2) {
+      const story = [STORY[2].vane[randomInt(rng, STORY[2].vane.length)], STORY[2].wife, STORY[2].echo];
+      const work = shuffle(normal, rng).slice(0, MESSAGES_PER_DAY - story.length);
+      const list = shuffle([...work, ...story], rng).map((m) => withInfo(m, 'receive'));
+      if (checkDay(list, day, mode).length === 0) return list;
+      continue;
+    }
     const k = rule.min + randomInt(rng, rule.max - rule.min + 1);
     // Day 1: the Vane telegram is the last, any other strange ones come before it.
     const vane = day === 1 ? strange.find((x) => x.id === VANE_ID) : null;

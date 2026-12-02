@@ -6,6 +6,8 @@
   --o-paper: #dccda3;
   --o-paper-dark: #b6a476;
   --o-ink: #1b120a;
+  --ink-vane: #1a120c; /* Mr E. Vane's dark ink [R20.5a] */
+  --ink-letter: #2a2f6e; /* the operator's own ink, as on the letter to Ada [R20.5a, R20.15] */
   --o-dim: #9a8a6a;
   --o-text: #e0d3b0;
   --glow: 255 214 150;
@@ -537,6 +539,10 @@
 .office .telegram.incoming .tg-char.current { box-shadow: none; border-bottom-color: #8a6626; }
 /* A strange message stands still on the form, only written in a dark red ink. */
 .office .telegram.strange .tg-body { color: #5a1a12; }
+/* A form in someone's own hand is in their ink: Vane's dark and heavy, the operator's the blue-black
+   of their letter to Ada, so the player knows their own writing [R20.5a]. */
+.office .telegram.hand-vane .tg-body { color: var(--ink-vane); font-weight: 700; }
+.office .telegram.hand-operator .tg-body { color: var(--ink-letter); }
 @media (prefers-reduced-motion: reduce) { .office .tg-char.wrong { animation: none; } }
 @media (max-width: 1050px) {
   .office .on-desk { margin-top: 0; padding-bottom: 0; }

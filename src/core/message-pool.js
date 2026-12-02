@@ -4,6 +4,9 @@
 // YR/YRS your/yours, INST this month, ULT last month, PROX next month, AMT amount, SHIPT shipment,
 // MDSE merchandise, ADV advise, BAL balance. A thread is a small story told in parts, in order.
 // Strange messages from VN are in the hand of Mr E. Vane, the operator before.
+// `hand` says whose hand a telegram is in, on the sounder and on the form: 'vane' (his slower,
+// heavier hand and his dark ink) or 'operator' (the player's own hand and the ink of the letter to
+// Ada) [R20.5a]. `thought` is the operator's thought on a story telegram [R20.4, R20.5].
 
 const m = (id, day, kind, text, to, from, extra = {}) => ({ id, day, kind, text, to, from, strange: false, abbreviations: false, thread: null, ...extra });
 const ABBR = { abbreviations: true };
@@ -81,11 +84,43 @@ export const POOL = [
   m('d3-20', 3, 'either', 'SILENCE ON THE LINE', 'Head Office', 'Station 7', ODD),
   m('d3-21', 3, 'either', 'WE HEAR YOU TAPPING STOP WE HAVE ALWAYS HEARD YOU', 'Night Operator, Station 7', 'Station 9', ODD),
   m('d3-22', 3, 'either', 'OPEN THE DOOR', 'Night Operator, Station 7', 'Station 7', ODD),
-  m('d3-23', 3, 'either', 'DO NOT ANSWER IT', 'Night Operator, Station 7', 'VN', ODD),
-  m('d3-24', 3, 'either', 'IT LEARNS YOUR HAND', 'Night Operator, Station 7', 'VN', ODD),
   m('d3-25', 3, 'either', 'KNEW NOTHING ABOUT IT', 'Head Office', 'Station 7', ODD),
   m('d3-26', 3, 'either', 'STOP FURTHER ACTION', 'Night Operator, Station 7', 'Head Office', ODD),
   m('d3-27', 3, 'either', 'SCRIP HAS BEEN FOUND', 'Night Operator, Station 7', 'Signal Box 4', ODD),
   m('d3-28', 3, 'either', 'THE SEARCH WAS FRUITLESS', 'Night Operator, Station 7', 'Station 9', ODD),
   m('d3-29', 3, 'either', 'MISSED HEARING FROM THE NIGHT OPERATOR', 'Station 7', 'Station 9', ODD),
 ];
+
+// The story's telegrams, Night Shift only [R20.3 to R20.5, design 6 step 4a]. They are strange, but
+// never among the random picks: buildDay puts them in. No telegram ever carries ADA [R20.2a].
+const STORY_ODD = { strange: true, story: true };
+const VANE = { ...STORY_ODD, hand: 'vane' };
+const MINE = { ...STORY_ODD, hand: 'operator' };
+const ECHO_TEXT = POOL.find((x) => x.id === 'd1-16').text; // Day 1's last telegram, the one the player sent
+
+export const STORY = {
+  // Day 2: one message from VN, Mrs Vane's question, and the echo, in any order [R20.4].
+  2: {
+    vane: [
+      m('s2-vn-1', 2, 'receive', 'DO NOT ANSWER IT', 'Night Operator, Station 7', 'VN', VANE),
+      m('s2-vn-2', 2, 'receive', 'IT LEARNS YOUR HAND', 'Night Operator, Station 7', 'VN', VANE),
+    ],
+    wife: m('s2-wife', 2, 'receive', 'IS HE WITH YOU', 'Night Operator, Station 7', 'Mrs M. Vane', STORY_ODD),
+    echo: m('s2-echo', 2, 'receive', ECHO_TEXT, 'Mr E. Vane, Station 7', 'Station 7', {
+      ...MINE, thought: 'That is the telegram I sent last night. In my hand. It sends just as I do.',
+    }),
+  },
+  // Day 3: always in this order, the 4th an ordinary telegram from the pool, then the sign [R20.5].
+  3: [
+    m('s3-wife', 3, 'receive', 'HIS GOODNIGHT CAME TONIGHT STOP IS HE THERE', 'Night Operator, Station 7', 'Mrs M. Vane', STORY_ODD),
+    m('s3-who', 3, 'receive', 'WHO DO YOU WRITE TO', 'Night Operator, Station 7', 'Station 7', {
+      ...MINE, thought: 'It knows every telegram on this line, and still it has to ask. Has it ever had anyone?',
+    }),
+    // The order: the thing's own terms, told by Vane [R18.1]. T44 gives it the sign and the open order.
+    m('s3-order', 3, 'receive', 'ASK IT WHAT IT CANNOT ANSWER', 'Night Operator, Station 7', 'VN', { ...VANE, order: true }),
+    null, // an ordinary telegram to send
+    m('s3-still', 3, 'send', 'I AM STILL HERE', 'Mr E. Vane, Station 7', 'Station 7', {
+      ...MINE, thought: 'That is my writing. I never wrote this.',
+    }),
+  ],
+};

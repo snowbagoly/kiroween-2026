@@ -5,6 +5,11 @@ import { encode } from '../core/morse.js';
 export const DOT_S = 0.12;
 export const DASH_S = 0.36;
 export const SYMBOL_GAP_S = 0.12;
+// Mr E. Vane's hand on the sounder [R20.5a, design 9]: slower and heavier than the other stations, with
+// longer dashes and gaps (a dash 3.6 dots long), and a little louder. 600 ms between his letters.
+export const VANE_HAND = { dot: 0.15, dash: 0.54, gap: 0.18 };
+export const VANE_LEVEL = 0.4;
+export const VANE_LETTER_PAUSE_MS = 600;
 
 // Start and end time (seconds) of each tone in a letter, beginning at `t0`.
 // `speed` (Judge auto-play x2, x4) shortens every time by the same factor.
