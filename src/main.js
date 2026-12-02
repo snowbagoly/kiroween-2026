@@ -177,6 +177,12 @@ const phoneMode = () => window.matchMedia?.('(pointer: coarse), (max-width: 600p
 document.addEventListener('selectstart', (e) => {
   if (window.matchMedia?.('(pointer: coarse)').matches && !e.target.closest?.('input, textarea')) e.preventDefault();
 });
+// Safari on iPhone only lets a page cancel a touch where it knows of a listener, and it looks for them
+// on boxes. The desk's `.station` is `display: contents` on a phone and has no box, so its own listener
+// came too late to stop the selection. A listener on the whole page is always known [R15.4].
+document.addEventListener('touchstart', (e) => {
+  if (e.cancelable && e.target.closest?.('.station, .touch-keys')) e.preventDefault();
+}, { passive: false });
 // Safari on iPhone zooms on a quick second tap, whatever the CSS says. Cancelling the second tap's
 // touchend stops it; a button still gets its click, sent here by hand [R15.4].
 let lastTouchEnd = 0;
