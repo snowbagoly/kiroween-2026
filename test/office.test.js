@@ -40,6 +40,17 @@ test('office: scaled to the 900 px design height, one column on narrow screens',
   assert.equal(wide.width - 2 * wide.side, OFFICE_WIDTH.max);
 });
 
+test('office: no gradient is sized by a calc() of % and px, which Chrome drops with the whole background [design 8]', () => {
+  const css = readFileSync(new URL('../src/css/office.css', import.meta.url), 'utf8');
+  const sizes = [...css.matchAll(/gradient\((?:ellipse |circle )?(calc\([^)]*\))/g)].map((m) => m[1]);
+  assert.ok(sizes.length >= 6, 'the glows are sized from --room-w');
+  for (const size of sizes) assert.ok(!(size.includes('%') && /px|var\(--side\)/.test(size)), size);
+  // The wall itself is the slide's wallpaper, by night and by day.
+  assert.equal(css.match(/var\(--wallpaper, none\)/g).length, 2);
+  assert.match(officeHtml({ daylight: false }), /--wallpaper: url\(/);
+  assert.match(officeHtml({ daylight: true }), /--wallpaper: url\(/);
+});
+
 test('office: the calendar is crossed off up to the day before (Day 1 is 4 November 1903)', () => {
   assert.equal(crossedTo(1), 3);
   assert.equal(crossedTo(2), 4);

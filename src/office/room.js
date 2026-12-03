@@ -183,8 +183,16 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
     office.style.width = f ? `${f.width}px` : '';
     office.style.height = f ? `${OFFICE_HEIGHT}px` : '';
     office.style.marginTop = f ? `${f.marginTop}px` : '';
-    if (f?.side) office.style.setProperty('--side', `${f.side}px`);
-    else office.style.removeProperty('--side');
+    // --room-w: the room's own width, between the sides. The glows on the wall are sized from it, as
+    // pure px: Chrome drops a gradient whose size mixes % and px, and the wallpaper's whole background
+    // with it [design 8].
+    if (f?.side) {
+      office.style.setProperty('--side', `${f.side}px`);
+      office.style.setProperty('--room-w', `${f.width - 2 * f.side}px`);
+    } else {
+      office.style.removeProperty('--side');
+      office.style.removeProperty('--room-w');
+    }
   };
   fit();
   window.addEventListener('resize', fit);
