@@ -337,7 +337,7 @@ test('order: the Judge\'s Skip on Vane\'s last telegram sends it, and the dawn c
   assert.ok(ticks(g, 20000).some((e) => e.type === 'DAWN'));
 });
 
-test('order: switching to Day Shift drops the order and the night runs on [R18.8, R13.4a]', () => {
+test('order: switching to Day Shift drops the order and the night runs on [R18.8, design 13]', () => {
   for (const at of ['open', 'last']) {
     const g = createGame({ data: never(), judge: true, timed: true, seed: 9 });
     g.dispatch({ type: 'JUDGE_ORDER', step: at === 'open' ? 'sign' : 'ask' });

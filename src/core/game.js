@@ -25,7 +25,7 @@ const RUN_SCREENS = ['storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIn
 // The screens that get TICK events. In `order` they run the order, not the clock.
 export const CLOCK_SCREENS = ['playing', 'messageDone', 'waiting', 'order'];
 
-// Numbers for the Judge "Show stats" button: a good, believable day [R13.3f].
+// Sample numbers for Judge jumps (the dawn, the nights before a morning or the epilogue): a good, believable day [R13.3f].
 export const SAMPLE_STATS = Object.freeze({
   messages: 5, lettersCorrect: 96, mistakes: 3, longestStreak: 41, activeMs: 4 * 60000, livesLeft: 8,
   accuracy: (96 / 99) * 100, wpm: 96 / 5 / 4, rank: 'Operator',
@@ -323,7 +323,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     go(storyOn() ? 'epilogue' : 'closing');
   }
 
-  // ---- Kiroween Judge mode [design 13, R13.3, R13.4a] ----------------------------
+  // ---- Kiroween Judge mode [design 13, R13.3] ----------------------------
   // Cheats are extra events. They work on any screen, but only when the game was made with
   // `judge: true`; normal play ignores them [R13.8]. Nothing here saves [R13.5].
 
@@ -373,7 +373,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       startDay(day);
       startMessage();
     },
-    // Night Shift and Day Shift switch, keeping the day [R13.4a]. The day's messages are rebuilt,
+    // Night Shift and Day Shift switch, keeping the day (no panel button: tests and `?mode=day`) [design 13]. The day's messages are rebuilt,
     // so Day Shift never keeps a strange one. Lives stay as they are.
     JUDGE_SET_MODE(e) {
       if (e.mode !== 'night' && e.mode !== 'day') return;
@@ -500,7 +500,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       ensureRun(s.mode ?? 'night');
       go('story');
     },
-    // The statistics screen with sample numbers [R13.3f].
+    // The statistics screen with sample numbers (no panel button: tests only) [design 13].
     JUDGE_SHOW_STATS() {
       ensureRun(s.mode ?? 'night');
       if (!s.day) startDay(1);

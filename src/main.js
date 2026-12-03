@@ -40,8 +40,7 @@ import { robin, apparition, earRing, flameDrop, flickerBuzz, glassCrack, knock, 
 import { mountStart, showCard, hudLabel } from './ui/screens.js';
 import { mountOptions } from './ui/options.js';
 import { mountEffects } from './ui/effects-fx.js';
-import { mountJudge } from './judge/judge.js';
-import { MESSAGES } from './core/messages.js';
+import { mountJudge, SOLVE_SPEED, DEEP_NIGHT } from './judge/judge.js';
 
 const query = new URLSearchParams(window.location.search);
 // read once at boot [design 13]; `?morning=N` opens a morning straight away, as a Judge page
@@ -877,7 +876,7 @@ const director = createHorrorDirector({
 const directorState = (s) => ({ day: s.day || 1, mode: s.mode, lives: s.lives ?? s.maxLives ?? 10, max: s.maxLives ?? 10 });
 // Music tension and the vignette follow the director's intensity [design 10].
 function nightTension(s) {
-  if (judgeScare !== null) return judgeScare; // the Judge scare dial wins [R13.4b]
+  if (judgeScare !== null) return judgeScare; // Judge "Deep night" wins [R13.4]
   return intensityFor(directorState(s)) + (st().message?.strange ? 0.15 : 0);
 }
 function updateNight() {
@@ -1240,7 +1239,7 @@ setInterval(() => {
   const ms = t - lastTick;
   lastTick = t;
   if (options?.isOpen || document.hidden || !CLOCK_SCREENS.includes(st().screen)) return;
-  game.dispatch({ type: 'TICK', ms: ms * (judgeUi?.speed ?? 1) });
+  game.dispatch({ type: 'TICK', ms });
 }, TICK_MS);
 document.addEventListener('visibilitychange', () => {
   lastTick = now();
@@ -1359,8 +1358,7 @@ bus.on('RUN_FINISHED', () => { orderTyping = false; office?.order?.stop(); });
 // ---- Kiroween Judge mode [R13] ------------------------------------------------
 
 let solving = false; // the Judge is typing a letter or a message right now
-let judgeScare = null; // 0..1 from the scare dial, or null for the director's own value
-let judgeUi = null;
+let judgeScare = null; // 0..1 from "Deep night", or null for the director's own value
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let keyRaf = 0;
 
@@ -1381,7 +1379,7 @@ function playSent(letter, speed) {
   return h;
 }
 
-// "Type it correctly" [R13.3b]: plays each letter with the same sequencer as the game, then counts it.
+// "Do it for me" [R13.3b]: plays each letter with the same sequencer as the game, then counts it.
 async function autoSolve(scope = 'message') {
   if (st().screen === 'morning') { game.dispatch({ type: 'JUDGE_SKIP' }); return; } // solves the riddle
   if (solving || st().screen !== 'playing') return;
@@ -1394,7 +1392,7 @@ async function autoSolve(scope = 'message') {
       if (s.screen !== 'playing') break;
       const l = s.message?.letters[s.pos];
       if (!l) break;
-      const speed = judgeUi?.speed ?? 1;
+      const speed = SOLVE_SPEED;
       const h = s.message.role === 'receive' ? playReceived(l, speed) : playSent(l, speed);
       const soundMs = h ? Math.max(0, (h.end - audio.ctx.currentTime) * 1000) : 200;
       await sleep(soundMs + (s.message.role === 'receive' ? 380 : 260) / speed);
@@ -1411,30 +1409,26 @@ async function autoSolve(scope = 'message') {
   }
 }
 
-const STRANGE_TEXTS = MESSAGES.filter((m) => m.strange).map((m) => m.text);
-
-// One Judge effect button [R13.4c]. Fires now, no time limit. Scares need Night Shift, so it switches.
-function judgeEffect(name) {
+// "Make a mistake" [R13.3e]: one wrong letter on the telegram in hand, so a judge sees a life go
+// (the needle, the static, the faults by lives left). A received letter counts as heard first.
+function judgeMistake() {
+  const s = st();
+  const expected = s.message?.letters[s.pos];
+  if (solving || s.screen !== 'playing' || !expected) return;
   audio.unlock();
-  if (!st().mode || st().mode === 'day') game.dispatch({ type: 'JUDGE_SET_MODE', mode: 'night' });
-  if (name === 'strange') {
-    const text = STRANGE_TEXTS[Math.floor(Math.random() * STRANGE_TEXTS.length)];
-    game.dispatch({ type: 'JUDGE_SET_MESSAGE', text, strange: true });
-    return;
-  }
-  if (name === 'static') { desk?.fx?.staticBurst(); playStatic(audio); captions.show('static'); return; }
-  if (name === 'flicker') { desk?.fx?.flicker(); return; }
-  if (OMEN_NAMES.includes(name)) {
-    // The omens and the last warning belong to the office at night, on a message [R13.4c].
-    const fire = () => { if (office) name === 'lastWarning' ? lastWarning() : playOmen(name); };
-    if (st().screen === 'playing' && office) fire();
-    else { game.dispatch({ type: 'JUDGE_JUMP_DAY', day: st().day || 1 }); setTimeout(fire, 400); }
-    return;
-  }
-  playHorror(name);
+  if (s.message.role === 'receive') game.dispatch({ type: 'HEARD', msgIndex: s.msgIndex, index: s.pos });
+  game.dispatch({ type: 'LETTER', letter: expected === 'E' ? 'T' : 'E', t: now() });
 }
 function judgeSetScare(v) { judgeScare = v === null ? null : Math.min(1, Math.max(0, v)); director.setOverride(judgeScare); updateNight(); }
-const OMEN_NAMES = ['blueFlame', 'heavyAir', 'recordSticks', 'lastWarning'];
+// "Deep night" [R13.4]: the late-night dread now, or back to the director's own. Off a night desk,
+// it opens the night first, so there is something to see.
+function judgeDeepNight(on) {
+  audio.unlock();
+  judgeSetScare(on ? DEEP_NIGHT : null);
+  if (on && (st().mode !== 'night' || !['playing', 'messageDone', 'waiting'].includes(st().screen))) {
+    game.dispatch({ type: 'JUDGE_JUMP_DAY', day: st().day || 1, mode: 'night' });
+  }
+}
 
 // "Dawn" [R13.3a]: a Night Shift day on the desk first, then the dawn and its notice.
 function judgeDawn() {
@@ -1454,24 +1448,21 @@ function judgeStory(from = 0) {
 }
 
 if (judge) {
-  judgeUi = mountJudge(document.body, {
+  mountJudge(document.body, {
     dispatch: (e) => { audio.unlock(); return game.dispatch(e); },
-    state: () => st(),
     audioReady: () => audio.ready,
-    isBusy: () => solving || reader.pressing || playingNow(),
-    autoSolve,
-    effect: judgeEffect,
-    setScare: judgeSetScare,
-    captionsOn: () => { data = setSetting(data, 'captions', true); store.save(data); options?.refresh(); },
-    showThought: () => { if (desk) showThought(thoughts.pickAny()); },
+    autoSolve: () => autoSolve('message'),
+    mistake: judgeMistake,
+    deepNight: judgeDeepNight,
     dawn: judgeDawn,
     story: () => judgeStory(0),
     morning: (n) => { audio.unlock(); game.dispatch({ type: 'JUDGE_MORNING', n }); },
     epilogue: () => { audio.unlock(); game.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'epilogue' }); }, // [R20.11]
     order: (step) => { audio.unlock(); game.dispatch({ type: 'JUDGE_ORDER', step }); }, // [R18.9]
     exit: () => { window.location.href = window.location.pathname; }, // back to the start screen, no Judge
-    get speed() { return judgeUi?.speed ?? 1; },
   }, { welcome: !query.has('story') && !query.has('dawn') && !query.has('morning') && !query.has('epilogue') });
+  // Lives always fall in Judge mode, but the last one holds: game over only from "Game over" [R13.3d].
+  game.dispatch({ type: 'JUDGE_INFINITE', on: true });
   // Dev query strings for checks, Judge mode only [design 13]: `?story=5` the story from slide 5,
   // `?dawn` the dawn of Day 1, `?dread=0.9` the late-night room at once, `?mode=day` Day Shift first
   // (with `?story=N`, the Day Shift story).
@@ -1511,5 +1502,5 @@ options = mountOptions(document.body, {
 
 applySettings();
 render();
-if (query.get('test') === '1') window.__nightShift = { game, bus, audio, night, dayMusic, director, playHorror, captions, judgeUi: () => judgeUi, office: () => office, store, audioBlocked: () => audioBlocked }; // hook for the browser check only
+if (query.get('test') === '1') window.__nightShift = { game, bus, audio, night, dayMusic, director, playHorror, captions, lastWarning: () => lastWarning(), office: () => office, store, audioBlocked: () => audioBlocked }; // hook for the browser check only
 export { bus, game, options };
