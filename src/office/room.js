@@ -122,6 +122,18 @@ export function clockAngles(minutes) {
   return { hour: ((m / 60) % 12) * 30, minute: (m % 60) * 6 };
 }
 
+// The wall clock's minutes, counted on from the last time it showed: forward past the hour and past
+// midnight, so the hands never wind back a whole turn to get from :59 to :00 [R9.7]. A step of more
+// than twelve hours back (a new day) goes back the short way.
+export function windOn(shown, minutes) {
+  if (shown === null) return ((minutes % 1440) + 1440) % 1440;
+  const step = ((((minutes - shown) % 1440) + 1440) % 1440);
+  return shown + (step > 720 ? step - 1440 : step);
+}
+
+// The angles for wound-on minutes: they keep growing past 360deg, so the CSS turn always goes forward.
+export const woundAngles = (wound) => ({ hour: wound / 2, minute: wound * 6 });
+
 export function officeHtml({ max = 10, daylight = false } = {}) {
   // The wall is papered as in story slide 6 (css/office.css darkens it away from the lamp).
   return `<div class="office${daylight ? ' daylight' : ''}" style="--wallpaper: ${wallpaperCss(daylight ? WALLPAPER.day : WALLPAPER.night)}">
@@ -164,6 +176,7 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
   const gauge = mountOfficeGauge(office.querySelector('.galvanometer'), { max, lives });
   const calendar = office.querySelector('.room-calendar');
   const clock = office.querySelector('.room-clock');
+  let wound = null; // the minutes the hands show, wound on past the hour (windOn)
 
   const fit = () => {
     const screenH = window.visualViewport?.height ?? window.innerHeight;
@@ -224,7 +237,8 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
     },
     setTime(mins) {
       api.minutes = mins;
-      const { hour, minute } = clockAngles(mins);
+      wound = windOn(wound, mins);
+      const { hour, minute } = woundAngles(wound);
       clock.style.setProperty('--hour', `${hour}deg`);
       clock.style.setProperty('--minute', `${minute}deg`);
     },

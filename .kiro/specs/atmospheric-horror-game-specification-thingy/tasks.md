@@ -148,7 +148,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Done when: Day 1 to Day 3 play through in the office in Night Shift; screenshots show a sent form and a mistake on the tape. [R3.1, R3.1a, R3.4a, R3.5 to R3.7, R4.2, R4.5b, R5.1 to R5.3]
 
 - [x] **T35. Game clock, arrivals, idling and the late drain**
-  Needs: T10, T34. Build `core/day-clock.js` and `core/idle.js`: real-time clock from the first input, arrivals with the counter bell, the spike, 4x and 6x speeds, the day ends at 06:00, `TIME_UP` loses the day, a life per 6 s then 17 s idle, a life per 20 s past 04:00 and 10 s past 05:00. Wall clock hands and the window sky follow the clock.
+  Needs: T10, T34. Build `core/day-clock.js` and `core/idle.js`: real-time clock from the first input, arrivals with the counter bell, the spike, 4x and 6x speeds, the day ends at 06:00, `TIME_UP` loses the day, a life per 6 s then 17 s idle, a life per 20 s past 04:00 and 10 s past 05:00. Wall clock hands and the window sky follow the clock. The hands keep step with the HUD time on every tick, also when the clock runs fast, and never wind back a whole turn at the hour (`windOn` in `office/room.js`).
   Done when: unit and property tests pass; a day left unfinished at 06:00 ends in a game over with "TELEGRAMS NOT SENT". [R9.7 to R9.7h, R9.8]
 
 - [x] **T36. Office sound and the phonograph waltz**

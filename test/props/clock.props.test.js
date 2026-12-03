@@ -6,6 +6,7 @@ import { createDayClock, arrivalTimes, NIGHT_MINUTES, LAST_ARRIVAL } from '../..
 import { createLifeDrain, IDLE_GRACE_MS, IDLE_EVERY_MS } from '../../src/core/idle.js';
 import { createRng } from '../../src/core/rng.js';
 import { RUNS, seed } from './arbitraries.js';
+import { clockAngles, windOn, woundAngles } from '../../src/office/room.js';
 
 test('R9.7: the clock never goes back or past 06:00, arrivals come in order, the day ends once', () => {
   fc.assert(fc.property(seed, fc.array(fc.record({ ms: fc.integer({ min: 0, max: 5000 }), work: fc.boolean() }), { maxLength: 400 }), (sd, steps) => {
@@ -57,4 +58,22 @@ test('R9.7h: no late life before 04:00 or once all is done', () => {
     }
     assert.equal(n, 0);
   }), RUNS);
+});
+
+test('R9.7: the wall clock hands show the game clock and never turn back while it runs on', () => {
+  const turn = (a) => ((a % 360) + 360) % 360;
+  fc.assert(fc.property(fc.integer({ min: 0, max: 1439 }), fc.array(fc.double({ min: 0, max: 60, noNaN: true }), { maxLength: 200 }), (start, steps) => {
+    let shown = windOn(null, start);
+    let t = start;
+    for (const step of steps) {
+      t += step;
+      const before = woundAngles(shown);
+      shown = windOn(shown, t % 1440);
+      const now = woundAngles(shown);
+      const face = clockAngles(t % 1440);
+      assert.ok(now.minute >= before.minute && now.hour >= before.hour);
+      assert.ok(Math.abs(turn(now.minute) - face.minute) < 1e-6 || Math.abs(Math.abs(turn(now.minute) - face.minute) - 360) < 1e-6);
+      assert.ok(Math.abs(turn(now.hour) - face.hour) < 1e-6 || Math.abs(Math.abs(turn(now.hour) - face.hour) - 360) < 1e-6);
+    }
+  }), { numRuns: RUNS });
 });

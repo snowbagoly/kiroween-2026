@@ -130,7 +130,9 @@
   from { transform: rotate(-4deg); }
   to { transform: rotate(4deg); }
 }
-.office .clock .hour-hand, .office .clock .minute-hand { transform-box: view-box; transform-origin: 50px 62px; transition: transform 2s ease-in-out; }
+/* The hands glide from one game-clock tick to the next (200 ms, main.js TICK_MS), so they keep step with
+   the time in the HUD even when the clock runs fast to 06:00 [R9.7]. The angles only grow (room.js windOn). */
+.office .clock .hour-hand, .office .clock .minute-hand { transform-box: view-box; transform-origin: 50px 62px; transition: transform .2s linear; }
 .office .clock .hour-hand { transform: rotate(var(--hour, 0deg)); }
 .office .clock .minute-hand { transform: rotate(var(--minute, 0deg)); }
 .office .lamp-flame {
