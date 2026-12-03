@@ -234,6 +234,10 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 
 ## Phase 6. Finish (29.11 to 01.12)
 
+- [x] **T56. A simpler Judge panel**
+  Needs: T24, T42. The panel is for judges, not for debugging (design 13). Keep the chapters in story order (the story, Nights 1 to 3, the mornings, the dawn, the epilogue, game over) and four buttons: "Do it for me" (at x2), "Skip", "Make a mistake" and the "Deep night" switch. Lives always fall but the last one holds. Remove the lives buttons, the infinite switch, the mode switch, the scare dial, the effect and omen buttons, "Show stats", "Show a thought", "Captions on", "Type the letter", the demo reel, auto-play and the speed switch. The welcome card offers "Start with the story" and "Pick a chapter". The panel and the welcome card are printed company cards like the start card; the running order folds to the open chapter, clear of the codebook. A chapter opens at once from anywhere (the slides, a morning, the game over), and "Skip" ends a slide show.
+  Done when: unit tests pass (the panel holds only these controls, each chapter lands where it says); screenshots of the welcome card (also at 390 px), the panel, Deep night with lives lost, and a jump from the story, a cutscene and the epilogue. [R13.2 to R13.4, R13.6, R18.9]
+
 - [ ] **T28. Full test run and bug fixes**
   Needs: T1 to T27 (those not cut). Run all unit and property tests, then `docs/test-checklist.md` in Chrome, Firefox, Safari and Edge.
   Done when: all tests pass and every checklist item is ticked or has an issue. [R11.3, R15.6]
@@ -247,7 +251,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Done when: the public link opens with one click on a clean browser; the repository is public. [R14.1 to R14.3]
 
 - [ ] **T31. Video script and recording**
-  Needs: T24, T30. Update `.kiro/video-script.md` to 3 minutes: problem, who it is for, demo using the demo reel, why it matters. Record and upload.
+  Needs: T24, T30. Update `.kiro/video-script.md` to 3 minutes: problem, who it is for, demo using the Judge chapters, why it matters. Record and upload.
   Done when: a video of 3 minutes or less shows the game working from start to finish. [R14.4]
 
 ## Requirement coverage
@@ -266,11 +270,11 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 | R10 | T11, T22, T25, T36, T39, T47, T52, T54 |
 | R11 | T1, T28, T32, T39, T54 |
 | R12 | T7, T20, T21, T41 |
-| R13 | T24, T42, T48, T54 |
+| R13 | T24, T42, T48, T54, T56 |
 | R14 | T1, T30, T31 |
 | R15 | T27 |
 | R16 | (Dropped) |
 | R17 | T40, T49, T50 |
-| R18 | T44 |
+| R18 | T44, T56 |
 | R19 | T46 |
 | R20 | T44, T47, T48, T49, T50, T51, T52, T53 (cut) |

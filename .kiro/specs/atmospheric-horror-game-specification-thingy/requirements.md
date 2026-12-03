@@ -195,26 +195,18 @@ Acceptance criteria:
 
 Acceptance criteria:
 1. The start screen SHALL show a "Kiroween Judge" button. The system SHALL also open Judge mode when the page URL contains `?judge=1`.
-2. WHEN Judge mode is on THEN the system SHALL show a small, always-visible "Judge panel" that can be collapsed, and a "JUDGE" badge on the HUD. The panel SHALL be used with the mouse. It has no shortcut keys, because the letter keys are needed for typing received letters.
-3. The Judge panel SHALL provide these cheats:
-   a. **Jump to day**: buttons for Day 1, Day 2, Day 3, the dawn, Morning 1, Morning 2, the epilogue (R20), and the closing screen. All days are reachable at once. In a morning, "Type it correctly" (b) SHALL solve the riddle.
-   b. **Auto-solve**: "Type it correctly" completes the current letter, or the whole message, as if the player had done it perfectly. It SHALL play the sent or received tones, so the audio still shows.
-   c. **Skip message**: go straight to the next message.
-   d. **Lives**: buttons for "+1 life", "Full galvanometer", "-1 life", and an "Infinite lives" switch. WHEN lives are infinite THEN the system SHALL never show game over.
-   e. **Force game over**: plays the game over at once.
-   f. **Show stats**: opens the statistics screen with sample numbers.
-   g. **Play the story**: plays the story (R17) from its first slide.
-4. The Judge panel SHALL also provide "show-off" tools so the game looks good in seconds:
-   a. **Mode switch without restart**: Night Shift and Day Shift toggle that keeps the current day. This replaces R1.6 for Judge mode only.
-   b. **Scare dial**: a slider from 0 to 100% that sets the horror intensity, up to the Day 3 full level.
-   c. **Trigger effect**: one button per horror effect (thunder, owl, knocking, static burst, flicker, strange message, each omen, the last warning). Each fires at once and ignores the R6.5 time limit.
-   d. **Demo reel**: a "Play demo" button that runs a 30-second scripted tour on its own: auto-sending a message in Day Shift mode, switching to Night Shift, firing thunder, an owl and a strange message, losing a life with static, and ending on the statistics screen. The player can stop it with Esc.
-   e. **Auto-play**: a switch that makes the game send and receive messages by itself at normal speed, so a judge can watch without touching the keyboard.
-   f. **Speed**: x1 / x2 / x4 for the demo and auto-play.
-   g. **Captions on**: a button that turns on sound captions (R10.3) so a muted judge still sees "[thunder]", "[an owl screeches]".
-   h. **Show a thought**: a button that shows the next character thought (R12) at once, in any mode and day.
+2. WHEN Judge mode is on THEN the system SHALL show a small, always-visible "Judge panel", and a "JUDGE" badge on the HUD. The panel SHALL look like one of the company's printed cards, as the start card does. Once a chapter is open, its list of chapters SHALL fold to one line naming that chapter, so the panel leaves the codebook on the wall in sight; a click on that line opens the list again. The panel SHALL be used with the mouse. It has no shortcut keys, because the letter keys are needed for typing received letters.
+3. The Judge panel is for judges, not for debugging. It SHALL hold the story's chapters and four buttons for the screen in front of the judge, and nothing else:
+   a. **Chapters**: one button each, in story order: "The story", "Night 1: sending", "Morning 1", "Night 2: receiving", "Morning 2", "Night 3: the order", "Dawn", "Epilogue" and "Game over". All are reachable at once, from anywhere: WHEN a judge picks a chapter in the middle of a slide show (the story, a morning's cutscene, the epilogue), a morning or the game over THEN the system SHALL take it away at once, with no fade, and open the chapter. The nights are always Night Shift. "Night 3: the order" puts the order (R18) on the desk. "Dawn" plays the dawn of the night on the desk (Night 1 if there is none), then its notice.
+   b. **Do it for me**: completes the message in hand as if the player had keyed or typed it perfectly, at twice the normal speed. It SHALL play the sent or received tones, so the audio still shows. In a morning it SHALL solve the riddle.
+   c. **Skip**: goes straight to the next message. In a morning it SHALL solve the riddle. During a slide show it SHALL end the show, as Esc does, and the game goes on from its end.
+   d. **Lives**: lives SHALL fall as in normal play, with everything that brings: the needle, the faults by lives left, the omens and the last warning (R5, R6.4). But the last life holds: mistakes, idling and the late drain SHALL never end in game over, and the clock SHALL stop short of 06:00 until the night's work is done.
+   e. **Make a mistake**: one wrong letter on the message in hand, so a judge can watch a life go without keying.
+   f. **Game over**: the chapter plays the game over at once. The statistics after "Dawn", and the nights before a morning or the epilogue, use sample numbers.
+   g. **The story**: the chapter plays the story (R17) from its first slide.
+4. **Deep night**: a switch on the panel that brings the late-night dread (R6) at once, and gives the night back its own dread when switched off. Off a night desk it SHALL open the night first. There are no effect buttons, no mode switch, no demo reel and no auto-play: Day Shift is on the start screen.
 5. WHILE Judge mode is on THEN the system SHALL NOT save progress, best stats, the learned hand, or the "Start with tutorial" setting to localStorage, and SHALL skip the story, the mornings, the epilogue and the tutorial unless the judge jumps to them.
-6. WHEN a judge opens the page with `?judge=1` THEN the system SHALL show a one-screen welcome card that explains the panel and has a "Start demo" button and an "Explore" button. The card SHALL need no more than one click to reach any day.
+6. WHEN a judge opens the page with `?judge=1` THEN the system SHALL show a one-screen welcome card that explains the panel, how lives work in Judge mode, and that captions are in Options. It has a "Start with the story" button and a "Pick a chapter" button, which closes the card.
 7. The system SHALL work with sound off, since browsers block sound until a click. WHILE no click has happened yet THEN the Judge panel SHALL show "Click anywhere to enable sound".
 8. Judge mode SHALL be a separate switch from Night Shift and Day Shift and SHALL NOT change the rules of normal play. The system SHALL leave Judge mode through an "Exit Kiroween Judge" button that returns to the start screen.
 
@@ -223,7 +215,7 @@ Acceptance criteria:
 1. The game SHALL be published at a public link that opens with one click and needs no login or install.
 2. The repository SHALL be public, have an open-source license, and have a README that states the problem, the audience, how to play, and how to open Judge mode.
 3. The `.kiro` folder (specs, steering, hooks) SHALL be committed and not ignored.
-4. The project SHALL include a script for a 3-minute video that covers: the problem, who it is for, a live demo (using the demo reel from R13.4d), and why it matters.
+4. The project SHALL include a script for a 3-minute video that covers: the problem, who it is for, a live demo (using the Judge chapters from R13.3a), and why it matters.
 
 ### R15. Phone support (optional)
 **User story:** As a player on a phone, I want to play the whole game by touch, so I can try it without a computer.
@@ -281,7 +273,7 @@ Acceptance criteria:
 6. WHEN a question about love is asked THEN the sounder SHALL try to answer, and fail. It gives back the love it has heard on the line, each slower than the last and breaking off: Vane's goodnight to his wife, "GOODNIGHT DEAREST STOP E"; Mrs Vane's "IS HE WITH YOU"; and, where the run has one, a telegram of love that passed the player's own hands ("YES", "SAFE HOME", "WEDDING SET FOR JUNE"). Each SHALL be written on the order card as it is tapped, in its sender's ink (Vane's dark ink for his goodnight, the ordinary ink for the others), break off, and have its signature struck through: each is someone else's, it cannot tell whether any of them is its own, and it cannot lie. Then everything SHALL stop at once: the sounder dead in the middle of a letter, the warped waltz, the figure gone from the glass. The heartbeat SHALL slow and stop, and the room's light and sounds SHALL come back, and the operator SHALL think "Every one of them was someone else's. It has no one, and it does not even know it." Then one last form SHALL be handed in, in Vane's ink, for the player to send: to "Mrs M. Vane", from "E. Vane": "DO NOT WAIT STOP EVER YOURS". His words are his own again, but he has no hand left to send them with, so the operator lends him theirs. As the form lands, a thin curl of pipe smoke SHALL rise off it and drift up past the lamp (with reduced motion, a faint haze that comes and goes), and the operator SHALL think "The bell. No one at the counter. Only the smell of Mr Vane’s pipe." It is not one of the day's 5 messages, it does not count in the stats, and a mistake on it SHALL cost no life. WHEN it is sent THEN the clock SHALL run on to 06:00, and the dawn (R9.9) and the epilogue (R20.11) SHALL follow.
 7. (Dropped: the order cannot be lost, so there is no ending where the advertisement runs again.)
 8. The order SHALL happen at most once per run, on Day 3 only, never in Day Shift. "Reduce flashing" SHALL soften its light as in R6.6 (no stutter, slower dimming), and captions SHALL name its sounds ("[the sounder taps by itself]", "[a heartbeat, quickening]", "[the waltz, slow and out of tune]", and for Vane's last telegram "[pipe smoke drifts past the lamp]"). Options ("Line Held") SHALL pause it like any other moment of play.
-9. In Judge mode the panel SHALL offer "The order: receive it", "The order: the sign" and "The order: ask it", so a judge can see the order, the open order and the ending at once.
+9. In Judge mode the chapter "Night 3: the order" SHALL put the order on the desk, so a judge can see it, the sign and the ending without playing Day 3 through (R13.3a). "Do it for me" takes them to the sign; the question is the judge's to ask.
 
 ### R19. The Day Shift story
 **User story:** As a player of the calm mode, I want a happy story of my own, so the day feels like a treat and not like the night with the lights on.

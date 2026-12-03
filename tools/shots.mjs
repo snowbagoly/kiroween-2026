@@ -118,6 +118,18 @@ function morningTwoShots() {
 // A setup may `return` a CSS selector: the shot is taken as soon as it shows, or after `wait`.
 const SHOTS = [
   { name: '01-start', wait: 1500, judge: false },
+  // The Judge view itself [R13.2, R13.6]: the welcome card, then the panel on Night 2.
+  { name: '01-judge-welcome', wait: 1500, showJudge: true },
+  // Deep night on, and nine mistakes: the needle at one life, and the last one held [R13.3d, R13.4].
+  { name: '01-judge-deep-night', showJudge: true, setup: `document.querySelector('[data-judge="w-explore"]').click(); document.querySelector('[data-judge="night-1"]').click();
+      document.querySelector('[data-judge="deep"]').click();
+      let n = 0; const t = setInterval(() => { document.querySelector('[data-judge="mistake"]').click(); if (++n === 11) clearInterval(t); }, 1300);`, wait: 16000 },
+  { name: '01-judge-welcome-390', width: 390, height: 844, wait: 1500, showJudge: true },
+  // A chapter jumps at once from anywhere: the slides, a cutscene or the epilogue go with no fade [R13.3a].
+  { name: '01-judge-jump-from-story', showJudge: true, setup: `document.querySelector('[data-judge="w-story"]').click(); setTimeout(() => document.querySelector('[data-judge="night-2"]').click(), 3000)`, wait: 4500 },
+  { name: '01-judge-jump-from-cutscene', showJudge: true, query: '&morning=1&cutscene', setup: `setTimeout(() => document.querySelector('[data-judge="morning-2"]').click(), 2500)`, wait: 4500 },
+  { name: '01-judge-jump-from-epilogue', showJudge: true, query: '&epilogue', setup: `setTimeout(() => document.querySelector('[data-judge="gameover"]').click(), 2500)`, wait: 14000 },
+  { name: '01-judge-panel', showJudge: true, setup: `document.querySelector('[data-judge="w-explore"]').click(); document.querySelector('[data-judge="night-2"]').click()`, wait: 2500 },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `02-story-slide-${n}`, query: `&story=${n}`, wait: 4500 })),
   // The letter mid-line on slide 3: the second row must not show before the first is written.
   { name: '17-story-slide-3-writing', query: '&story=3', wait: 6500, pause: true },
@@ -127,7 +139,7 @@ const SHOTS = [
   {
     name: '05-last-warning',
     setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' });
-      setTimeout(() => window.__nightShift.judgeUi().panel.querySelector('[data-judge="fx-lastWarning"]').click(), 600); return '.room-window.watched';`,
+      setTimeout(() => window.__nightShift.lastWarning(), 600); return '.room-window.watched';`,
     wait: 8000,
   },
   { name: '06-game-over', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' }); setTimeout(() => ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }), 600)`, wait: 2500, key: '.dead-line' },
@@ -222,12 +234,12 @@ async function connect() {
 }
 
 async function take({ send, evalJs }, shot) {
-  const { width = 1440, height = 900, query = '', setup = '', wait = 2000, freeze = 60000, judge = true, key = '', pause = false } = shot;
+  const { width = 1440, height = 900, query = '', setup = '', wait = 2000, freeze = 60000, judge = true, showJudge = false, key = '', pause = false } = shot;
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
   const search = judge ? `?judge=1&test=1${query}` : '?test=1';
   await send('Page.navigate', { url: `file://${PAGE}${search}` });
   await sleep(1200);
-  await evalJs(`document.head.insertAdjacentHTML('beforeend', '<style>${HIDE_JUDGE}</style>'); document.fonts.ready.then(() => true)`);
+  await evalJs(`${showJudge ? '' : `document.head.insertAdjacentHTML('beforeend', '<style>${HIDE_JUDGE}</style>'); `}document.fonts.ready.then(() => true)`);
   const waitFor = setup ? await evalJs(`(() => { const r = (() => { ${setup} })(); return typeof r === 'string' ? r : null; })()`) : null;
   if (key) {
     // A key once the line is dead: straight to the notice.

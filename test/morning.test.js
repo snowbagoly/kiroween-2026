@@ -641,7 +641,7 @@ test('judge: "Morning 2" jumps there with two nights played, solves it, and goes
 
 test('judge: the panel has a "Morning 2" button [R13.3a]', async () => {
   const { panelHtml } = await import('../src/judge/judge.js');
-  assert.match(panelHtml(), /data-judge="morning-2">Morning 2</);
+  assert.match(panelHtml(), /data-judge="morning-2"><span class="jp-name">Morning 2</);
 });
 
 test('story slide 3: the advert has the line meant for the pianist [R20.2, R17.1]', async () => {

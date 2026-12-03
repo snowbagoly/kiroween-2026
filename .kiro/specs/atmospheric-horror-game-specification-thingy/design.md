@@ -84,7 +84,7 @@ src/
     effects-fx.js       one-shot overlays (static)
   css/                  office, notices, start, story, morning (colours as variables, set per mode in index.html)
   judge/
-    judge.js            Judge panel, cheats, demo reel, auto-play
+    judge.js            Judge panel: the chapters, four buttons, the welcome card
 test/                   node:test unit tests; test/props/ property tests (fast-check, shared arbitraries.js)
 tools/shots.mjs         headless Chrome screenshots (always --mute-audio)
 ```
@@ -407,17 +407,30 @@ As before: 5 sheets as data. The sheet for the letter gap uses `hand.letterGap`.
 
 ## 13. Kiroween Judge mode [R13]
 
-As before, with these changes:
+The panel is for judges, not for debugging (cleaned up on 03.12.2026, T56). `judge/judge.js` draws it; `main.js` gives it a small `ctx`.
 
-- Jump to day adds "Dawn" (plays the dawn, then the notice) [R13.3a].
-- Jump to day adds "Morning 1" (T48), "Morning 2" (T50) and "Epilogue" (T51: `JUDGE_JUMP_DAY { day: 'epilogue' }`, always in Night Shift, the nights counted with sample numbers as for "Closing"). `JUDGE_MORNING { n }` counts the nights before it as played with sample numbers. In a morning, "Type the message" (and "Skip message") solves the riddle: it opens the drawer, or copies the tape out [R13.3a, R20].
-- `?morning=N` opens morning N at once, as a Judge page that saves nothing; `&cutscene` goes straight on to its cutscene. `?epilogue` plays the epilogue at once. The welcome card is not shown.
-- "Play the story" starts the story at slide 1 [R13.3g].
-- Trigger effect adds one button per omen and one for the last warning [R13.4c].
-- Infinite lives also covers idling. The speed switch (x1, x2, x4) also speeds the game clock.
-- The learned hand is used but not saved [R13.5].
-- The story and the tutorial are skipped [R13.5].
-- Dev query strings for checks: `?story=5` (slide 5), `?dawn` (ten to six, work done), `?dread=0.9` (late-night room at once). They are not shown to players.
+- **Chapters** (`CHAPTERS`, in story order) [R13.3a]:
+
+  | Button | Does |
+  |---|---|
+  | The story | `JUDGE_STORY`, from slide 1 [R13.3g] |
+  | Night 1: sending | `JUDGE_JUMP_DAY { day: 1, mode: 'night' }` |
+  | Morning 1 | `JUDGE_MORNING { n: 1 }`: the nights before it count as played, with sample numbers |
+  | Night 2: receiving | `JUDGE_JUMP_DAY { day: 2, mode: 'night' }` |
+  | Morning 2 | `JUDGE_MORNING { n: 2 }` |
+  | Night 3: the order | `JUDGE_ORDER { step: 'receive' }`: Day 3's order on the desk [R18.9] |
+  | Dawn | `JUDGE_DAWN` on the night on the desk (Night 1 first if none), then the notice with sample numbers |
+  | Epilogue | `JUDGE_JUMP_DAY { day: 'epilogue' }`, always Night Shift [R20.11] |
+  | Game over | `JUDGE_FORCE_GAMEOVER` [R13.3f] |
+
+- **From anywhere** [R13.3a]: before every chapter the panel calls `ctx.cut()`. `judgeCut()` in `main.js` takes down the story, the epilogue and a cutscene (`playStory`'s `cut()`: gone at once, no fade) and the morning, clearing each handle first, so a show's own end does not move the game on. Then the chapter's event; `render()` draws the new screen. `render()` also takes the story down whenever the game leaves the `story` screen (`leaveStory()`). "Game over" off a night desk opens the night first, then the game over 400 ms later, as "Dawn" does.
+- **On the desk**: "Do it for me" keys the whole message with the game's own sequencer at `SOLVE_SPEED` (2), tones and all [R13.3b]. "Skip" is `JUDGE_SKIP` [R13.3c]; during a slide show it is the show's own skip, as Esc. In a morning both solve the riddle: the drawer opens, or the tape is copied out. "Make a mistake" sends one wrong letter (E, or T where E is wanted) on the message in hand; a received letter is marked as heard first [R13.3e]. "Deep night" is a switch: it sets the director's override to `DEEP_NIGHT` (0.9), or back to `null` [R13.4].
+- **Lives** [R13.3d]: `main.js` sends `JUDGE_INFINITE { on: true }` when the panel mounts. Lives fall as usual; at 0 they are set back to 1 (`LIVES_SET`), so the last warning and the faults at one life play, but no game over. It also covers idling and the late drain, and holds the clock before 06:00 until the work is done. The game clock runs at normal speed.
+- **Look** [R13.2]: the panel is a printed company card like the start card (`.judge-panel` in `index.html`): the paper gradient, "Kiroween Judge" in IM Fell English SC, a "Running order" of the chapters with their dates in Special Elite (Wed. 4 Nov. to Spring 1904) and the notes ("sending", "receiving", "the order") pencilled in Caveat. It sits low on the left, over the lamp. The chapter opened last is underlined, with a tick in the operator's ink in the margin. Opening a chapter folds the running order to one line, that chapter with "chapters" pencilled beside it; a click opens the list again. "On the desk" holds the four buttons as outlined plates; "Deep night" on is a dark plate with the room's blue in it.
+- **Welcome card** [R13.6]: what the game is, what the panel does, how lives work, Space and letters, captions in Options. "Start with the story" plays it; "Pick a chapter" closes the card.
+- The learned hand is used but not saved; the story, the mornings, the epilogue and the tutorial are skipped unless jumped to [R13.5].
+- The other `JUDGE_*` events in `core/game.js` (`JUDGE_SET_MODE`, `JUDGE_SET_MESSAGE`, `JUDGE_LIVES`, `JUDGE_SHOW_STATS`, `JUDGE_ORDER { step: 'sign' | 'ask' }`) have no button. They stay for the tests and screenshots.
+- Dev query strings for checks, not shown to players: `?story=5` (slide 5), `?mode=day` (Day Shift first), `?dawn` (ten to six, work done), `?dread=0.9` (late-night room at once), `?morning=N` (`&cutscene` goes on to its cutscene) and `?epilogue`. With any of them but `?dread` and `?mode`, the welcome card is not shown.
 
 ## 14. Accessibility and phones [R10, R15]
 
@@ -782,6 +795,6 @@ The nocturne plays under all three. On the last slide, once the letter is writte
 | R15 | 5 Touch, 8 One column, 14 Phones |
 | R16 | (Dropped) |
 | R17 | 4 Story states, 6 Story data, 9 Piano, 18 step 9 |
-| R18 | 19 The order |
+| R18 | 19 The order, 13 Judge mode |
 | R19 | 20 The Day Shift story, 8 The office by day |
 | R20 | 4 Screens (morning, epilogue), 6 Messages (story telegrams), 8 Vane's notes and inks, 9 Vane's hand and the morning, 13 Judge, 19 The order, 21 The story |
