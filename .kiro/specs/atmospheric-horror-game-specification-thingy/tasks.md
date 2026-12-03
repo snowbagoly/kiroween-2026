@@ -209,7 +209,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Done when: message tests pass for 1000 seeds (Day 2 has a VN message, Mrs Vane's and the echo, Day 3 has its five in the fixed order, Day Shift has none, the strange counts still hold, no telegram carries ADA); both inks pass the contrast test; screenshots of a VN form and a form in the operator's hand. [R20.2 to R20.5a, R6.3, R6.3a, R10.4]
 
 - [x] **T48. The mornings: the flow and looking around**
-  Needs: T10, T40, T43. Add the `morning` screen to `core/game.js` (design 4): the morning after a Night Shift day whose morning is built (`MORNINGS` in `story/arc.js`), skipped in Judge mode and with "Always skip the story"; the checkpoint after the morning. Build `core/morning.js` (looked-at marks, the riddle, solve, the cutscene once) and `office/morning.js` (the date card; story slide 6's office whole on screen, things as SVG buttons reachable with Tab, close-up cards, the number lock, "Go back to bed"), and the cutscene through the story's slide player with a given slide list and no break-off. Judge: "Morning 1", and "Type the message" solves the riddle; `?morning=N` (and `&cutscene`) opens a morning straight away. Built with Morning 1's real content instead of a stand-in. The `epilogue` screen moves to T51, the word riddle, a morning's own scene and "Morning 2" to T50, the morning light to T53.
+  Needs: T10, T40, T43. Add the `morning` screen to `core/game.js` (design 4): the morning after a Night Shift day whose morning is built (`MORNINGS` in `story/arc.js`), skipped in Judge mode and with "Always skip the story"; the checkpoint after the morning. Build `core/morning.js` (looked-at marks, the riddle, solve, the cutscene once) and `office/morning.js` (the date card; story slide 6's office whole on screen, things as SVG buttons reachable with Tab, close-up cards, the number lock), and the cutscene through the story's slide player with a given slide list and no break-off. Judge: "Morning 1", and "Type the message" solves the riddle; `?morning=N` (and `&cutscene`) opens a morning straight away. Built with Morning 1's real content instead of a stand-in. The `epilogue` screen moves to T51, the word riddle, a morning's own scene and "Morning 2" to T50, the morning light to T53.
   Done when: unit and property tests pass (design 16: the morning only between Night Shift days, never replayed by "Restart this day", a riddle solves only with its answer, skip plays the cutscene); a morning plays through with the mouse and with the keyboard alone; screenshots of the morning office and a close-up. [R20.1, R20.6 to R20.8, R20.12 to R20.14, R9.3, R13.3a, R13.5]
 
 - [x] **T49. Morning 1: Vane's desk**
@@ -217,7 +217,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Done when: Morning 1 plays through to Day 2; the clock opens only when the key from the log is turned in it (unit and property tests); screenshots of each close-up, the locked clock, the key turning and the door open, the log after the key is taken, the lit phonograph, the open drawer and both slides, and a wrapped letter line caught half written. [R20.9, R20.8, R20.2a, R17.1]
 
 - [ ] **T50. Morning 2: mile nine** (if late, keep the note, the tape riddle and its slides, and draw the marsh plainer)
-  Needs: T48, T49. Add `MORNINGS[2]` to `story/arc.js`; the flow then plays it after Night 2 by itself. A morning's own `scene` and opening `note` in `office/morning.js` (design 21): Vane's last note in the office window frame, "Follow him", then the causeway at mile nine (`story/slides/marsh.js`: the poles, the ninth pole with its mile post, the dyke, reeds, fog). The things and close-ups from design 21 (the mile post, his lantern, his boots, his watch with "E. from M. Ever yours." in its lid, the linesman's test set), the riddle `kind: "word"` (read the tape's last answer with the codebook beside it and copy it out: ROOMS PIANIST, or PIANIST; nudges for the likely wrong copies), "Walk back" as the skip, the Judge "Morning 2" button, and the cutscene slides `tape` and `dawn-letter.js` with their letter lines. Add "A musical ear an advantage." to the advert on story slide 3.
+  Needs: T48, T49. Add `MORNINGS[2]` to `story/arc.js`; the flow then plays it after Night 2 by itself. A morning's own `scene` and opening `note` in `office/morning.js` (design 21): Vane's last note in the office window frame, "Follow him", then the causeway at mile nine (`story/slides/marsh.js`: the poles, the ninth pole with its mile post, the dyke, reeds, fog). The things and close-ups from design 21 (the mile post, his lantern, his boots, his watch with "E. from M. Ever yours." in its lid, the linesman's test set), the riddle `kind: "word"` (read the tape's last answer with the codebook beside it and copy it out: ROOMS PIANIST, or PIANIST; nudges for the likely wrong copies), the Judge "Morning 2" button, and the cutscene slides `tape` and `dawn-letter.js` with their letter lines. Add "A musical ear an advantage." to the advert on story slide 3.
   Done when: Morning 2 plays through to Day 3 with the mouse and with the keyboard alone; unit tests pass (the word riddle solves only with its answer, case and spaces ignored; the nudges; the tape's dots and dashes spell the answer); screenshots of the note, the marsh, each close-up, the two slides and slide 3's advert. [R20.10, R20.12, R17.1]
 
 - [x] **T51. The epilogue** (cut its slides if late)
@@ -233,6 +233,14 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
   Done when: screenshots of the morning room at 1440 px and 360 px; the things still sit on their pictures. [R20.6]
 
 ## Phase 6. Finish (29.11 to 01.12)
+
+- [x] **T58. Morning fixes: no skipping, and the right buttons**
+  Needs: T48, T50. Take out "Go back to bed" and "Walk back", which skipped the riddle. Once the clock's key is turned, "Turn the key" stays gone, also on a second look (`morningCloseUp` in `office/morning.js`). 1901 loses its nudge ("That is the year."): it gave away that the photograph was the clue. The drawer's lock gets "Go back" beside "Pull the drawer". On the marsh a card closes with "Go back" (`close` in `MORNINGS[2]`), not "Put it back", which sounded as if the scrap just taken went back.
+  Done when: tests pass (no morning has a skip; "Turn the key" only while locked with the key in hand; the lock's "Go back"; 1901 gets a plain thought; Morning 2's `close`); screenshots of Morning 1's room, the opened clock and the lock, and of the broken pole after its scrap is taken. [R20.8, R20.9, R20.10]
+
+- [x] **T57. One calendar on the wall at night**
+  Needs: T45, T48. Story slide 6 and Morning 1 show Mr Vane's October sheet, but the Night Shift office showed a clean November sheet. Put the sheet in one place (`VANE_CALENDAR` in `story/arc.js`) and hang it in the Night Shift office every night (`calendarFor(mode, day)` in `office/room.js`). Day Shift keeps November, crossed off up to the day before.
+  Done when: a test checks that the Night Shift office, story slide 6 and Morning 1 draw the same sheet on every night, and Day Shift the November one; screenshots of the office on Night 1 and in Day Shift. [R9.8, R20.9]
 
 - [x] **T56. A simpler Judge panel**
   Needs: T24, T42. The panel is for judges, not for debugging (design 13). Keep the chapters in story order (the story, Nights 1 to 3, the mornings, the dawn, the epilogue, game over) and four buttons: "Do it for me" (at x2), "Skip", "Make a mistake" and the "Deep night" switch. Lives always fall but the last one holds. Remove the lives buttons, the infinite switch, the mode switch, the scare dial, the effect and omen buttons, "Show stats", "Show a thought", "Captions on", "Type the letter", the demo reel, auto-play and the speed switch. The welcome card offers "Start with the story" and "Pick a chapter". The panel and the welcome card are printed company cards like the start card; the running order folds to the open chapter, clear of the codebook. A chapter opens at once from anywhere (the slides, a morning, the game over), and "Skip" ends a slide show.
@@ -266,7 +274,7 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 | R6 | T17, T18, T19, T20, T22, T36, T37, T47, T54 |
 | R7 | T2, T8, T10, T13, T18, T23, T32, T43 |
 | R8 | T9, T13, T38, T51 |
-| R9 | T7, T10, T15, T35, T38, T41, T45, T48 |
+| R9 | T7, T10, T15, T35, T38, T41, T45, T48, T57 |
 | R10 | T11, T22, T25, T36, T39, T47, T52, T54 |
 | R11 | T1, T28, T32, T39, T54 |
 | R12 | T7, T20, T21, T41 |
@@ -277,4 +285,4 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 | R17 | T40, T49, T50 |
 | R18 | T44, T56 |
 | R19 | T46 |
-| R20 | T44, T47, T48, T49, T50, T51, T52, T53 (cut) |
+| R20 | T44, T47, T48, T49, T50, T51, T52, T53 (cut), T57, T58 |

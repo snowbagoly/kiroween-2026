@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fitOffice, crossedTo, clockAngles, windOn, woundAngles, officeHtml, OFFICE_WIDTH } from '../src/office/room.js';
+import { fitOffice, crossedTo, calendarFor, clockAngles, windOn, woundAngles, officeHtml, OFFICE_WIDTH } from '../src/office/room.js';
 import { drawCalendar, drawGalvanometer, galvanometerScale, DRAWINGS } from '../src/office/drawings.js';
 import { officeNeedleAngle } from '../src/office/galvanometer.js';
+import { MORNINGS, VANE_CALENDAR } from '../src/story/arc.js';
+import { officeScene } from '../src/story/slides/office.js';
 import { buildPage, findExternalLinks } from '../build.mjs';
 
 test('office: by day for Day Shift, with the sunlight, the clouds and the bird; none of it at night [R7.2]', () => {
@@ -59,6 +61,19 @@ test('office: the calendar is crossed off up to the day before (Day 1 is 4 Novem
   assert.match(cal, /November 1903/);
   assert.match(cal, />30</);
   assert.doesNotMatch(cal, />31</);
+});
+
+test('office: at night the wall holds Mr Vane\'s October sheet, the same as story slide 6 and Morning 1 [T57, R9.8, R20.9]', () => {
+  const vane = drawCalendar(VANE_CALENDAR).body;
+  assert.match(vane, /October 1903/);
+  const closeUp = MORNINGS[1].things.find((t) => t.id === 'calendar').closeUp;
+  assert.equal(drawCalendar(closeUp).body, vane);
+  assert.ok(officeScene().includes(vane), 'story slide 6 hangs the same sheet');
+  for (const day of [1, 2, 3]) {
+    assert.equal(drawCalendar(calendarFor('night', day)).body, vane, `Night ${day}`);
+    // Day Shift has no story: November, crossed off up to the day before.
+    assert.deepEqual(calendarFor('day', day), { crossedTo: crossedTo(day) });
+  }
 });
 
 test('office: the wall clock hands for 22:00 and 05:30', () => {

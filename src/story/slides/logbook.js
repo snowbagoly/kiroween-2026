@@ -3,7 +3,7 @@
 // Vane's logbook, open on the desk in the grey light of the morning after the first night. The left page
 // is the station's routine; on the right his entries grow ragged, and stop on the 27th of October. At
 // the foot of the picture his drawer stands open, its four brass wheels still at 1 4 1 1: her birthday.
-// `open: false` (the riddle skipped with "Go back to bed"): the drawer is still shut, its wheels at 0 0 0 0.
+// `open: false` (the cutscene played unsolved, `?morning=1&cutscene`): the drawer is still shut, its wheels at 0 0 0 0.
 export const logbookScene = (p, { open = true } = {}) => {
   const INK = '#23283a'; // iron-gall ink, gone blue-black
   const HAND = 'font-family="Caveat, cursive"';

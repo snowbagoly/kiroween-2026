@@ -1,5 +1,5 @@
 // A morning between two nights [design 21, R20.6 to R20.9]: the date card, then the office by morning
-// light with things to look at, their close-ups, the riddle and "Go back to bed". The rules are in
+// light with things to look at, their close-ups and the riddle. The rules are in
 // core/morning.js; this file only draws and reports what the player does.
 //
 // A morning's scene is story slide 6, the office as Vane left it (story/slides/office.js), at night for
@@ -230,9 +230,48 @@ export function closeUpHtml(closeUp) {
       ${[0, 1, 2, 3].map((i) => `<div class="wheel" role="spinbutton" tabindex="0" aria-label="Wheel ${i + 1}" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" data-wheel="${i}">
         <span class="wheel-up" aria-hidden="true">▲</span><b>0</b><span class="wheel-down" aria-hidden="true">▼</span></div>`).join('')}
       </div>${thought}<p class="cu-help">${phoneLike() ? 'Tap the top or bottom of a wheel to turn it.' : 'Click a wheel, or use the arrow keys or type the numbers.'}</p>
-      <p class="cu-buttons"><button type="button" class="cu-try">Pull the drawer</button></p>`;
+      <p class="cu-buttons"><button type="button" class="cu-try">Pull the drawer</button><button type="button" class="cu-close">Go back</button></p>`;
     default: return `${title}${thought}`;
   }
+}
+
+// The close-up a thing shows now [R20.8 to R20.10], from what the game has said so far: the riddle's
+// thing once solved (the drawer's notes, or the tape with its letters in); the torn tape with the
+// letters still out on the marsh; a locked thing's `locked` close-up until it is unlocked (with the item
+// in hand, its `withKey` thought and the button that uses it), then the thing itself without "Turn the
+// key"; and a page without the item once it is taken. `items` and `unlocked` are Sets.
+export function morningCloseUp(data, t, { solved = false, items = new Set(), unlocked = new Set() } = {}) {
+  const cu = t.closeUp;
+  if (t.id === data.riddle.thing && solved) return cu.kind === 'lock' ? cu.opened : { ...cu, ...tapePieces(data, cu, items), ...cu.opened, filled: true };
+  if (cu.pieces) {
+    const p = tapePieces(data, cu, items);
+    return { ...cu, ...p, thought: !p.missing.length && cu.whole ? cu.whole : cu.thought };
+  }
+  if (cu.needs && !unlocked.has(t.id)) {
+    return items.has(cu.needs) ? { ...cu.locked, thought: cu.locked.withKey ?? cu.locked.thought, unlock: cu.unlock } : cu.locked;
+  }
+  if (cu.gives && items.has(cu.gives.item)) return { ...cu, gives: null };
+  // Unlocked, its key is turned: no "Turn the key" on the open card [R20.9].
+  if (cu.unlock) return { ...cu, unlock: null };
+  return cu;
+}
+
+// The torn tape [R20.10]: which of its letters are still out on the marsh (their piece not taken), and
+// which are on the wet piece. Each piece's code is on the thing that holds it (`gives`).
+function tapePieces(data, cu, items) {
+  const missing = [];
+  const wet = [];
+  let at = 0;
+  for (const item of cu.pieces ?? []) {
+    const g = data.things.find((x) => x.closeUp.gives?.item === item)?.closeUp.gives;
+    const n = (g?.code ?? '').split(/\s+/).filter((c) => c && c !== '/').length;
+    for (let k = 0; k < n; k++) {
+      if (!items.has(item)) missing.push(at + k);
+      if (g.wet) wet.push(at + k);
+    }
+    at += n;
+  }
+  return { missing, wet };
 }
 
 // Mounts the morning into `parent`. `data` is one of MORNINGS (story/arc.js). The callbacks report the
@@ -252,7 +291,6 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
   parent.insertAdjacentHTML('beforeend', `<section class="morning${data.note ? ' at-note' : ''}" data-scene="${sceneName}" aria-label="${cardText(data.label ?? 'The morning: the office by daylight')}">${PAINTS}${INK_FILTERS}
     <div class="morning-room">${data.note ? morningScene('office', 'note-scene') : ''}${morningScene(sceneName, 'main-scene')}</div>
     <p class="morning-hint" aria-hidden="true"></p>
-    <button type="button" class="morning-bed">${cardText(data.skip ?? 'Go back to bed')}</button>
     <p class="morning-thought" role="status" aria-live="polite"></p>
     <div class="morning-layer" hidden><div class="morning-card" role="dialog" aria-modal="true" aria-labelledby="cu-title"></div></div>
     <div class="morning-date" aria-live="polite"><p>${cardText(data.date)}</p><p class="sub">morning</p></div>
@@ -380,41 +418,8 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
     showCard(t, closeUpOf(t));
   }
 
-  // What a thing shows now: the riddle's thing once it is solved (the drawer's notes, or the tape with its
-  // letters in); a locked thing's `locked` close-up until it is unlocked (with the item in hand, its
-  // `withKey` thought and the button that uses it), then the thing itself; and a page without the item
-  // once it is taken [R20.9, R20.10].
-  function closeUpOf(t) {
-    const cu = t.closeUp;
-    if (t.id === data.riddle.thing && solved) return cu.kind === 'lock' ? cu.opened : { ...cu, ...piecesOf(cu), ...cu.opened, filled: true };
-    if (cu.pieces) {
-      const p = piecesOf(cu);
-      return { ...cu, ...p, thought: !p.missing.length && cu.whole ? cu.whole : cu.thought };
-    }
-    if (cu.needs && !unlocked.has(t.id)) {
-      return items.has(cu.needs) ? { ...cu.locked, thought: cu.locked.withKey ?? cu.locked.thought, unlock: cu.unlock } : cu.locked;
-    }
-    if (cu.gives && items.has(cu.gives.item)) return { ...cu, gives: null };
-    return cu;
-  }
-
-  // The torn tape [R20.10]: which of its letters are still out on the marsh (their piece not taken), and
-  // which are on the wet piece. Each piece's code is on the thing that holds it (`gives`).
-  function piecesOf(cu) {
-    const missing = [];
-    const wet = [];
-    let at = 0;
-    for (const item of cu.pieces ?? []) {
-      const g = data.things.find((x) => x.closeUp.gives?.item === item)?.closeUp.gives;
-      const n = (g?.code ?? '').split(/\s+/).filter((c) => c && c !== '/').length;
-      for (let k = 0; k < n; k++) {
-        if (!items.has(item)) missing.push(at + k);
-        if (g.wet) wet.push(at + k);
-      }
-      at += n;
-    }
-    return { missing, wet };
-  }
+  // What a thing shows now (morningCloseUp) [R20.9, R20.10].
+  function closeUpOf(t) { return morningCloseUp(data, t, { solved, items, unlocked }); }
 
   function showCard(t, cu) {
     clearTimeout(unlocking);
@@ -423,10 +428,11 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
     openCu = cu;
     unlightAll(); // the card covers the room
     // The card's own button (`action`: "Pin it up by the codebook", "Take the tape", "Follow him"), else
-    // "Put it back"; the tape, still to read, has "Copy it out" to try it [R20.8, R20.10].
+    // the morning's own word (`close`: "Go back" on the marsh), else "Put it back"; the tape, still to
+    // read, has "Copy it out" to try it [R20.8, R20.10].
     const tryWord = cu.kind === 'tape' && !cu.filled ? '<button type="button" class="cu-try">Copy it out</button>' : '';
     card.innerHTML = `${closeUpHtml(cu).replace('class="cu-title"', 'class="cu-title" id="cu-title"')}
-      ${cu.kind === 'lock' ? '' : `<p class="cu-buttons">${tryWord}${cu.behind ? `<button type="button" class="cu-behind">${cardText(cu.behind.action)}</button>` : ''}${cu.gives ? `<button type="button" class="cu-take">${cardText(cu.gives.action)}</button>` : ''}${cu.unlock ? `<button type="button" class="cu-unlock">${cardText(cu.unlock.action)}</button>` : ''}${cu.listen ? `<button type="button" class="cu-listen">${cardText(cu.listen.action)}</button>` : ''}<button type="button" class="cu-close">${cardText(cu.action ?? 'Put it back')}</button></p>`}`;
+      ${cu.kind === 'lock' ? '' : `<p class="cu-buttons">${tryWord}${cu.behind ? `<button type="button" class="cu-behind">${cardText(cu.behind.action)}</button>` : ''}${cu.gives ? `<button type="button" class="cu-take">${cardText(cu.gives.action)}</button>` : ''}${cu.unlock ? `<button type="button" class="cu-unlock">${cardText(cu.unlock.action)}</button>` : ''}${cu.listen ? `<button type="button" class="cu-listen">${cardText(cu.listen.action)}</button>` : ''}<button type="button" class="cu-close">${cardText(cu.action ?? data.close ?? 'Put it back')}</button></p>`}`;
     card.dataset.kind = cu.kind;
     layer.hidden = false;
     onRustle();
@@ -528,7 +534,7 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
   }
 
   // While a close-up is open: Esc puts it back [R20.7], and Tab stays inside it, as aria-modal promises,
-  // so the room's things and "Go back to bed" behind the dark layer cannot be reached [R10.1].
+  // so the room's things behind the dark layer cannot be reached [R10.1].
   const onKey = (e) => {
     if (!open) return;
     if (e.key === 'Escape') {
@@ -550,8 +556,6 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
   // Any key wakes the room from the date card.
   const wake = () => showRoom();
   window.addEventListener('keydown', wake, { once: true });
-
-  root.querySelector('.morning-bed').addEventListener('click', () => { if (!gone && !atNote) onCutscene(); });
 
   // A short thought, never a penalty [R20.8].
   function think(text) {

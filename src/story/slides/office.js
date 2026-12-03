@@ -1,5 +1,6 @@
 // Slide 6 of the story [R17.1].
 import { drawCalendar, drawClock, drawGalvanometer, drawKey, drawLamp, drawWindow, svgOf, wallpaperTile, WALLPAPER } from '../../office/drawings.js';
+import { VANE_CALENDAR } from '../arc.js';
 import { inDaylight, withDayParts } from './day.js';
 
 // 6. The office as he left it: coat on the hook, chair pushed back, tea still warm, a record on the
@@ -79,7 +80,7 @@ export const officeScene = (p = 'of', { day = false } = {}) => {
       <rect x="800" y="178" width="94" height="124" fill="#000" opacity=".4" filter="url(#${p}-shadow)"/>
       <g class="night-only">
       <g class="calendar-sheet" transform="rotate(-2 838 240)">
-        ${svgOf(drawCalendar({ month: 'October 1903', firstWeekday: 4, days: 31, crossedTo: 27, shaky: true, next: 'Nov.' }), 'x="791" y="162" width="94" height="142"')}
+        ${svgOf(drawCalendar(VANE_CALENDAR), 'x="791" y="162" width="94" height="142"')}
       </g>
       </g>
       <!--day:calendar-->

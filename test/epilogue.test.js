@@ -21,7 +21,7 @@ function playDay(g) {
   }
 }
 
-// A whole run, the mornings passed with "Go back to bed", to the end of Day 3.
+// A whole run, the mornings passed straight to their cutscenes, to the end of Day 3.
 function toEndOfDay3({ mode = 'night', skipStory = false } = {}) {
   const g = createGame({ data: never(), story: true, skipStory: () => skipStory, seed: 5 });
   g.dispatch({ type: 'PICK_MODE', mode });

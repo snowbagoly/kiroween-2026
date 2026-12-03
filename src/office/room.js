@@ -3,6 +3,7 @@
 // right wall (wall clock, galvanometer). Laid out at a 900 px design height and scaled as a whole;
 // below NARROW_SCREEN it is one scrolling column without the window, clock, calendar and lamp.
 import { PAINTS, mountDrawings, drawCalendar, wallpaperCss, WALLPAPER } from './drawings.js';
+import { VANE_CALENDAR } from '../story/arc.js';
 import { growScenery } from './scenery.js';
 import { mountOfficeGauge } from './galvanometer.js';
 
@@ -33,6 +34,10 @@ export function setSounderDown(root, down) {
 
 // The calendar is crossed off up to the day before today [R9.8].
 export const crossedTo = (day) => DAY_ONE_DATE + Math.max(1, day || 1) - 2;
+
+// The calendar on the office wall. In Night Shift it is Mr Vane's October sheet every night, the one
+// Morning 1 looks at [R9.8, R20.9]; otherwise November, crossed off up to the day before.
+export const calendarFor = (mode, day) => (mode === 'night' ? VANE_CALENDAR : { crossedTo: crossedTo(day) });
 
 // How to scale the office for a screen: null on a narrow screen (one column, no scaling).
 // A screen taller than the office's shape gets more wall above and more desk below. A screen wider
@@ -167,7 +172,7 @@ export function officeHtml({ max = 10, daylight = false } = {}) {
 }
 
 // Builds the office into the stage. Returns its parts and controls.
-export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 22 * 60, daylight = false } = {}) {
+export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 22 * 60, daylight = false, mode } = {}) {
   stage.innerHTML = officeHtml({ max, daylight });
   stage.classList.add('office-stage');
   const office = stage.querySelector('.office');
@@ -231,7 +236,7 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
     minutes,
     codebookSpot: office.querySelector('.codebook-spot'),
     setDay(d) {
-      const { viewBox, body } = drawCalendar({ crossedTo: crossedTo(d) });
+      const { viewBox, body } = drawCalendar(calendarFor(mode, d));
       calendar.setAttribute('viewBox', viewBox);
       calendar.innerHTML = body;
     },

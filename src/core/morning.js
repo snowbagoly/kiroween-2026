@@ -64,7 +64,7 @@ export function createMorning(data) {
       solved = true;
       return true;
     },
-    // Off to the cutscene: after the riddle, or at once with "Go back to bed" [R20.8].
+    // Off to the cutscene, after the riddle [R20.8]. Unsolved only from `?morning=N&cutscene`.
     toCutscene() { if (cutscene) return false; cutscene = true; return true; },
     get state() {
       return { looked: [...looked], items: [...items], unlocked: [...unlocked], solved, cutscene, wrong };

@@ -54,6 +54,8 @@ function morningShots() {
     { name: '29-morning-lit', query: '&morning=1', setup: `setTimeout(() => document.querySelector('.thing[data-thing="drawer"]').dispatchEvent(new PointerEvent('pointerenter')), 4000)`, wait: 5000 },
     { name: '33-morning-clock', query: '&morning=1', setup: `setTimeout(() => { ${key}; ${click('clock')}; }, 500)`, wait: 1500 },
     { name: '45-morning-clock-unlocking', query: '&morning=1', setup: `setTimeout(() => { ${take}; ${click('clock')}; setTimeout(() => document.querySelector('.cu-unlock').click(), 300); }, 500)`, wait: 2050, pause: true },
+    // Opened, then put back and looked at again: no "Turn the key" [R20.9].
+    { name: '96-morning-clock-again', query: '&morning=1', setup: `setTimeout(() => { ${take}; ${click('clock')}; setTimeout(() => document.querySelector('.cu-unlock').click(), 300); setTimeout(() => { document.querySelector('.cu-close').click(); ${click('clock')}; }, 2700); }, 500)`, wait: 3600, pause: true },
     { name: '47-morning-clock-opened', query: '&morning=1', setup: `setTimeout(() => { ${take}; ${click('clock')}; setTimeout(() => document.querySelector('.cu-unlock').click(), 300); }, 500)`, wait: 2550, pause: true },
     { name: '46-morning-clock-with-key', query: '&morning=1', setup: `setTimeout(() => { ${take}; ${click('clock')}; }, 500)`, wait: 1500 },
     { name: '42-morning-clock-locked', query: '&morning=1', setup: `setTimeout(() => ${click('clock')}, 500)`, wait: 1500 },
@@ -93,6 +95,8 @@ function morningTwoShots() {
     // `pause`: the heron is a one-off animation, caught where it is.
     { name: '52-m2-marsh', query: '&morning=2', setup: out, wait: 3800, pause: true },
     ...['posts', 'lantern', 'boots', 'watch', 'testset'].map((id, i) => ({ name: `${53 + i}-m2-${id}`, query: '&morning=2', setup: then(1100, click(id)), wait: 2300, pause: true })),
+    // The tenth pole with its scrap taken: "Go back", not "Put it back" [R20.10].
+    { name: '97-m2-broken-taken', query: '&morning=2', setup: then(1100, `${click('broken')}; setTimeout(() => document.querySelector('.cu-take').click(), 300)`), wait: 2600, pause: true },
     { name: '58-m2-tape-copying', query: '&morning=2', setup: then(1100, `${gather}; ${click('testset')}; ${type('ROOMSPI')}`), wait: 2300, pause: true },
     { name: '59-m2-nudge', query: '&morning=2', setup: then(1100, `${gather}; ${g}.dispatch({ type: 'MORNING_ANSWER', value: 'ROOMS' })`), wait: 1900, pause: true },
     // The torn tape with only the scrap from the reeds found; a find's card with its scrap; an ear to the pole.
