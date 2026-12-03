@@ -281,7 +281,7 @@ events: ARRIVED(message) -> counter bell; to the desk, or onto the spike if busy
 state:  minutes, waiting[], started, held
 ```
 
-The clock starts on the first key press or typed letter of the day, and stops while held [R9.7a]. The stamp on a finished form uses the current time [R3.7]. The day always ends at 06:00 [R9.7e]. `game.js` treats `TIME_UP` like 0 lives: the game over plays, with "TELEGRAMS NOT SENT" on the dismissal telegram [R9.7g].
+The clock starts on the first key press or typed letter of the day, and stops while held [R9.7a]. The stamp on a finished form uses the current time [R3.7]. The wall clock's hands show the same time as the HUD on every tick: main.js sends each `CLOCK` to `office.setTime`, and the hands glide to it in 0.2 s, linearly, as long as one tick. `windOn` in `office/room.js` counts the hands' minutes on past the hour and past midnight, so the angles only grow and the hands never wind back a whole turn from :59 to :00 [R9.7]. The day always ends at 06:00 [R9.7e]. `game.js` treats `TIME_UP` like 0 lives: the game over plays, with "TELEGRAMS NOT SENT" on the dismissal telegram [R9.7g].
 
 **Late drain** (in `core/idle.js`) [R9.7h]: past 04:00 with a message not done, it emits `LATE_LIFE_LOST` every 20 s of real time, every 10 s from 05:00. It stops while held, and is off in Day Shift. It runs beside the idle rule; both count, so a slow, idle player loses lives fast. `game.js` treats it like `IDLE_LIFE_LOST`.
 
@@ -443,6 +443,7 @@ As before. New: the story's letter is real text with `aria-live="polite"`, so a 
 
 - `hand.test.js`: a new hand has threshold 240 and letter gap 720; after 20 presses of 100 and 300 ms the threshold is 200; one stray 2 s press does not move it much; "forget" resets; letter gap is clamped to 450 and 1600.
 - `day-clock.test.js`: starts at 22:00 only on the first input; 1x, 4x and 6x speeds; arrivals go to the spike while busy; dawn when all done, at 06:00; `TIME_UP` at 06:00 with a message left, never later; held stops it.
+- `office.test.js` and `clock.props.test.js` (the wall clock, `windOn`): the hands show the game clock's time on every tick and never turn back while it runs on, past the hour and past midnight; a new day goes back the short way [R9.7].
 - `day-clock.test.js` and `hear-first.test.js` (idling, in `core/idle.js`): first life after 6 s, then every 17 s; input resets; off in Day Shift, while held and before the first input; a long tick is capped; late drain every 20 s past 04:00 and every 10 s past 05:00, only while work is left.
 - `messages.test.js`: adds the Vane telegram as Day 1's 5th in Night Shift, threads in order, arrival times in order from 22:00 to 04:00.
 - `faults.test.js`: which effects are on for each lives count; each omen at most once a day; the last warning only at 1.

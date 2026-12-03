@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fitOffice, crossedTo, clockAngles, officeHtml, OFFICE_WIDTH } from '../src/office/room.js';
+import { fitOffice, crossedTo, clockAngles, windOn, woundAngles, officeHtml, OFFICE_WIDTH } from '../src/office/room.js';
 import { drawCalendar, drawGalvanometer, galvanometerScale, DRAWINGS } from '../src/office/drawings.js';
 import { officeNeedleAngle } from '../src/office/galvanometer.js';
 import { buildPage, findExternalLinks } from '../build.mjs';
@@ -64,6 +64,15 @@ test('office: the calendar is crossed off up to the day before (Day 1 is 4 Novem
 test('office: the wall clock hands for 22:00 and 05:30', () => {
   assert.deepEqual(clockAngles(22 * 60), { hour: 300, minute: 0 });
   assert.deepEqual(clockAngles(5 * 60 + 30), { hour: 165, minute: 180 });
+});
+
+test('R9.7: the wall clock winds on past the hour and past midnight, never back a whole turn', () => {
+  assert.equal(windOn(null, 22 * 60), 1320);
+  assert.equal(windOn(1320 + 59, 23 * 60), 1380); // 22:59 -> 23:00 goes on one minute
+  assert.equal(windOn(1439, 0), 1440); // 23:59 -> 00:00 goes on, not back round the dial
+  assert.equal(windOn(1440 + 360, 22 * 60), 1440 + 360 - 480); // 06:00 -> 22:00 (a new day) goes back the short way
+  assert.deepEqual(woundAngles(1440 + 30), { hour: 735, minute: 8820 }); // 00:30 the next day: same place as clockAngles
+  assert.deepEqual(clockAngles(30), { hour: 15, minute: 180 });
 });
 
 test('office: the galvanometer dial has one tick per step, 10 or 5', () => {
