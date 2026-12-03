@@ -134,7 +134,7 @@ const CLOCK_KEY = { viewBox: '0 0 130 44', body: `
 
 // The picture on a handbook page; the key and the sounder tap out an A (dot, dash) in morning.css.
 const FACT_PICTURES = {
-  galvanometer: () => drawGalvanometer({ id: 'cu-galvanometer', needle: 0.8, wiresTo: 196 }),
+  galvanometer: () => drawGalvanometer({ id: 'cu-galvanometer', needle: 0.8 }),
   key: drawKey,
   sounder: drawSounder,
   line: () => POLE,

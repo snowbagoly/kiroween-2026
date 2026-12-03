@@ -297,9 +297,27 @@ export function drawLamp({ id = 'lamp' } = {}) {
   };
 }
 
+// A cloth-covered wire: a brown cord with a thin light line along its top, so it reads as round.
+// Each end goes under a binding post's nut, so it is drawn before the posts.
+// With a class, both paths carry it, so the wire can be redrawn by setting their d.
+const clothWire = (d, colour = '#7a3b1c', cls = '') => {
+  const c = cls ? ` class="${cls}"` : '';
+  return `<path${c} d="${d}" stroke="${colour}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path${c} d="${d}" stroke="#d8996a" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".3" transform="translate(-.4 -.9)"/>`;
+};
+
+// The line's two wires from the galvanometer's terminals: down the wall to wiresTo (the office sets it to
+// the desk's back edge, so they go down behind the desk), or with none, a short loop back up behind
+// the board, as if they run on up the wall.
+export function galvanometerWires(wiresTo = null) {
+  if (wiresTo === null) return 'M78 196 C77 216, 58 218, 54 194 M182 196 C183 216, 202 218, 206 194';
+  const at = (f) => (196 + (wiresTo - 196) * f).toFixed(1);
+  return `M78 196 C76 ${at(.33)} 84 ${at(.62)} 80 ${wiresTo.toFixed(1)} M182 196 C186 ${at(.33)} 176 ${at(.62)} 180 ${wiresTo.toFixed(1)}`;
+}
+
 // The line galvanometer on its board, with steps marked on its dial (10 lives). Its
-// needle is turned from outside, or fixed at the given strength (0 to 1); the wires run down to wiresTo.
-export function drawGalvanometer({ id = 'galvanometer', needle = null, wiresTo = 300, steps = 10 } = {}) {
+// needle is turned from outside, or fixed at the given strength (0 to 1); the wires as galvanometerWires.
+export function drawGalvanometer({ id = 'galvanometer', needle = null, wiresTo = null, steps = 10 } = {}) {
   const needleAt = (before) => (needle === null ? ''
     : ` transform="${before}rotate(${-GALVANOMETER_SWING + needle * GALVANOMETER_SWING * 2} ${GALVANOMETER_PIVOT.x} ${GALVANOMETER_PIVOT.y})"`);
   return {
@@ -311,8 +329,8 @@ export function drawGalvanometer({ id = 'galvanometer', needle = null, wiresTo =
           <stop offset=".6" stop-color="#8a6a30" stop-opacity="0"/><stop offset="1" stop-color="#8a6a30" stop-opacity=".28"/>
         </radialGradient>
       </defs>
-      <!-- Its two terminals, and the line's wires running down to the desk. -->
-      <path d="M78 196 C76 ${196 + (wiresTo - 196) * .33} 84 ${196 + (wiresTo - 196) * .62} 80 ${wiresTo} M182 196 C186 ${196 + (wiresTo - 196) * .33} 176 ${196 + (wiresTo - 196) * .62} 180 ${wiresTo}" stroke="#120c08" stroke-width="2.4" fill="none"/>
+      <!-- The line's two wires; the terminals, drawn last, cover their ends. -->
+      ${clothWire(galvanometerWires(wiresTo), '#6a3216', 'line-wire')}
       <rect x="8" y="2" width="244" height="196" rx="10" fill="url(#wood)"/>
       <!-- The board's grain, running across it, with a knot low on the right. -->
       <g fill="none" stroke="#1e1007" stroke-width="1" opacity=".3">
@@ -396,9 +414,22 @@ export function galvanometerScale(steps = 10) {
   return svg;
 }
 
+// Where the office sets the sounder beside the key, in the key's units [design 8]: the station puts
+// a 200 px sounder (viewBox 260 x 160) 18 px right of the 400 px key, its foot 8 px above the key's
+// (office.css). The cable from the key ends at the sounder's left binding post, under its nut.
+const SOUNDER_SCALE = 200 / 260;
+const SOUNDER_AT = { x: 400 + 18, y: 240 - 8 - 160 * SOUNDER_SCALE };
+const SOUNDER_POST = { x: 25, y: 97 }; // the left post's nut, in the sounder's units
+const sounderPostOnKey = () => [SOUNDER_AT.x + SOUNDER_POST.x * SOUNDER_SCALE, SOUNDER_AT.y + SOUNDER_POST.y * SOUNDER_SCALE].map((v) => +v.toFixed(1));
+
 // The straight key: wooden base, brass lever with its knob, spring, contacts, binding posts and wires.
-// In the office the lever moves and the contacts spark while Space is down (office.css).
-export function drawKey() {
+// One lead drops from a binding post through the desk. The other does too, or, with toSounder (the
+// office, wide layout), it runs across to the sounder's post; office.css swaps it for the drop when
+// the two are not side by side. In the office the lever moves and the contacts spark while Space is down.
+export function drawKey({ toSounder = false } = {}) {
+  const drop = clothWire('M353 140 C354 120, 374 120, 367 162', '#6a3216');
+  const [px, py] = sounderPostOnKey();
+  const cable = clothWire(`M353 140 C356 116, 384 114, 394 150 S404 ${py + 7}, 418 ${py + 6} S${px - 6} ${py + 1}, ${px} ${py}`, '#6a3216');
   return {
     viewBox: '0 0 400 240',
     body: `
@@ -407,9 +438,10 @@ export function drawKey() {
       <ellipse cx="214" cy="208" rx="210" ry="22" fill="url(#key-ambient)"/>
       <rect x="34" y="203" width="332" height="13" fill="url(#key-contact)"/>
       <ellipse cx="34" cy="207" rx="12" ry="7" fill="url(#key-corner)"/><ellipse cx="366" cy="207" rx="14" ry="7" fill="url(#key-corner)"/>
-      <!-- The line's two wires, from the binding posts back to the wall behind the desk. -->
-      <path d="M328 150 C 352 118, 392 128, 430 147" stroke="#7a3b1c" stroke-width="3" fill="none"/>
-      <path d="M353 150 C 376 132, 418 136, 452 147" stroke="#6a3216" stroke-width="3" fill="none"/>
+      <!-- The two leads, from under the binding posts' nuts: the near one loops back behind the
+           pivot and down through the desk to the line; the far one to the sounder, or down too. -->
+      ${clothWire('M328 140 C327 118, 306 116, 301 162')}
+      ${toSounder ? `<g class="to-sounder">${cable}</g><g class="to-desk">${drop}</g>` : drop}
       <!-- The base: polished wood, its grain, a lit top edge, a darker bevel, and a screw at each end. -->
       <rect x="30" y="160" width="340" height="46" rx="6" fill="url(#wood)"/>
       <g fill="none" stroke="#1e1007" stroke-width="1" opacity=".35">
@@ -455,22 +487,36 @@ export function drawKey() {
 }
 
 // The sounder that clicks out received messages [R4.1]: a wooden base, two coils, and a brass arm
-// that drops onto them while a tone sounds (the arm group, moved by office.css).
-export function drawSounder() {
+// that drops onto them while a tone sounds (the arm group, moved by office.css). Two binding posts at
+// its left end: the right one's lead goes behind the coils and down to the line. The left one's lead
+// drops through the desk too, unless fromKey (the office): there the key's cable ends on it, and
+// office.css shows the drop only when the two are not side by side.
+export function drawSounder({ fromKey = false } = {}) {
+  const drop = clothWire(`M${SOUNDER_POST.x} ${SOUNDER_POST.y} C24 84, 14 86, 19 116`, '#6a3216');
   return {
     viewBox: '0 0 260 160',
     body: `
       <ellipse cx="134" cy="146" rx="128" ry="12" fill="url(#key-ambient)"/>
+      ${clothWire('M41 97 C42 80, 56 78, 64 106')}
+      ${fromKey ? `<g class="from-key">${drop}</g>` : drop}
       <rect x="14" y="112" width="232" height="32" rx="5" fill="url(#wood)"/>
       <rect x="14" y="112" width="232" height="4" rx="2" fill="#8a5d3a" opacity=".5"/>
       <g fill="url(#brass)"><circle cx="28" cy="128" r="3.6"/><circle cx="232" cy="128" r="3.6"/></g>
+      <!-- The binding posts, each with a knurled nut over its wire. -->
+      <g fill="url(#brass)"><rect x="20" y="98" width="10" height="15" rx="1.5"/><rect x="36" y="98" width="10" height="15" rx="1.5"/></g>
+      <g fill="#7a5a24"><rect x="18" y="94" width="14" height="5" rx="1.5"/><rect x="34" y="94" width="14" height="5" rx="1.5"/></g>
+      <path stroke="#3b2a0c" stroke-width=".7" d="M21 94 v5 M24.5 94 v5 M28 94 v5 M37 94 v5 M40.5 94 v5 M44 94 v5"/>
       <rect x="58" y="62" width="30" height="52" rx="4" fill="#1a1410"/>
       <rect x="96" y="62" width="30" height="52" rx="4" fill="#1a1410"/>
       <path stroke="#3a2a1c" stroke-width="1" d="M60 70 H86 M60 78 H86 M60 86 H86 M60 94 H86 M60 102 H86 M98 70 H124 M98 78 H124 M98 86 H124 M98 94 H124 M98 102 H124"/>
       <rect x="54" y="56" width="38" height="7" rx="2" fill="url(#brass)"/>
       <rect x="92" y="56" width="38" height="7" rx="2" fill="url(#brass)"/>
-      <rect x="190" y="30" width="14" height="84" rx="2" fill="url(#brass)"/>
-      <rect x="160" y="18" width="8" height="26" rx="2" fill="url(#brass)"/>
+      <!-- The pillar the arm turns on, with a bracket over the arm for its stop screw. -->
+      <rect x="190" y="14" width="14" height="100" rx="2" fill="url(#brass)"/>
+      <rect x="152" y="12" width="52" height="7" rx="2" fill="url(#brass)"/>
+      <rect x="161" y="18" width="6" height="18" rx="1" fill="url(#brass)"/>
+      <rect x="157" y="6" width="14" height="7" rx="2" fill="#7a5a24"/>
+      <path stroke="#3b2a0c" stroke-width=".7" d="M160 6 v7 M164 6 v7 M168 6 v7"/>
       <g class="arm">
         <rect x="46" y="38" width="160" height="10" rx="3" fill="url(#brass)"/>
         <path d="M52 40 H200" stroke="#f6dfa4" stroke-width="1.4" stroke-linecap="round" opacity=".5"/>

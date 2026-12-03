@@ -156,8 +156,8 @@ export function officeHtml({ max = 10, daylight = false } = {}) {
     <div class="office-work"></div>
     <svg class="room-calendar" data-draw="calendar" aria-hidden="true"></svg>
     <div class="station">
-      <svg id="key" class="office-key" data-draw="key" overflow="visible" aria-hidden="true"></svg>
-      <svg id="sounder" class="office-sounder" data-draw="sounder" overflow="visible" aria-hidden="true"></svg>
+      <svg id="key" class="office-key" data-draw="key" data-options='{"toSounder": true}' overflow="visible" aria-hidden="true"></svg>
+      <svg id="sounder" class="office-sounder" data-draw="sounder" data-options='{"fromKey": true}' overflow="visible" aria-hidden="true"></svg>
     </div>
   </div>
   <div class="wall-right">
@@ -183,6 +183,21 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
   const clock = office.querySelector('.room-clock');
   let wound = null; // the minutes the hands show, wound on past the hour (windOn)
 
+  // The galvanometer's wires run down the wall to the desk's back edge (the top of .station::before),
+  // so they go down behind the desk wherever the layout puts the two. With no desk line (one column,
+  // phone), they loop up behind the board [design 8].
+  const station = office.querySelector('.station');
+  const galvSvg = office.querySelector('.galvanometer svg');
+  const placeWires = () => {
+    const desk = getComputedStyle(station, '::before');
+    const g = galvSvg.getBoundingClientRect();
+    if (desk.display === 'none' || !g.width || !station.offsetHeight) { gauge.wires(null); return; }
+    const s = station.getBoundingClientRect();
+    const deskTop = s.top + s.height * (parseFloat(desk.top) / station.offsetHeight);
+    const y = (deskTop - g.top) / (g.width / 260); // the drawing is 260 units wide
+    gauge.wires(y > 200 ? Math.round(y) : null);
+  };
+
   const fit = () => {
     const screenH = window.visualViewport?.height ?? window.innerHeight;
     if (isPhoneUpright(window.innerWidth, screenH)) {
@@ -193,6 +208,7 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
       };
       const f = fitPhone(window.innerWidth, screenH, measure);
       Object.assign(office.style, { width: `${f.width}px`, height: `${f.height}px`, transform: f.zoom < 1 ? `scale(${f.zoom})` : '' });
+      placeWires();
       return;
     }
     const f = fitOffice(window.innerWidth, window.innerHeight);
@@ -211,6 +227,7 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
       office.style.removeProperty('--side');
       office.style.removeProperty('--room-w');
     }
+    placeWires();
   };
   fit();
   window.addEventListener('resize', fit);

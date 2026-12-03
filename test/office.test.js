@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fitOffice, crossedTo, calendarFor, clockAngles, windOn, woundAngles, officeHtml, OFFICE_WIDTH } from '../src/office/room.js';
-import { drawCalendar, drawGalvanometer, galvanometerScale, DRAWINGS } from '../src/office/drawings.js';
+import { drawCalendar, drawGalvanometer, galvanometerScale, galvanometerWires, DRAWINGS } from '../src/office/drawings.js';
 import { officeNeedleAngle } from '../src/office/galvanometer.js';
 import { MORNINGS, VANE_CALENDAR } from '../src/story/arc.js';
 import { officeScene } from '../src/story/slides/office.js';
@@ -95,6 +95,14 @@ test('office: the galvanometer dial has one tick per step, 10 or 5', () => {
   assert.equal(ticks(galvanometerScale(10)), 11);
   assert.equal(ticks(galvanometerScale(5)), 6);
   assert.match(drawGalvanometer({ steps: 5 }).body, />5</);
+});
+
+test('office: the galvanometer\'s wires end at the desk, or loop up behind the board [design 8]', () => {
+  assert.match(galvanometerWires(612), / 80 612\.0 M182 .* 180 612\.0$/);
+  // With no desk line, both wires come back up above the board's foot (y 198), behind it.
+  const ends = galvanometerWires(null).match(/\d+ \d+(?= M|$)/g).map((p) => +p.split(' ')[1]);
+  assert.ok(ends.every((y) => y < 198));
+  assert.equal((drawGalvanometer().body.match(/class="line-wire"/g) ?? []).length, 2);
 });
 
 test('office: the needle is at the top for full lives and against the stop at zero', () => {
