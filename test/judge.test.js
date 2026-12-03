@@ -91,6 +91,7 @@ test('judge: each chapter lands where it says [R13.3a]', () => {
   const ctx = {
     dispatch: (e) => g.dispatch(e), story: () => calls.push('story'), morning: (n) => calls.push(`morning-${n}`),
     order: (step) => calls.push(`order-${step}`), dawn: () => calls.push('dawn'), epilogue: () => calls.push('epilogue'),
+    gameOver: () => g.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }),
   };
   const run = (id) => CHAPTERS.find((c) => c.id === id).run(ctx);
   for (const day of [1, 2]) {

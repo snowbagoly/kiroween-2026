@@ -260,11 +260,13 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, day = fa
   }
 
   // `slowly`: the end of the epilogue, the lantern and the last chord fading out together.
-  function finish({ slowly = false } = {}) {
+  // `now`: gone at once, no fade (a Judge chapter jump [R13.3a]).
+  function finish({ slowly = false, now = false } = {}) {
     if (done) return;
     done = true;
     clear();
     window.removeEventListener('keydown', onKey, true);
+    if (now) { sound.dispose(0.2); root.remove(); onDone(); return; }
     root.classList.add('leaving');
     if (slowly) root.classList.add('ending');
     sound.dispose(slowly ? ENDING_FADE_MS / 1000 : 1.5);
@@ -294,5 +296,5 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, day = fa
   if (slides[from].music) sound.playMusic({ day });
   void root.offsetWidth; // so the first slide comes up out of the dark
   play(from, { fromDark: true });
-  return { get index() { return index; }, next, skip: finish, root };
+  return { get index() { return index; }, next, skip: finish, cut: () => finish({ now: true }), root };
 }

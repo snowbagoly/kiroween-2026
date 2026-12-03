@@ -914,6 +914,7 @@ function render() {
   updateNight();
   if (s.screen !== 'morning') leaveMorning();
   if (s.screen !== 'epilogue') leaveEpilogue();
+  if (s.screen !== 'story') leaveStory();
   if (s.screen === 'start') renderStart();
   else if (s.screen === 'storyOffer') renderStoryOffer();
   else if (s.screen === 'story') renderStory();
@@ -978,11 +979,23 @@ function renderStory() {
   const sound = createStorySound(audio, { music: data.settings.music });
   const from = storyFrom;
   storyFrom = 0;
-  story = playStory(document.body, sound, {
+  const handle = playStory(document.body, sound, {
     from,
     day: st().mode === 'day', // Day Shift has its own, happy story [R19]
-    onDone: () => { story = null; if (st().screen === 'story') game.dispatch({ type: 'STORY_DONE' }); },
+    // Only this show's own end moves on; one taken down by leaveStory does nothing.
+    onDone: () => {
+      if (story !== handle) return;
+      story = null;
+      if (st().screen === 'story') game.dispatch({ type: 'STORY_DONE' });
+    },
   });
+  story = handle;
+}
+// The game left the story screen while the show was on (a Judge jump): take the show down.
+function leaveStory() {
+  const h = story;
+  story = null;
+  h?.skip();
 }
 
 // ---- the mornings between the nights [design 21, R20.6 to R20.8] ------------------------------
@@ -1439,6 +1452,37 @@ function judgeDawn() {
   setTimeout(() => game.dispatch({ type: 'JUDGE_DAWN' }), 400);
 }
 
+// Before any Judge chapter: whatever is on screen goes at once, with no fade, so the jump is
+// immediate from anywhere: the story, a morning or its cutscene, or the epilogue [R13.3a].
+function judgeCut() {
+  const shows = [story, epilogue, cutscene];
+  story = null; // cleared first: a show's own end moves the game on only while it is the current one
+  epilogue = null;
+  cutscene = null;
+  for (const h of shows) h?.cut();
+  leaveMorning();
+}
+
+// "Skip" [R13.3c]: a slide show (the story, a cutscene, the epilogue) ends as with Esc, and the game
+// goes on from its end; anywhere else, the next message (or a morning's riddle solved).
+function judgeSkip() {
+  const show = story ?? epilogue ?? cutscene;
+  if (show) show.skip();
+  else game.dispatch({ type: 'JUDGE_SKIP' });
+}
+
+// "Game over" [R13.3f]: from anywhere. Off a night desk (a slide show, a morning, the epilogue), the
+// night comes first, as for "Dawn".
+function judgeGameOver() {
+  audio.unlock();
+  if (['playing', 'messageDone', 'waiting', 'dayIntro', 'dayStats', 'gameOver'].includes(st().screen) && office) {
+    game.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' });
+    return;
+  }
+  game.dispatch({ type: 'JUDGE_JUMP_DAY', day: st().day || 1, mode: 'night' });
+  setTimeout(() => game.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }), 400);
+}
+
 // "Play the story" [R13.3g]: from slide 1, or from slide N with `?story=N`.
 function judgeStory(from = 0) {
   if (story) return; // already playing
@@ -1454,6 +1498,9 @@ if (judge) {
     autoSolve: () => autoSolve('message'),
     mistake: judgeMistake,
     deepNight: judgeDeepNight,
+    cut: judgeCut,
+    skip: judgeSkip,
+    gameOver: judgeGameOver,
     dawn: judgeDawn,
     story: () => judgeStory(0),
     morning: (n) => { audio.unlock(); game.dispatch({ type: 'JUDGE_MORNING', n }); },

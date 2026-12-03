@@ -2,7 +2,9 @@
 // chapters in order, four buttons for the screen in front of them, and a welcome card.
 // Everything goes through `ctx`, which main.js builds:
 //   dispatch(event)  audioReady()  autoSolve() -> Promise  mistake()  deepNight(on)  dawn()  story()
-//   morning(n)  order('receive')  exit()
+//   morning(n)  order('receive')  epilogue()  gameOver()  cut()  skip()  exit()
+// `cut()` takes down whatever is on screen (slides, a morning) before every chapter, so a jump is
+// immediate from anywhere [R13.3a].
 // The panel only sends normal game events plus JUDGE_* events; it never changes the rules itself.
 
 // "Do it for me" keys the message at twice the normal speed, so a judge is not kept waiting [R13.3b].
@@ -21,7 +23,7 @@ export const CHAPTERS = [
   { id: 'night-3', name: 'Night 3', note: 'the order', date: 'Fri. 6 Nov.', run: (c) => c.order('receive') }, // [R18.9]
   { id: 'dawn', name: 'Dawn', note: '', date: '06:00', run: (c) => c.dawn() },
   { id: 'epilogue', name: 'Epilogue', note: '', date: 'Spring 1904', run: (c) => c.epilogue() }, // [R20.11]
-  { id: 'gameover', name: 'Game over', note: '', date: '', run: (c) => c.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }) }, // [R13.3f]
+  { id: 'gameover', name: 'Game over', note: '', date: '', run: (c) => c.gameOver() }, // [R13.3f]
 ];
 
 const b = (act, label, extra = '') => `<button type="button" data-judge="${act}"${extra}>${label}</button>`;
@@ -68,7 +70,7 @@ export function mountJudge(root, ctx, { welcome = true } = {}) {
 
   const actions = {
     solve: () => ctx.autoSolve(),
-    skip: () => ctx.dispatch({ type: 'JUDGE_SKIP' }),
+    skip: () => ctx.skip(),
     mistake: () => ctx.mistake(),
     deep: () => {
       const on = deep.getAttribute('aria-pressed') !== 'true';
@@ -89,6 +91,7 @@ export function mountJudge(root, ctx, { welcome = true } = {}) {
     current = c;
     for (const x of list.querySelectorAll('button')) x.toggleAttribute('aria-current', x.dataset.judge === c.id);
     setOpen(false);
+    ctx.cut?.();
     c.run(ctx);
   };
   for (const c of CHAPTERS) actions[c.id] = () => open(c);

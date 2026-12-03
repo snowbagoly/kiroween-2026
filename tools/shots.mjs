@@ -125,6 +125,10 @@ const SHOTS = [
       document.querySelector('[data-judge="deep"]').click();
       let n = 0; const t = setInterval(() => { document.querySelector('[data-judge="mistake"]').click(); if (++n === 11) clearInterval(t); }, 1300);`, wait: 16000 },
   { name: '01-judge-welcome-390', width: 390, height: 844, wait: 1500, showJudge: true },
+  // A chapter jumps at once from anywhere: the slides, a cutscene or the epilogue go with no fade [R13.3a].
+  { name: '01-judge-jump-from-story', showJudge: true, setup: `document.querySelector('[data-judge="w-story"]').click(); setTimeout(() => document.querySelector('[data-judge="night-2"]').click(), 3000)`, wait: 4500 },
+  { name: '01-judge-jump-from-cutscene', showJudge: true, query: '&morning=1&cutscene', setup: `setTimeout(() => document.querySelector('[data-judge="morning-2"]').click(), 2500)`, wait: 4500 },
+  { name: '01-judge-jump-from-epilogue', showJudge: true, query: '&epilogue', setup: `setTimeout(() => document.querySelector('[data-judge="gameover"]').click(), 2500)`, wait: 14000 },
   { name: '01-judge-panel', showJudge: true, setup: `document.querySelector('[data-judge="w-explore"]').click(); document.querySelector('[data-judge="night-2"]').click()`, wait: 2500 },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `02-story-slide-${n}`, query: `&story=${n}`, wait: 4500 })),
   // The letter mid-line on slide 3: the second row must not show before the first is written.
