@@ -11,28 +11,35 @@ export const SOLVE_SPEED = 2;
 export const DEEP_NIGHT = 0.9;
 
 // The chapters, in story order [R13.3a]. Each is one click. The nights are always Night Shift.
+// `note` is pencilled beside the name; `date` is the day in the story (as on the start card's roster).
 export const CHAPTERS = [
-  ['story', 'The story', (c) => c.story()],
-  ['night-1', 'Night 1: sending', (c) => c.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })],
-  ['morning-1', 'Morning 1', (c) => c.morning(1)],
-  ['night-2', 'Night 2: receiving', (c) => c.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' })],
-  ['morning-2', 'Morning 2', (c) => c.morning(2)],
-  ['night-3', 'Night 3: the order', (c) => c.order('receive')], // [R18.9]
-  ['dawn', 'Dawn', (c) => c.dawn()],
-  ['epilogue', 'Epilogue', (c) => c.epilogue()], // [R20.11]
-  ['gameover', 'Game over', (c) => c.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' })], // [R13.3f]
+  { id: 'story', name: 'The story', note: '', date: '', run: (c) => c.story() },
+  { id: 'night-1', name: 'Night 1', note: 'sending', date: 'Wed. 4 Nov.', run: (c) => c.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' }) },
+  { id: 'morning-1', name: 'Morning 1', note: '', date: 'Thurs. 5 Nov.', run: (c) => c.morning(1) },
+  { id: 'night-2', name: 'Night 2', note: 'receiving', date: 'Thurs. 5 Nov.', run: (c) => c.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' }) },
+  { id: 'morning-2', name: 'Morning 2', note: '', date: 'Fri. 6 Nov.', run: (c) => c.morning(2) },
+  { id: 'night-3', name: 'Night 3', note: 'the order', date: 'Fri. 6 Nov.', run: (c) => c.order('receive') }, // [R18.9]
+  { id: 'dawn', name: 'Dawn', note: '', date: '06:00', run: (c) => c.dawn() },
+  { id: 'epilogue', name: 'Epilogue', note: '', date: 'Spring 1904', run: (c) => c.epilogue() }, // [R20.11]
+  { id: 'gameover', name: 'Game over', note: '', date: '', run: (c) => c.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }) }, // [R13.3f]
 ];
 
 const b = (act, label, extra = '') => `<button type="button" data-judge="${act}"${extra}>${label}</button>`;
+const chapterButton = (c) => b(c.id, `${chapterLine(c)}<span class="jp-date">${c.date}</span>`);
 
+// The panel is one of the company's printed cards, like the start card: a running order of the
+// chapters, with a pencil tick by the one opened last [R13.2]. Once a chapter is open the running
+// order folds to one line naming it, so the card leaves the codebook on the wall in sight.
+const chapterLine = (c) => `<span class="jp-name">${c.name}</span>${c.note ? ` <span class="jp-note">${c.note}</span>` : ''}`;
 export function panelHtml() {
   return `<aside class="judge-panel" aria-label="Judge panel">
-  <div class="jp-head"><strong>Kiroween Judge</strong>
-    <button type="button" class="jp-fold" aria-expanded="true" aria-controls="jp-body">Fold</button></div>
+  <div class="jp-head"><p class="jp-co">Marsh &amp; Western Telegraph Co.</p><h2>Kiroween Judge</h2></div>
   <p class="jp-sound" role="status">Click anywhere to enable sound</p>
-  <div id="jp-body" class="jp-body">
-    <fieldset><legend>Chapters</legend><ol class="jp-chapters">${CHAPTERS.map(([id, label]) => `<li>${b(id, label)}</li>`).join('')}</ol></fieldset>
-    <fieldset><legend>This screen</legend>${b('solve', 'Do it for me')}${b('skip', 'Skip')}${b('mistake', 'Make a mistake')}${b('deep', 'Deep night', ' aria-pressed="false"')}</fieldset>
+  <div class="jp-body">
+    <section><h3><button type="button" class="jp-order" aria-expanded="true" aria-controls="jp-chapters">Running order</button></h3>
+      <ol id="jp-chapters" class="jp-chapters">${CHAPTERS.map((c) => `<li>${chapterButton(c)}</li>`).join('')}</ol></section>
+    <section aria-labelledby="jp-desk"><h3 id="jp-desk">On the desk</h3>
+      <div class="jp-tools">${b('solve', 'Do it for me')}${b('skip', 'Skip')}${b('mistake', 'Make a mistake')}${b('deep', 'Deep night', ' aria-pressed="false"')}</div></section>
     ${b('exit', 'Exit Kiroween Judge', ' class="jp-exit"')}
   </div></aside>`;
 }
@@ -40,12 +47,13 @@ export function panelHtml() {
 // One screen on `?judge=1` [R13.6]: what this is, how to use the panel, and where to start.
 export function welcomeHtml() {
   return `<div class="judge-welcome" role="dialog" aria-modal="true" aria-labelledby="jw-title">
-  <div class="card">
+  <div class="jw-card">
+    <p class="jp-co">Marsh &amp; Western Telegraph Co.</p>
     <h2 id="jw-title">Welcome, Kiroween judge</h2>
     <p>Night Shift: a telegraph station on the marsh in 1903. You send and receive Morse code while the night goes wrong.</p>
-    <p>The panel on the left jumps to any chapter of the story. On a telegram, "Do it for me" keys it for you, and "Deep night" brings the late-night dread at once. Mistakes still cost lives, with everything that brings, but you only die if you pick "Game over". Nothing is saved.</p>
+    <p>The card on the left jumps to any chapter of the story. On a telegram, "Do it for me" keys it for you, and "Deep night" brings the late-night dread at once. Mistakes still cost lives, with everything that brings, but you only die if you pick "Game over". Nothing is saved.</p>
     <p>Hold Space to send; type the letter you hear to receive. Sound starts with your first click. Captions are in Options.</p>
-    <div class="card-buttons">${b('w-story', 'Start with the story')}${b('w-explore', 'Pick a chapter')}</div>
+    <div class="jw-buttons">${b('w-story', 'Start with the story')}${b('w-explore', 'Pick a chapter')}</div>
   </div></div>`;
 }
 
@@ -53,8 +61,8 @@ export function welcomeHtml() {
 export function mountJudge(root, ctx, { welcome = true } = {}) {
   root.insertAdjacentHTML('beforeend', panelHtml());
   const panel = root.querySelector('.judge-panel');
-  const body = panel.querySelector('.jp-body');
-  const fold = panel.querySelector('.jp-fold');
+  const order = panel.querySelector('.jp-order');
+  const list = panel.querySelector('.jp-chapters');
   const sound = panel.querySelector('.jp-sound');
   const deep = panel.querySelector('[data-judge=deep]');
 
@@ -69,7 +77,21 @@ export function mountJudge(root, ctx, { welcome = true } = {}) {
     },
     exit: () => ctx.exit(),
   };
-  for (const [id, , run] of CHAPTERS) actions[id] = () => run(ctx);
+  // Folded, the running order is one line: the chapter opened last, or "Running order" before any.
+  let current = null;
+  const setOpen = (open) => {
+    list.hidden = !open;
+    order.setAttribute('aria-expanded', String(open));
+    order.innerHTML = open || !current ? 'Running order' : `${chapterLine(current)}<span class="jp-change">chapters</span>`;
+  };
+  // The pencil tick moves to the chapter opened last, and the running order folds away.
+  const open = (c) => {
+    current = c;
+    for (const x of list.querySelectorAll('button')) x.toggleAttribute('aria-current', x.dataset.judge === c.id);
+    setOpen(false);
+    c.run(ctx);
+  };
+  for (const c of CHAPTERS) actions[c.id] = () => open(c);
 
   panel.addEventListener('click', (e) => {
     const el = e.target.closest('button[data-judge]');
@@ -77,12 +99,7 @@ export function mountJudge(root, ctx, { welcome = true } = {}) {
     actions[el.dataset.judge]?.();
     el.blur(); // so Space goes back to the telegraph key
   });
-  fold.addEventListener('click', () => {
-    const open = body.hidden;
-    body.hidden = !open;
-    fold.setAttribute('aria-expanded', String(open));
-    fold.textContent = open ? 'Fold' : 'Open';
-  });
+  order.addEventListener('click', () => { setOpen(list.hidden); order.blur(); });
 
   // "Click anywhere to enable sound" until the first click [R13.7].
   const soundCheck = setInterval(() => { if (ctx.audioReady()) { sound.hidden = true; clearInterval(soundCheck); } }, 300);

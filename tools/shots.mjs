@@ -124,6 +124,7 @@ const SHOTS = [
   { name: '01-judge-deep-night', showJudge: true, setup: `document.querySelector('[data-judge="w-explore"]').click(); document.querySelector('[data-judge="night-1"]').click();
       document.querySelector('[data-judge="deep"]').click();
       let n = 0; const t = setInterval(() => { document.querySelector('[data-judge="mistake"]').click(); if (++n === 11) clearInterval(t); }, 1300);`, wait: 16000 },
+  { name: '01-judge-welcome-390', width: 390, height: 844, wait: 1500, showJudge: true },
   { name: '01-judge-panel', showJudge: true, setup: `document.querySelector('[data-judge="w-explore"]').click(); document.querySelector('[data-judge="night-2"]').click()`, wait: 2500 },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `02-story-slide-${n}`, query: `&story=${n}`, wait: 4500 })),
   // The letter mid-line on slide 3: the second row must not show before the first is written.

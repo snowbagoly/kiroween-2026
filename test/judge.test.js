@@ -75,12 +75,12 @@ test('judge: switch Night and Day Shift keeps the day; Day Shift never keeps a s
 
 test('judge: the panel is small: the chapters in story order, four buttons for the screen, and an exit [R13.2, R13.3, R13.4]', () => {
   const html = panelHtml();
-  assert.deepEqual(CHAPTERS.map(([, label]) => label), ['The story', 'Night 1: sending', 'Morning 1', 'Night 2: receiving', 'Morning 2',
+  assert.deepEqual(CHAPTERS.map((c) => `${c.name}${c.note ? `: ${c.note}` : ''}`), ['The story', 'Night 1: sending', 'Morning 1', 'Night 2: receiving', 'Morning 2',
     'Night 3: the order', 'Dawn', 'Epilogue', 'Game over']);
-  for (const label of [...CHAPTERS.map(([, l]) => l), 'Do it for me', 'Skip', 'Make a mistake', 'Deep night', 'Exit Kiroween Judge', 'Click anywhere to enable sound']) {
+  for (const label of [...CHAPTERS.flatMap((c) => [c.name, c.note, c.date].filter(Boolean)), 'Do it for me', 'Skip', 'Make a mistake', 'Deep night', 'Exit Kiroween Judge', 'Click anywhere to enable sound']) {
     assert.ok(html.includes(label), label);
   }
-  assert.equal(html.match(/<button/g).length, CHAPTERS.length + 4 + 2); // + Fold and Exit
+  assert.equal(html.match(/<button/g).length, CHAPTERS.length + 4 + 2); // + the running order toggle and Exit
   const w = welcomeHtml();
   for (const label of ['Start with the story', 'Pick a chapter', 'Captions are in Options']) assert.ok(w.includes(label), label);
 });
@@ -92,7 +92,7 @@ test('judge: each chapter lands where it says [R13.3a]', () => {
     dispatch: (e) => g.dispatch(e), story: () => calls.push('story'), morning: (n) => calls.push(`morning-${n}`),
     order: (step) => calls.push(`order-${step}`), dawn: () => calls.push('dawn'), epilogue: () => calls.push('epilogue'),
   };
-  const run = (id) => CHAPTERS.find(([x]) => x === id)[2](ctx);
+  const run = (id) => CHAPTERS.find((c) => c.id === id).run(ctx);
   for (const day of [1, 2]) {
     run(`night-${day}`);
     assert.equal(g.state.screen, 'playing');

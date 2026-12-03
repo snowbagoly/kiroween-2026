@@ -235,8 +235,8 @@ Phase 8 (T47 to T53, with T44) tells the story across the three nights (R20, des
 ## Phase 6. Finish (29.11 to 01.12)
 
 - [x] **T56. A simpler Judge panel**
-  Needs: T24, T42. The panel is for judges, not for debugging (design 13). Keep the chapters in story order (the story, Nights 1 to 3, the mornings, the dawn, the epilogue, game over) and four buttons: "Do it for me" (at x2), "Skip", "Make a mistake" and the "Deep night" switch. Lives always fall but the last one holds. Remove the lives buttons, the infinite switch, the mode switch, the scare dial, the effect and omen buttons, "Show stats", "Show a thought", "Captions on", "Type the letter", the demo reel, auto-play and the speed switch. The welcome card offers "Start with the story" and "Pick a chapter".
-  Done when: unit tests pass (the panel holds only these controls, each chapter lands where it says); screenshots of the welcome card, the panel, and Deep night with lives lost. [R13.2 to R13.4, R13.6, R18.9]
+  Needs: T24, T42. The panel is for judges, not for debugging (design 13). Keep the chapters in story order (the story, Nights 1 to 3, the mornings, the dawn, the epilogue, game over) and four buttons: "Do it for me" (at x2), "Skip", "Make a mistake" and the "Deep night" switch. Lives always fall but the last one holds. Remove the lives buttons, the infinite switch, the mode switch, the scare dial, the effect and omen buttons, "Show stats", "Show a thought", "Captions on", "Type the letter", the demo reel, auto-play and the speed switch. The welcome card offers "Start with the story" and "Pick a chapter". The panel and the welcome card are printed company cards like the start card; the running order folds to the open chapter, clear of the codebook.
+  Done when: unit tests pass (the panel holds only these controls, each chapter lands where it says); screenshots of the welcome card (also at 390 px), the panel, and Deep night with lives lost. [R13.2 to R13.4, R13.6, R18.9]
 
 - [ ] **T28. Full test run and bug fixes**
   Needs: T1 to T27 (those not cut). Run all unit and property tests, then `docs/test-checklist.md` in Chrome, Firefox, Safari and Edge.
