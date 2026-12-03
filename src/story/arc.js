@@ -2,6 +2,11 @@
 // riddle and cutscene) and the cutscene slides with the letter to Ada under them. No DOM here, so the
 // rules in core/morning.js and core/game.js can use it.
 
+// Mr Vane's calendar, still on its October sheet: he never turned it. Crossed off up to the 27th, the
+// crosses coming apart like his log, and "Nov." pencilled at the foot. The same sheet hangs in the
+// intro's office, in Morning 1 and in the Night Shift office every night [R9.8, R20.9, design 21].
+export const VANE_CALENDAR = { month: 'October 1903', firstWeekday: 4, days: 31, crossedTo: 27, shaky: true, next: 'Nov.' };
+
 // Vane's notes, found in his drawer on Morning 1: the thing's rules as he found them, and below them, in a
 // shakier hand, the last line [R20.9, design 21 "The rules"]. The terms are the way out he never found: he
 // asked it about the world, and it had heard every answer. It has never had an answer of its own [R20.2].
@@ -76,7 +81,7 @@ export const MORNINGS = {
         closeUp: {
           // His crosses come apart like his log, and at the foot an arrow points on to November: he was
           // counting down to a day in it. Which day, the calendar does not say [R20.9].
-          kind: 'calendar', title: 'October, crossed off day by day', month: 'October 1903', firstWeekday: 4, days: 31, crossedTo: 27, shaky: true, next: 'Nov.',
+          kind: 'calendar', title: 'October, crossed off day by day', ...VANE_CALENDAR,
           thought: [
             'Neat little crosses at first. Then harder and harder, as if every day cost Mr Vane more.',
             'The last one is on the 27th. Then nothing.',
@@ -179,7 +184,6 @@ export const MORNINGS = {
       '2710': 'Not the day Mr Vane stopped. The day he never forgets.',
       '0111': 'That is only when Mr Vane wound the clock.',
       '1114': 'Month first? Mr Vane puts the day first everywhere else.',
-      '1901': 'That is the year. The lock wants a day.',
     },
     cutscene: ['night', 'logbook', 'label'],
   },
@@ -191,7 +195,8 @@ export const MORNINGS = {
     date: 'Friday, 6 November 1903',
     scene: 'marsh',
     label: 'The morning: mile nine, on the marsh',
-    skip: 'Walk back',
+    // Out on the marsh nothing is picked up and put back: a card closes with "Go back" [R20.10].
+    close: 'Go back',
     hint: 'Look around. Tab and Enter work too.',
     // The tape read and taken, the scene stays a moment: the wind drops, and the heron lifts off.
     lingerMs: 5500,

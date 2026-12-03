@@ -220,6 +220,9 @@
 @keyframes contact-spark { from { opacity: 1; } to { opacity: 0; } }
 .office #sounder .arm { transform-box: view-box; transform-origin: 197px 43px; transition: transform 12ms linear; }
 .office #sounder .arm.down { transform: rotate(-5deg); }
+/* The key's cable runs to the sounder's post only when they stand side by side; else each lead drops
+   through the desk (drawings.js). */
+.office :is(#key .to-desk, #sounder .from-key) { display: none; }
 
 /* ---- The galvanometer on the right wall ---- */
 .office .galvanometer {
@@ -818,6 +821,8 @@ html.reduce-flashing .light-layers .gaze.on { transition-duration: .8s; }
   .office .station::before { display: none; }
   .office .office-key { width: min(400px, 62vw); }
   .office .office-sounder { width: min(200px, 30vw); }
+  .office #key .to-sounder { display: none; }
+  .office :is(#key .to-desk, #sounder .from-key) { display: inline; }
   .office .text-row { font-size: clamp(1.2rem, 6vw, 2rem); }
   .office .morse-chart { width: min(300px, 92vw); }
 }

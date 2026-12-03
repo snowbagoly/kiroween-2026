@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fitOffice, crossedTo, clockAngles, windOn, woundAngles, officeHtml, OFFICE_WIDTH } from '../src/office/room.js';
-import { drawCalendar, drawGalvanometer, galvanometerScale, DRAWINGS } from '../src/office/drawings.js';
+import { fitOffice, crossedTo, calendarFor, clockAngles, windOn, woundAngles, officeHtml, OFFICE_WIDTH } from '../src/office/room.js';
+import { drawCalendar, drawGalvanometer, galvanometerScale, galvanometerWires, DRAWINGS } from '../src/office/drawings.js';
 import { officeNeedleAngle } from '../src/office/galvanometer.js';
+import { MORNINGS, VANE_CALENDAR } from '../src/story/arc.js';
+import { officeScene } from '../src/story/slides/office.js';
 import { buildPage, findExternalLinks } from '../build.mjs';
 
 test('office: by day for Day Shift, with the sunlight, the clouds and the bird; none of it at night [R7.2]', () => {
@@ -61,6 +63,19 @@ test('office: the calendar is crossed off up to the day before (Day 1 is 4 Novem
   assert.doesNotMatch(cal, />31</);
 });
 
+test('office: at night the wall holds Mr Vane\'s October sheet, the same as story slide 6 and Morning 1 [T57, R9.8, R20.9]', () => {
+  const vane = drawCalendar(VANE_CALENDAR).body;
+  assert.match(vane, /October 1903/);
+  const closeUp = MORNINGS[1].things.find((t) => t.id === 'calendar').closeUp;
+  assert.equal(drawCalendar(closeUp).body, vane);
+  assert.ok(officeScene().includes(vane), 'story slide 6 hangs the same sheet');
+  for (const day of [1, 2, 3]) {
+    assert.equal(drawCalendar(calendarFor('night', day)).body, vane, `Night ${day}`);
+    // Day Shift has no story: November, crossed off up to the day before.
+    assert.deepEqual(calendarFor('day', day), { crossedTo: crossedTo(day) });
+  }
+});
+
 test('office: the wall clock hands for 22:00 and 05:30', () => {
   assert.deepEqual(clockAngles(22 * 60), { hour: 300, minute: 0 });
   assert.deepEqual(clockAngles(5 * 60 + 30), { hour: 165, minute: 180 });
@@ -80,6 +95,14 @@ test('office: the galvanometer dial has one tick per step, 10 or 5', () => {
   assert.equal(ticks(galvanometerScale(10)), 11);
   assert.equal(ticks(galvanometerScale(5)), 6);
   assert.match(drawGalvanometer({ steps: 5 }).body, />5</);
+});
+
+test('office: the galvanometer\'s wires end at the desk, or loop up behind the board [design 8]', () => {
+  assert.match(galvanometerWires(612), / 80 612\.0 M182 .* 180 612\.0$/);
+  // With no desk line, both wires come back up above the board's foot (y 198), behind it.
+  const ends = galvanometerWires(null).match(/\d+ \d+(?= M|$)/g).map((p) => +p.split(' ')[1]);
+  assert.ok(ends.every((y) => y < 198));
+  assert.equal((drawGalvanometer().body.match(/class="line-wire"/g) ?? []).length, 2);
 });
 
 test('office: the needle is at the top for full lives and against the stop at zero', () => {

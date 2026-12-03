@@ -1,5 +1,5 @@
 /* A morning between two nights [design 21, R20.6, R20.7]: the date card, the office with things to
-   look at, their close-ups, the lock and "Go back to bed". The room is story slide 6 (for now at night),
+   look at, their close-ups and the lock. The room is story slide 6 (for now at night),
    shown whole, so nothing in it is cut off at any width. */
 
 .morning {
@@ -50,8 +50,8 @@
 .morning-date p { margin: 0; font: clamp(1.8rem, 4vw, 3rem) "IM Fell English SC", serif; letter-spacing: .06em; color: #e6dcc0; text-align: center; padding: 0 16px; }
 .morning-date .sub { font: italic clamp(1.4rem, 3vw, 2.2rem) "Caveat", cursive; color: var(--m-dim); letter-spacing: 0; }
 .morning-date.gone { opacity: 0; pointer-events: none; }
-.morning-room, .morning-hint, .morning-bed { transition: opacity 1.8s ease; }
-.morning:not(.awake) :is(.morning-hint, .morning-bed) { opacity: 0; }
+.morning-room, .morning-hint { transition: opacity 1.8s ease; }
+.morning:not(.awake) .morning-hint { opacity: 0; }
 
 .morning-hint {
   position: absolute;
@@ -65,21 +65,6 @@
   white-space: nowrap;
 }
 .morning-hint kbd { font: inherit; color: #e0d3b0; }
-/* "Go back to bed", a printed line in a corner, like the tutorial's "Put the sheets away" [R20.8]. */
-.morning-bed {
-  position: absolute;
-  right: 1rem;
-  bottom: .8rem;
-  padding: .35rem .8rem;
-  font: 1rem "IM Fell English SC", serif;
-  letter-spacing: .05em;
-  color: #e0d3b0;
-  background: rgb(0 0 0 / .45);
-  border: 1px solid rgb(224 211 176 / .35);
-  border-radius: 3px;
-  cursor: pointer;
-}
-.morning-bed:hover, .morning-bed:focus-visible { border-color: #e0d3b0; }
 
 /* A thought after a wrong try, as in play. */
 .morning-thought {
@@ -257,7 +242,7 @@
 .morning-card .cu-buttons button:focus-visible { outline: 3px solid #8a6a2a; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .morning-date, .morning-room, .morning-hint, .morning-bed { transition: none; }
+  .morning-date, .morning-room, .morning-hint { transition: none; }
   .morning .art.lit { transform: none; }
   .morning .clock .pendulum { animation: none; }
   .morning-card .cu-picture * { animation: none !important; }
@@ -280,7 +265,7 @@
    out and the marsh comes up when the note is put away ("Follow him"). */
 .morning .note-scene, .morning .main-scene { transition: opacity 1.8s ease, visibility 1.8s; }
 .morning.at-note .main-scene, .morning:not(.at-note) .note-scene { opacity: 0; visibility: hidden; }
-.morning.at-note :is(.morning-bed, .morning-hint) { visibility: hidden; }
+.morning.at-note .morning-hint { visibility: hidden; }
 /* Out on the marsh there is no lamp: a thing pointed at catches the grey daylight. */
 .morning[data-scene="marsh"] .art.lit { filter: drop-shadow(0 0 9px rgb(240 244 246 / .85)) brightness(1.18); }
 .morning[data-scene="marsh"] .marsh-wire { animation: m-wire 7s ease-in-out infinite alternate; }
@@ -322,7 +307,7 @@
 @keyframes m-heron-bob { 0%, 100% { transform: none; } 42% { transform: translateY(-1.6px); } }
 @keyframes m-heron-legs { from { transform: rotate(-80deg); } to { transform: none; } }
 /* While it flies, the room is only to be looked at. */
-.morning.lingering :is(.morning-bed, .morning-hint) { opacity: 0; transition: opacity .8s; }
+.morning.lingering .morning-hint { opacity: 0; transition: opacity .8s; }
 .morning.lingering .thing { pointer-events: none; }
 
 /* His note, in a hand gone ragged (the ink filter), on a page torn from his log. */

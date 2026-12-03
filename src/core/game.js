@@ -578,7 +578,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         else if (r === 'wrong') emit('MORNING_WRONG', { n: s.morning.n, tries: s.morning.rules.state.wrong, value: String(e.value ?? '') });
         else if (r === 'missing') emit('MORNING_WRONG', { n: s.morning.n, tries: s.morning.rules.state.wrong, value: String(e.value ?? ''), missing: true });
       },
-      // After the riddle, or "Go back to bed" at once.
+      // After the riddle (unsolved only from `?morning=N&cutscene`).
       MORNING_CUTSCENE() {
         const { solved } = s.morning.rules.state;
         if (s.morning.rules.toCutscene()) emit('MORNING_CUTSCENE', { n: s.morning.n, skipped: !solved });

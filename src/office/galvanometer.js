@@ -1,7 +1,7 @@
 // The office galvanometer: the lives needle on the right wall [design 8, R5.1 to R5.3, R5.7, R5.8].
 // Full lives: needle at the top of the scale. One life: the lowest step. Zero: flung against the stop.
 // The needle is a damped spring: it swings past its mark and settles, like a real movement.
-import { drawGalvanometer, GALVANOMETER_SWING, GALVANOMETER_PIVOT } from './drawings.js';
+import { drawGalvanometer, galvanometerWires, GALVANOMETER_SWING, GALVANOMETER_PIVOT } from './drawings.js';
 
 // What a screen reader hears for the dial.
 export const livesLabel = (lives, max) => `${lives} of ${max} lives`;
@@ -56,6 +56,7 @@ export function mountOfficeGauge(figure, {
   let frameId = null;
   let needleEl = null;
   let shadowEl = null;
+  let wiresTo = null; // where the line's wires end, in the drawing's units (none: they loop up behind the board)
 
   function drawNeedle() {
     const shake = still() ? 0 : (Math.random() - 0.5) * trembleAmount(cur.lives, cur.max);
@@ -87,13 +88,21 @@ export function mountOfficeGauge(figure, {
     setMax(m, l = m) {
       cur = { max: m, lives: l };
       needle = { shown: needleMark(l, m), velocity: 0 };
-      const { viewBox, body } = drawGalvanometer({ id: 'office-galv', steps: m, wiresTo: 260 });
+      const { viewBox, body } = drawGalvanometer({ id: 'office-galv', steps: m, wiresTo });
       svg.setAttribute('viewBox', viewBox);
       svg.innerHTML = body;
       needleEl = svg.querySelector('.needle');
       shadowEl = svg.querySelector('.needle-shadow');
       label();
       drawNeedle();
+    },
+    // The line's wires run down to y (the desk's back edge, in the drawing's units), or with null loop
+    // up behind the board (room.js fit) [design 8].
+    wires(y) {
+      if (y === wiresTo) return;
+      wiresTo = y;
+      const d = galvanometerWires(y);
+      for (const p of svg.querySelectorAll('.line-wire')) p.setAttribute('d', d);
     },
     showNumber(on) { figure.classList.toggle('show-num', !!on); },
     // A jolt with no cause on the line: the needle jumps and settles back [R6.7].

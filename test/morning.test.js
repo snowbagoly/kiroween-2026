@@ -134,7 +134,7 @@ test('game: after Night 1 in Night Shift comes the morning, then the cutscene, t
   assert.equal(g.state.days.length, 1, 'Night 1 is kept');
 });
 
-test('game: "Go back to bed" skips the riddle and plays the cutscene [R20.8]', () => {
+test('game: the cutscene played unsolved (`?morning=1&cutscene`) is marked skipped [R20.8]', () => {
   const g = afterNightOne();
   const ev = g.dispatch({ type: 'MORNING_CUTSCENE' });
   assert.deepEqual(ev.map((e) => [e.type, e.skipped]), [['MORNING_CUTSCENE', true]]);
@@ -265,7 +265,8 @@ test('morning 1: the likely wrong guesses get a nudge of their own, the rest the
   assert.match(wrongThought(d, '27 10'), /Not the day Mr Vane stopped/);
   assert.match(wrongThought(d, '0111'), /wound the clock/);
   assert.match(wrongThought(d, '1114'), /Month first/);
-  assert.match(wrongThought(d, '1901'), /That is the year/);
+  // The year on the photograph gets only a plain thought: no nudge that it is close.
+  assert.equal(wrongThought(d, '1901', 1), d.wrong[0]);
   assert.equal(wrongThought(d, '9999', 1), d.wrong[0]);
   assert.equal(wrongThought(d, '9999', 2), d.wrong[1]);
   assert.equal(wrongThought(d, '9999', 4), d.wrong[0]);
@@ -336,7 +337,7 @@ test('judge: a jump out of a morning leaves it behind, and a second "Morning 1" 
   assert.deepEqual(g.state.morning, { n: 1, looked: [], items: [], unlocked: [], solved: false, cutscene: false, wrong: 0 });
 });
 
-test('cutscene: after "Go back to bed" the logbook slide shows the drawer still shut [R20.8]', async () => {
+test('cutscene: played unsolved, the logbook slide shows the drawer still shut [R20.8]', async () => {
   const { storyHtml } = await import('../src/story/intro.js');
   const shut = storyHtml([{ ...ARC_SLIDES.logbook, scene: 'logbookShut' }]);
   assert.match(shut, /data-scene="logbookShut"/);
@@ -398,6 +399,28 @@ test('morning 1: the key lies on the log page until taken, and the locked clock 
   assert.match(closeUpHtml(clock), /Wound Sun\. 1 Nov\./);
 });
 
+test('morning 1: "Turn the key" only while the case is locked and the key in hand [R20.9]', async () => {
+  const { morningCloseUp } = await import('../src/office/morning.js');
+  const d = MORNINGS[1];
+  const clock = d.things.find((t) => t.id === 'clock');
+  assert.ok(!morningCloseUp(d, clock).unlock, 'not without the key');
+  assert.equal(morningCloseUp(d, clock, { items: new Set(['clockKey']) }).unlock.action, 'Turn the key');
+  const open = morningCloseUp(d, clock, { items: new Set(['clockKey']), unlocked: new Set(['clock']) });
+  assert.ok(!open.unlock, 'turned, it is gone');
+  assert.deepEqual(open.lines, clock.closeUp.lines);
+  assert.equal(open.behind, clock.closeUp.behind, 'the second look stays');
+});
+
+test('morning 1: the drawer\'s lock has "Go back" beside "Pull the drawer" [R20.8]', async () => {
+  const { closeUpHtml } = await import('../src/office/morning.js');
+  const html = closeUpHtml(MORNINGS[1].things.find((t) => t.id === 'drawer').closeUp);
+  assert.match(html, /class="cu-try">Pull the drawer<\/button><button type="button" class="cu-close">Go back<\/button>/);
+});
+
+test('mornings: no button skips the riddle [R20.8]', () => {
+  for (const m of Object.values(MORNINGS)) assert.equal(m.skip, undefined);
+});
+
 test('morning 1: the phonograph can be pointed at all over: horn, cabinet and table [R20.7]', () => {
   const rects = [MORNINGS[1].things.find((t) => t.id === 'record').area].flat();
   const hit = (px, py) => rects.some(({ x, y, w, h }) => px >= x && px <= x + w && py >= y && py <= y + h);
@@ -445,7 +468,9 @@ const m2thing = (id) => m2.things.find((t) => t.id === id);
 test('morning 2: the note in the window frame, then the marsh, its things in the order he left them [R20.10]', () => {
   assert.equal(m2.date, 'Friday, 6 November 1903');
   assert.equal(m2.scene, 'marsh');
-  assert.equal(m2.skip, 'Walk back');
+  // No way to walk off without the tape; a card closes with "Go back", as nothing out here is put back.
+  assert.equal(m2.skip, undefined);
+  assert.equal(m2.close, 'Go back');
   assert.equal(m2.note.action, 'Follow him');
   assert.deepEqual(m2.note.lines, ['28 Oct. Two o’clock.', 'I cannot answer it, and I will not sit here till three.', 'The causeway runs by the wire to Fenton.', 'E.V.']);
   assert.match(m2.note.thought[0], /^Mr Vane ran, in the dark\./);

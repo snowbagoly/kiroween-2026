@@ -3,6 +3,7 @@
 // right wall (wall clock, galvanometer). Laid out at a 900 px design height and scaled as a whole;
 // below NARROW_SCREEN it is one scrolling column without the window, clock, calendar and lamp.
 import { PAINTS, mountDrawings, drawCalendar, wallpaperCss, WALLPAPER } from './drawings.js';
+import { VANE_CALENDAR } from '../story/arc.js';
 import { growScenery } from './scenery.js';
 import { mountOfficeGauge } from './galvanometer.js';
 
@@ -33,6 +34,10 @@ export function setSounderDown(root, down) {
 
 // The calendar is crossed off up to the day before today [R9.8].
 export const crossedTo = (day) => DAY_ONE_DATE + Math.max(1, day || 1) - 2;
+
+// The calendar on the office wall. In Night Shift it is Mr Vane's October sheet every night, the one
+// Morning 1 looks at [R9.8, R20.9]; otherwise November, crossed off up to the day before.
+export const calendarFor = (mode, day) => (mode === 'night' ? VANE_CALENDAR : { crossedTo: crossedTo(day) });
 
 // How to scale the office for a screen: null on a narrow screen (one column, no scaling).
 // A screen taller than the office's shape gets more wall above and more desk below. A screen wider
@@ -151,8 +156,8 @@ export function officeHtml({ max = 10, daylight = false } = {}) {
     <div class="office-work"></div>
     <svg class="room-calendar" data-draw="calendar" aria-hidden="true"></svg>
     <div class="station">
-      <svg id="key" class="office-key" data-draw="key" overflow="visible" aria-hidden="true"></svg>
-      <svg id="sounder" class="office-sounder" data-draw="sounder" overflow="visible" aria-hidden="true"></svg>
+      <svg id="key" class="office-key" data-draw="key" data-options='{"toSounder": true}' overflow="visible" aria-hidden="true"></svg>
+      <svg id="sounder" class="office-sounder" data-draw="sounder" data-options='{"fromKey": true}' overflow="visible" aria-hidden="true"></svg>
     </div>
   </div>
   <div class="wall-right">
@@ -167,7 +172,7 @@ export function officeHtml({ max = 10, daylight = false } = {}) {
 }
 
 // Builds the office into the stage. Returns its parts and controls.
-export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 22 * 60, daylight = false } = {}) {
+export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 22 * 60, daylight = false, mode } = {}) {
   stage.innerHTML = officeHtml({ max, daylight });
   stage.classList.add('office-stage');
   const office = stage.querySelector('.office');
@@ -177,6 +182,21 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
   const calendar = office.querySelector('.room-calendar');
   const clock = office.querySelector('.room-clock');
   let wound = null; // the minutes the hands show, wound on past the hour (windOn)
+
+  // The galvanometer's wires run down the wall to the desk's back edge (the top of .station::before),
+  // so they go down behind the desk wherever the layout puts the two. With no desk line (one column,
+  // phone), they loop up behind the board [design 8].
+  const station = office.querySelector('.station');
+  const galvSvg = office.querySelector('.galvanometer svg');
+  const placeWires = () => {
+    const desk = getComputedStyle(station, '::before');
+    const g = galvSvg.getBoundingClientRect();
+    if (desk.display === 'none' || !g.width || !station.offsetHeight) { gauge.wires(null); return; }
+    const s = station.getBoundingClientRect();
+    const deskTop = s.top + s.height * (parseFloat(desk.top) / station.offsetHeight);
+    const y = (deskTop - g.top) / (g.width / 260); // the drawing is 260 units wide
+    gauge.wires(y > 200 ? Math.round(y) : null);
+  };
 
   const fit = () => {
     const screenH = window.visualViewport?.height ?? window.innerHeight;
@@ -188,6 +208,7 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
       };
       const f = fitPhone(window.innerWidth, screenH, measure);
       Object.assign(office.style, { width: `${f.width}px`, height: `${f.height}px`, transform: f.zoom < 1 ? `scale(${f.zoom})` : '' });
+      placeWires();
       return;
     }
     const f = fitOffice(window.innerWidth, window.innerHeight);
@@ -206,6 +227,7 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
       office.style.removeProperty('--side');
       office.style.removeProperty('--room-w');
     }
+    placeWires();
   };
   fit();
   window.addEventListener('resize', fit);
@@ -231,7 +253,7 @@ export function mountOffice(stage, { max = 10, lives = max, day = 1, minutes = 2
     minutes,
     codebookSpot: office.querySelector('.codebook-spot'),
     setDay(d) {
-      const { viewBox, body } = drawCalendar({ crossedTo: crossedTo(d) });
+      const { viewBox, body } = drawCalendar(calendarFor(mode, d));
       calendar.setAttribute('viewBox', viewBox);
       calendar.innerHTML = body;
     },

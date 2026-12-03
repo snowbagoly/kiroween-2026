@@ -775,7 +775,7 @@ function buildDesk(s) {
   hud.className = 'hud-label';
   // Night Shift is played in the office at night, Day Shift in the same office by day [R11.4, R7.2].
   const daylight = s.mode === 'day';
-  office = mountOffice(stage, { max: s.maxLives, lives, day: s.day, daylight, minutes: wallMinutes(s.clock?.minutes ?? 0, startHourFor(s.mode)) });
+  office = mountOffice(stage, { max: s.maxLives, lives, day: s.day, daylight, mode: s.mode, minutes: wallMinutes(s.clock?.minutes ?? 0, startHourFor(s.mode)) });
   // A touch or click on the key and the sounder is a press of Space [R15.1].
   attachPointer(office.office.querySelector('.station'), reader, { enabled: keyEnabled });
   // On a phone, the A to Z keys take the key's place while a message is received [R15.2].
@@ -1082,7 +1082,7 @@ function renderMorning(s) {
 }
 // The cutscene: two or three slides with the letter going on under them; Space and Esc as in the
 // story [R20.8]. The nocturne plays again from its start.
-// After "Go back to bed" the drawer is still locked, so the logbook slide shows it shut.
+// Unsolved (`?morning=1&cutscene`), the drawer is still locked, so the logbook slide shows it shut.
 function playCutscene(n, { skipped = false } = {}) {
   audio.unlock();
   clearMarsh();
