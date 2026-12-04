@@ -147,7 +147,8 @@ export function cardHtml(screen, info = {}) {
         title: `End of Day ${day}`,
         strips: [`SHIFT ENDED ${info.time ?? end} STOP`, 'RELIEF OPERATOR ARRIVED', last ? 'REPORT TO HEAD OFFICE' : `REPORT AGAIN ${start} TOMORROW`],
         rows: statsRows(s),
-        buttons: btn('next-day', last ? 'Finish' : 'Next day'),
+        // A morning comes next after Nights 1 and 2 in Night Shift (`morningNext`) [R20.6].
+        buttons: btn('next-day', last ? 'Finish' : info.morningNext ? 'Look around' : 'Next day'),
       });
     }
     case 'gameOver': {

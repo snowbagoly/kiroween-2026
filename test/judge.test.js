@@ -74,15 +74,15 @@ test('judge: switch Night and Day Shift keeps the day; Day Shift never keeps a s
   assert.equal(g.state.message.letters, 'ITISINTHEWIRES');
 });
 
-test('judge: the panel is small: the chapters in story order, seven desk tools, and an exit [R13.2, R13.3]', () => {
+test('judge: the panel is small: the chapters in story order, eight desk tools, and an exit [R13.2, R13.3]', () => {
   const html = panelHtml();
   assert.deepEqual(CHAPTERS.map((c) => `${c.name}${c.note ? `: ${c.note}` : ''}`), ['The story', 'Night 1: sending', 'Morning 1', 'Night 2: receiving', 'Morning 2',
     'Night 3: the last puzzle', 'Epilogue', 'Game over']);
-  for (const label of [...CHAPTERS.flatMap((c) => [c.name, c.note, c.date].filter(Boolean)), 'Send it for me', 'Mark as done', 'Make a mistake', 'Open the forms', 'Skip to the last puzzle', 'Ask the right question', 'Skip to the last telegram', 'Exit Kiroween Judge', 'Click anywhere to enable sound']) {
+  for (const label of [...CHAPTERS.flatMap((c) => [c.name, c.note, c.date].filter(Boolean)), 'Send it for me', 'Mark as done', 'Make a mistake', 'Open the forms', 'Skip to the last puzzle', 'Ask the right question', 'Skip to the last telegram', 'Ask again', 'Exit Kiroween Judge', 'Click anywhere to enable sound']) {
     assert.ok(html.includes(label), label);
   }
   assert.ok(!html.includes('Deep night'));
-  assert.equal(html.match(/<button/g).length, CHAPTERS.length + 7 + 1); // + Exit
+  assert.equal(html.match(/<button/g).length, CHAPTERS.length + 8 + 1); // + Exit
   const w = welcomeHtml();
   for (const label of ['Start from the beginning', 'or jump to a chapter', 'Accessibility settings are in Options', 'Game over']) assert.ok(w.includes(label), label);
   // Every chapter but the story (that is "Start from the beginning") is one click away on the card itself.
@@ -91,8 +91,10 @@ test('judge: the panel is small: the chapters in story order, seven desk tools, 
 });
 
 test('judge: the desk tools show only where they work, named for what they do [R13.3]', () => {
-  const none = { solve: null, skip: null, mistake: null, forms: null, last: null, right: null, ending: null };
+  const none = { solve: null, skip: null, mistake: null, forms: null, last: null, right: null, ending: null, again: null };
   assert.deepEqual(deskTools({ screen: 'playing', role: 'send', letterLeft: true }), { ...none, solve: 'Send it for me', skip: 'Mark as done', mistake: 'Make a mistake' });
+  // While it answers a wrong question, up to the lamp going out: the notice at once, or the list again [R18.7].
+  assert.deepEqual(deskTools({ screen: 'order', losing: true, choosing: true }), { ...none, ending: 'Skip to the notice', again: 'Ask again' });
   assert.deepEqual(deskTools({ screen: 'playing', role: 'receive', letterLeft: true }), { ...none, solve: 'Receive it for me', skip: 'Mark as done', mistake: 'Make a mistake' });
   assert.deepEqual(deskTools({ screen: 'playing', role: 'send', letterLeft: true, solving: true }), { ...none, solve: 'Sending…', skip: 'Mark as done' });
   assert.equal(deskTools({ screen: 'playing', role: 'receive', letterLeft: true, solving: true }).solve, 'Receiving…');

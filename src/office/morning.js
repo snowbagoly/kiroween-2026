@@ -436,7 +436,8 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
   const thingEl = (id) => svg.querySelector(`.thing[data-thing="${id}"]`);
 
   function look(t) {
-    if (gone) return;
+    // While the scene lingers before the cutscene, nothing is opened, by mouse (css) or by keyboard.
+    if (gone || root.classList.contains('lingering')) return;
     showRoom();
     onLook(t.id);
     showCard(t, closeUpOf(t), t.sound ?? 'paper');

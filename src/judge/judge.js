@@ -2,7 +2,7 @@
 // chapters in order, the desk buttons that work on the screen in front of them, and a welcome card.
 // Everything goes through `ctx`, which main.js builds:
 //   dispatch(event)  audioReady()  view()  autoSolve() -> Promise  mistake()  openForms()  lastPuzzle()
-//   rightQuestion()  skipToEnd()  story()
+//   rightQuestion()  skipToEnd()  askAgain()  story()
 //   morning(n)  order('receive')  epilogue()  gameOver()  cut()  skip()  exit()
 // `cut()` takes down whatever is on screen (slides, a morning) before every chapter, so a jump is
 // immediate from anywhere [R13.3a].
@@ -38,12 +38,15 @@ const DESK = ['playing', 'messageDone', 'waiting'];
 // `choosing`: the order is open and no question is on the desk yet: "Ask the right question" puts it there.
 // `keeping`: it is failing to answer the right question: "Skip to the last telegram" goes on to Vane's.
 // `dawnNext`: the night's work is done and only the run to 06:00 is left: "Skip to dawn".
-export function deskTools({ screen, role, letterLeft = false, solving = false, show = null, riddleOpen = false, moreToCome = false, pileReady = false, beforeSign = false, forgiving = false, choosing = false, keeping = false, dawnNext = false }) {
-  const none = { solve: null, skip: null, mistake: null, forms: null, last: null, right: null, ending: null };
+// `losing`: it is answering a wrong question, up to the lamp going out: "Skip to the notice" ends it at
+// once, "Ask again" goes straight back to the list [R18.7].
+export function deskTools({ screen, role, letterLeft = false, solving = false, show = null, riddleOpen = false, moreToCome = false, pileReady = false, beforeSign = false, forgiving = false, choosing = false, keeping = false, dawnNext = false, losing = false }) {
+  const none = { solve: null, skip: null, mistake: null, forms: null, last: null, right: null, ending: null, again: null };
   if (show) return { ...none, skip: SKIP_SHOW[show] ?? 'Skip' };
   if (screen === 'tutorial') return { ...none, skip: 'Skip the tutorial' }; // on to its night [R13.5]
   if (screen === 'morning') return { ...none, solve: riddleOpen ? 'Solve the riddle' : null }; // both solved it
   if (screen === 'order') {
+    if (losing) return { ...none, ending: 'Skip to the notice', again: 'Ask again' };
     return { ...none, forms: pileReady ? 'Open the forms' : null, right: choosing ? 'Ask the right question' : null, ending: keeping ? 'Skip to the last telegram' : null };
   }
   const playing = screen === 'playing';
@@ -86,7 +89,7 @@ export function panelHtml() {
     <section aria-labelledby="jp-order"><h3 id="jp-order">Running order</h3>
       <ol id="jp-chapters" class="jp-chapters">${CHAPTERS.map((c) => `<li>${chapterButton(c)}</li>`).join('')}</ol></section>
     <section class="jp-desk" aria-labelledby="jp-desk" hidden><h3 id="jp-desk">On the desk</h3>
-      <div class="jp-tools">${b('solve', 'Send it for me', ' hidden')}${b('skip', 'Mark as done', ' hidden')}${b('mistake', 'Make a mistake', ' hidden')}${b('forms', 'Open the forms', ' hidden')}${b('last', 'Skip to the last puzzle', ' hidden')}${b('right', 'Ask the right question', ' hidden')}${b('ending', 'Skip to the last telegram', ' hidden')}</div></section>
+      <div class="jp-tools">${b('solve', 'Send it for me', ' hidden')}${b('skip', 'Mark as done', ' hidden')}${b('mistake', 'Make a mistake', ' hidden')}${b('forms', 'Open the forms', ' hidden')}${b('last', 'Skip to the last puzzle', ' hidden')}${b('right', 'Ask the right question', ' hidden')}${b('ending', 'Skip to the last telegram', ' hidden')}${b('again', 'Ask again', ' hidden')}</div></section>
     ${b('exit', 'Exit Kiroween Judge', ' class="jp-exit"')}
   </div></aside>`;
 }
@@ -113,7 +116,7 @@ export function mountJudge(root, ctx, { welcome = true } = {}) {
   const list = panel.querySelector('.jp-chapters');
   const sound = panel.querySelector('.jp-sound');
   const desk = panel.querySelector('.jp-desk');
-  const tools = { solve: null, skip: null, mistake: null, forms: null, last: null, right: null, ending: null };
+  const tools = { solve: null, skip: null, mistake: null, forms: null, last: null, right: null, ending: null, again: null };
   for (const id of Object.keys(tools)) tools[id] = panel.querySelector(`[data-judge=${id}]`);
 
   // The pencil tick on the chapter the game is in.
@@ -160,6 +163,7 @@ export function mountJudge(root, ctx, { welcome = true } = {}) {
     last: () => ctx.lastPuzzle(),
     right: () => ctx.rightQuestion(),
     ending: () => ctx.skipToEnd(),
+    again: () => ctx.askAgain(),
     exit: () => ctx.exit(),
   };
   for (const c of CHAPTERS) actions[c.id] = () => open(c);

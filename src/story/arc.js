@@ -255,7 +255,7 @@ export const MORNINGS = {
         // he made of it. The hint for HOME in the order; Vane's own guess, and it points at no question
         // [R20.10, R20.2a]. The last, wet scrap of the tape is under the page, so the riddle cannot be
         // solved without lifting it and seeing it.
-        id: 'bootspage', sound: 'paper', label: 'A page torn from a logbook, under his boots', art: '.marsh-page', area: { x: 1035, y: 786, w: 64, h: 40 },
+        id: 'bootspage', sound: 'paper', label: 'A page torn from a logbook, under his boots', art: '.marsh-page', area: { x: 1035, y: 806, w: 66, h: 36 },
         closeUp: {
           kind: 'page', title: 'A page by the boots',
           lines: ['17 Oct. Asked where it comes from. Mile nine, it said.', 'There is nothing at mile nine but a pole and some reeds. It never leaves the wire. I think this is its home.'],

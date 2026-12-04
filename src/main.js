@@ -801,8 +801,10 @@ function buildDesk(s) {
   // Night Shift: Vane's notes beside the codebook from Day 2 [R20.9, R20.12], and the letter to Ada
   // on the desk from Day 1 [R20.15]. Day Shift has neither.
   office.notes = daylight ? null : mountVaneNotes(office.codebookSpot, { mode: s.mode });
-  office.notes?.el.addEventListener('click', () => toggleCodebook(true, office.notes.el));
-  office.notes?.page.addEventListener('click', () => toggleCodebook(true, office.notes.page)); // the page from mile nine, on Night 3
+  // Once the thing has answered the question, the clues on the wall have done their work: they stay up,
+  // but are no longer held up close (the codebook still is: Vane's last telegram is to be sent) [R18.4].
+  office.notes?.el.addEventListener('click', () => { if (!cluesDone()) toggleCodebook(true, office.notes.el); });
+  office.notes?.page.addEventListener('click', () => { if (!cluesDone()) toggleCodebook(true, office.notes.page); }); // the page from mile nine, on Night 3
   office.letter = mountLetter(office.office.querySelector('.centre'), { mode: s.mode });
   // The message is a telegram form on the desk, and each press goes onto the paper tape [R3.1, R3.4a].
   office.tape = mountTape(office.work);
@@ -867,7 +869,7 @@ function renderRun(s) {
     dawnTimer = setTimeout(() => { if (st().screen === 'dayStats') renderRun(st()); }, dawnUntil - now());
     return;
   }
-  showCard(desk.layer, s.screen, { ...card, ...notice, day: s.day, mode: s.mode, office: !!office, judge, asking: s.order?.phase === 'open', tutorial: s.tutorial?.kind }, onAction);
+  showCard(desk.layer, s.screen, { ...card, ...notice, day: s.day, mode: s.mode, office: !!office, judge, asking: s.order?.phase === 'open', tutorial: s.tutorial?.kind, morningNext: s.mode === 'night' && !!MORNINGS[s.day] }, onAction);
   desk.layer.classList.remove('dead-line', 'noticed');
   // After a wrong question the notice comes up in the dark, the lamp out [R18.7].
   if (s.screen === 'orderLost') { office?.light?.reset(); director.stop(); recv.stop(); desk.layer.hidden = false; desk.layer.classList.add('dead-line', 'noticed'); }
@@ -1309,6 +1311,17 @@ function playHorror(name) {
 bus.on('HORROR_EFFECT', ({ name }) => playHorror(name));
 bus.on('SCREEN', render);
 
+// The question asked and answered, right or wrong: the order's clues on the wall are done with [R18.4].
+const cluesDone = () => ['failing', 'lost', 'last', 'done'].includes(st().order?.phase);
+const markClues = () => office?.office.classList.toggle('clues-done', cluesDone());
+// The night over (the dawn, a game over, the lost notice, a morning, the start): whatever is held up
+// close (the codebook, the notes, the page) is put back on the wall.
+const NIGHT_OVER = ['dayStats', 'gameOver', 'orderLost', 'closing', 'epilogue', 'morning', 'start', 'story', 'tutorial', 'tutorialDialog'];
+bus.on('SCREEN', ({ screen }) => {
+  markClues();
+  if (NIGHT_OVER.includes(screen)) toggleCodebook(false);
+});
+
 // ---- The order on Day 3 [R18, design 19] -------------------------------------
 // core/game.js runs it; director/order-scene.js plays it in the office. Its thoughts are the story's:
 // they do not use up the day's two, and they wait for a quiet moment (never while keying) [R12.2].
@@ -1442,8 +1455,8 @@ bus.on('ORDER_ASKED', ({ question }) => {
   closeOrderCards();
   office?.order?.asked({ question });
 });
-bus.on('ORDER_ANSWER', (a) => office?.order?.lost(a));
-bus.on('ORDER_KEPT', (k) => office?.order?.kept(k));
+bus.on('ORDER_ANSWER', (a) => { office?.order?.lost(a); toggleCodebook(false); markClues(); });
+bus.on('ORDER_KEPT', (k) => { office?.order?.kept(k); toggleCodebook(false); markClues(); });
 // It could not answer: the needle has swung back to full (LIVES_SET eases the faults), the crack in the
 // glass goes, and the dread lifts for the rest of the night; the waltz plays true [R18.6].
 bus.on('ORDER_RELIEF', () => {
@@ -1556,6 +1569,7 @@ function judgeView() {
     forgiving: !!s.message?.extra && !s.message.question,
     choosing: s.screen === 'order' && s.order?.phase === 'open' && s.order.step !== 'typing',
     keeping: s.screen === 'order' && s.order?.phase === 'failing' && !!office?.order?.keeping,
+    losing: s.screen === 'order' && s.order?.phase === 'lost' && !!office?.order?.losing,
   };
 }
 
@@ -1564,7 +1578,17 @@ function judgeView() {
 function judgeSkipToEnd() {
   audio.unlock();
   clearThoughts();
+  if (office?.order?.losing) { office.order.skipLost(); return; } // "Skip to the notice" [R18.7]
   office?.order?.skipToEnd();
+}
+
+// "Ask again" while the wrong question's end plays [R18.7]: it breaks off, and the order opens again at
+// the list, as from the notice's own "Ask again".
+function judgeAskAgain() {
+  audio.unlock();
+  clearThoughts();
+  office?.order?.skipLost();
+  if (st().screen === 'orderLost') game.dispatch({ type: 'ORDER_RETRY' });
 }
 
 // "Ask the right question" [R13.3, R18.9]: from the sign, the forms or the list, the question the thing
@@ -1687,6 +1711,7 @@ if (judge) {
     lastPuzzle: judgeLastPuzzle,
     rightQuestion: judgeRightQuestion,
     skipToEnd: judgeSkipToEnd,
+    askAgain: judgeAskAgain,
     cut: judgeCut,
     skip: judgeSkip,
     gameOver: judgeGameOver,

@@ -575,7 +575,9 @@ function marshScrap(item, x, y, { len = 34, angle = 0, twist = 0.3, wet = false 
 function marshPage(x, y) {
   const n = marshNum;
   const lines = [6, 12, 18, 24, 30].map((dy, i) => `<path d="M9 ${dy} H${n(52 - (i % 2) * 7)}" fill="none" stroke="#2a2d3a" stroke-width="1.4" opacity=".55"/>`).join('');
-  return `<g class="marsh-page"><g transform="translate(${n(x)} ${n(y)}) skewX(-24) scale(1 .42) rotate(-6)">
+  return `<g class="marsh-page">
+      <ellipse cx="${n(x + 22)}" cy="${n(y + 10)}" rx="34" ry="5" fill="#140d07" opacity=".25"/>
+      <g transform="translate(${n(x)} ${n(y)}) skewX(-34) scale(1 .34) rotate(-3)">
         <path fill="#000" opacity=".3" transform="translate(1.5 5)" d="M0 0 H62 L60 41 H1Z"/>
         <path fill="#e2d9bd" d="M0 0 H62 L60 41 H1Z"/>
         <path fill="#5a5040" opacity=".28" d="M0 0 H62 L61.6 7 Q40 10 20 6 T0 8Z"/>
@@ -996,8 +998,8 @@ export const marshScene = (p = 'mm', { mended = false } = {}) => {
       <!-- The rest of the tape, torn off and blown along the causeway: in the reeds by the lantern, and at
            the water's edge, under his page, which lies under his boots (the third hangs on the broken pole's
            wire). -->
-      ${marshScrap('tape3', 1052, 814, { len: 38, angle: 8, twist: 0.2, wet: true })}
-      ${marshPage(1012, 800)}
+      ${marshScrap('tape3', 1064, 826, { len: 36, angle: 10, twist: 0.2, wet: true })}
+      ${marshPage(1028, 815)}
       ${marshDraw('marsh-boots', 'boots', p, 950, 748, 146, 100, { ground: false })}
       ${marshDraw('marsh-lantern', 'lantern', p, 160, 762, 170, 116)}
       ${marshScrap('tape1', 292, 790, { len: 40, angle: -18, twist: 0.5 })}`}

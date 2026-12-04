@@ -47,6 +47,8 @@ test('screens: stats screen shows every R8.1 number and no rank, with Next day [
   assert.ok(html.includes('95%') && html.includes('4.3 words per minute'));
   assert.ok(!html.includes('Rank'));
   assert.deepEqual(buttons(html), ['Next day']);
+  // In Night Shift after Nights 1 and 2 a morning comes next: "Look around" [R20.6].
+  assert.deepEqual(buttons(cardHtml('dayStats', { day: 1, mode: 'night', stats, morningNext: true })), ['Look around']);
   assert.deepEqual(buttons(cardHtml('dayStats', { day: 3, stats })), ['Finish']);
   assert.equal(statsRows(stats).length, 7);
 });

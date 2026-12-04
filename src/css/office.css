@@ -380,6 +380,8 @@
 }
 .office .codebook-spot .boots-page { position: absolute; left: calc(100% + 192px); top: 44px; }
 .office .boots-page[hidden] { display: none; }
+/* The question answered: the clues stay on the wall, but are no longer held up close (main.js). */
+.office.clues-done :is(.vane-notes, .boots-page) { cursor: default; }
 .codebook-zoom .boots-page { --vn-size: 23px; width: min(420px, 90vw); cursor: zoom-out; animation: lift .2s ease-out; }
 
 /* ---- The letter to Ada on the desk [design 8, R20.15] ---- */
