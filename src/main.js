@@ -741,7 +741,10 @@ function scheduleNextMessage(screen) {
   nextTimer = setTimeout(fire, NEXT_MESSAGE_MS);
 }
 
-function renderStart() {
+// The desk and the office come down, and the start card's office with them. A screen that empties
+// `view` must call this first: a `desk` left pointing at the removed nodes keeps renderRun from
+// building a new one, and the night comes up black (a Judge jump from the story).
+function leaveDesk() {
   startOffice?.unmount();
   startOffice = null;
   scheduleNextMessage(null);
@@ -755,6 +758,10 @@ function renderStart() {
   office?.unmount();
   office = null;
   reader.reset();
+}
+
+function renderStart() {
+  leaveDesk();
   document.documentElement.dataset.mode = 'night';
   mountStart(view, {
     onPick: (mode) => { audio.unlock(); game.dispatch({ type: 'PICK_MODE', mode }); },
@@ -975,8 +982,7 @@ let story = null;
 let storyFrom = 0; // the slide to start on (Judge `?story=N` only)
 function renderStory() {
   if (story) return; // already on screen
-  startOffice?.unmount();
-  startOffice = null;
+  leaveDesk();
   view.innerHTML = '';
   audio.unlock();
   const sound = createStorySound(audio, { music: data.settings.music });
@@ -1018,18 +1024,7 @@ function wireHums() { if (!marshHushed && morningUi) morningSound?.ambience.wire
 function keepHumming(first) { marshLater(first ?? 22000 + Math.random() * 18000, () => { wireHums(); keepHumming(); }); }
 function renderMorning(s) {
   if (morningUi || cutscene) return;
-  startOffice?.unmount();
-  startOffice = null;
-  scheduleNextMessage(null);
-  toggleCodebook(false);
-  recv.stop();
-  clearTimeout(thoughtTimer);
-  desk = null;
-  office?.order?.stop();
-  office?.bird?.stop();
-  office?.unmount();
-  office = null;
-  reader.reset();
+  leaveDesk();
   view.innerHTML = '';
   document.documentElement.dataset.mode = 'night';
   const n = s.morning.n;
