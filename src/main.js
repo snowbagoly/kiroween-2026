@@ -1059,7 +1059,7 @@ function renderMorning(s) {
     onKeyTurn: () => morningSound?.ambience.keyTurn(),
     onAnswer: (value) => game.dispatch({ type: 'MORNING_ANSWER', value }),
     onCutscene: () => game.dispatch({ type: 'MORNING_CUTSCENE' }),
-    onRustle: () => morningSound?.ambience.paperRustle(),
+    onSound: (name) => morningSound?.ambience.handle(name),
     onPencil: () => morningSound?.ambience.pencilScratch(0.22),
     // An ear to the ninth pole: the hum swells into the waltz's first three notes, then one click [R20.10].
     onListen: () => { if (!marshHushed) morningSound?.ambience.wireWaltz({ near: true }); },

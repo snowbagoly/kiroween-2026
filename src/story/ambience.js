@@ -21,6 +21,7 @@ export const SOUND_SETTINGS = {
   newsboy: { level: .12, pitch: 400, echo: .2 },
   paperRustle: { level: 1 },
   keyTurn: { level: .5 }, // the clock key in its lock, and the case door opening [R20.9]
+  handling: { level: 1 }, // the things in the mornings, picked up, pulled and tapped (HANDLING)
   pencil: { level: .05, pitch: 5200, seconds: 1.2 }, // as long as the ring's animation in story.css
   ticking: { level: .07, seconds: 1 },
   train: { level: .5 },
@@ -41,6 +42,135 @@ export const SOUND_SETTINGS = {
 };
 const CHUFF_ACCENTS = [1, .55, .8, .5]; // a real engine's beats are never quite even
 const DROP_SURFACES = ['puddle', 'stone', 'tin', 'wood'];
+
+const jitter = (spread) => (Math.random() - .5) * spread;
+// The sound of each thing in the mornings as the pianist handles it [R20.7]: by name, as the morning's
+// things and riddles give it (`sound` in story/arc.js). Each is played at `t`, into `out`, at `level`.
+export const HANDLING = {
+  // Loose paper: a note, a card, a page.
+  paper(a) { a.paperRustle(); },
+  // A scrap of tape picked up: one quick crackle.
+  scrap(a, t, out, level) { a.sounder.swish(t, 3800, .07 * level, .16, out); a.sounder.swish(t + .07, 2600, .04 * level, .14, out); },
+  // The logbook: its heavy board laid open, then a page or two turned.
+  book(a, t, out, level) {
+    a.burst(t, { freq: 160, q: 1, level: .35 * level, decay: .12, out, brown: true });
+    a.sounder.swish(t + .1, 2600, .08 * level, .3, out);
+    a.sounder.swish(t + .34, 3600, .05 * level, .22, out);
+  },
+  // The coat: heavy wool moved aside, then the letter drawn out of the pocket.
+  cloth(a, t, out, level) {
+    a.sounder.swish(t, 800, .07 * level, .45, out);
+    a.sounder.swish(t + .2, 1200, .05 * level, .4, out);
+    a.sounder.swish(t + .6, 3200, .05 * level, .25, out);
+  },
+  // The phonograph: a knock on its lid, then the needle's crackle in the groove.
+  record(a, t, out, level) {
+    a.sounder.clack(.14 * level, 700, t, out);
+    for (let i = 0; i < 9; i++) {
+      a.burst(t + .16 + i * .07 + jitter(.05), { freq: 5000 + Math.random() * 2500, q: 3, level: (.05 + Math.random() * .05) * level, decay: .008, out });
+    }
+    a.sounder.swish(t + .16, 6000, .012 * level, .7, out);
+  },
+  // The calendar lifted on its nail and let fall: the nail ticks, the sheets flap.
+  calendar(a, t, out, level) {
+    a.sounder.clack(.04 * level, 3800, t, out);
+    a.sounder.swish(t + .02, 3200, .07 * level, .18, out);
+    a.sounder.swish(t + .16, 2200, .06 * level, .25, out);
+  },
+  // The wall clock: a knuckle on its wooden case, and the glass door shivering on its catch.
+  clock(a, t, out, level) {
+    a.burst(t, { freq: 420, q: 3, level: .35 * level, decay: .08, out, brown: true });
+    for (let i = 0; i < 4; i++) a.sounder.clack(.05 * level * (1 - i * .2), 2600, t + .09 + i * .04 + jitter(.015), out);
+  },
+  // The locked drawer pulled twice: it jerks out a hair, catches on the lock and rattles in its runners.
+  drawer(a, t, out, level) {
+    for (const [start, tug, knocks] of [[0, 1, 5], [.48, .8, 4]]) {
+      for (let i = 0; i < knocks; i++) {
+        const at = t + start + i * .065 + jitter(.02);
+        const loud = tug * level * (1 - i / (knocks + 1));
+        a.burst(at, { freq: 330 + Math.random() * 160, q: 3, level: .4 * loud, decay: .06, out, brown: true });
+        a.sounder.clack(.08 * loud, 2600, at + .004, out);
+      }
+    }
+  },
+  // The drawer opening: the lock gives with a click, the drawer slides out on its runners, and the
+  // loose page in it stirs.
+  drawerOpen(a, t, out, level) {
+    a.burst(t, { freq: 3400, q: 6, level: .2 * level, decay: .04, out });
+    a.burst(t + .05, { freq: 1100, q: 4, level: .18 * level, decay: .07, out });
+    a.burst(t + .3, { freq: 300, q: .8, level: .3 * level, attack: .1, decay: .5, out, brown: true });
+    for (let i = 0; i < 5; i++) a.sounder.clack(.03 * level, 700, t + .34 + i * .08 + jitter(.03), out);
+    a.sounder.swish(t + .85, 2800, .06 * level, .3, out);
+  },
+  // One brass number wheel turned a notch.
+  wheel(a, t, out, level) {
+    a.sounder.clack(.08 * level, 3600, t, out);
+    a.burst(t + .002, { freq: 6000, q: 4, level: .05 * level, decay: .015, out });
+  },
+  // A fingernail on the galvanometer's glass.
+  galvanometer(a, t, out, level) {
+    a.sounder.clack(.04 * level, 4000, t, out);
+    a.sounder.ring(2900, [[1, .6, .25], [2.7, .25, .12], [5.1, .1, .06]], .05 * level, t, out);
+  },
+  // The telegraph key pressed once: down, and up on its spring.
+  key(a, t, out, level) {
+    a.sounder.clack(.16 * level, 1400, t, out);
+    a.sounder.clack(.12 * level, 2100, t + .11, out);
+  },
+  // The sounder's lever pushed down and let go: click, clack, and the brass rings faintly.
+  sounder(a, t, out, level) {
+    a.sounder.clack(.18 * level, 900, t, out);
+    a.sounder.clack(.15 * level, 1500, t + .09, out);
+    a.sounder.ring(1800, [[1, .3, .08], [2.4, .12, .05]], .04 * level, t + .09, out);
+  },
+  // The window, and the line coming in over it: the sash rattles, and the wire answers with a thin hum.
+  wires(a, t, out, level) {
+    a.rattle(t, .06 * level);
+    a.sounder.ring(318, [[1, .5, 1.4], [2.01, .25, .9], [3.02, .12, .5]], .03 * level, t + .05, out);
+  },
+  // A brass key, picked up: a small chink.
+  brass(a, t, out, level) {
+    a.sounder.clack(.05 * level, 3000, t, out);
+    a.sounder.ring(3100, [[1, .4, .3], [2.76, .2, .15]], .04 * level, t, out);
+    a.sounder.ring(3650, [[1, .3, .2], [2.76, .15, .1]], .03 * level, t + .07, out);
+  },
+  // Out on the marsh. The pole: two knocks on old wet timber.
+  pole(a, t, out, level) {
+    for (const [at, loud] of [[0, 1], [.24, .7]]) a.burst(t + at, { freq: 220, q: 2, level: .45 * loud * level, decay: .14, out, brown: true });
+  },
+  // The snapped pole: its splinters creak, and the fallen wire drags in the grass.
+  splinters(a, t, out, level) {
+    for (const [at, freq] of [[0, 540], [.13, 690], [.28, 610], [.44, 780]]) {
+      a.burst(t + at, { freq, q: 14, level: .09 * level, attack: .04, decay: .18, out, brown: true });
+    }
+    a.sounder.swish(t + .1, 1800, .03 * level, .5, out);
+  },
+  // The lantern: tin knocked over in the reeds, clanking and settling.
+  lantern(a, t, out, level) {
+    for (const [at, loud] of [[0, 1], [.15, .5]]) {
+      a.sounder.clack(.1 * loud * level, 1600, t + at, out);
+      a.sounder.ring(1250, [[1, .5, .35], [1.58, .3, .25], [2.71, .2, .15], [3.9, .1, .1]], .06 * loud * level, t + at, out);
+    }
+  },
+  // The boots: lifted out of the mud with a suck, and water dripping off them.
+  boots(a, t, out, level) {
+    a.burst(t, { freq: 260, q: 1.5, level: .3 * level, attack: .05, decay: .25, out, brown: true });
+    a.burst(t + .03, { freq: 900, q: 2, level: .05 * level, attack: .03, decay: .2, out });
+    for (let i = 0; i < 3; i++) a.dropInPuddle(t + .35 + i * .22 + jitter(.08), .05 * level);
+  },
+  // The watch on its chain: little links chinking against the step.
+  watch(a, t, out, level) {
+    for (let i = 0; i < 5; i++) {
+      a.sounder.ring(4200 + Math.random() * 1500, [[1, .5, .12], [2.3, .2, .06]], .02 * level, t + i * .06 + jitter(.03), out);
+    }
+  },
+  // The test set: two brass latches flicked open, and its wooden lid lifted.
+  testset(a, t, out, level) {
+    a.sounder.clack(.1 * level, 2600, t, out);
+    a.sounder.clack(.1 * level, 2900, t + .09, out);
+    a.burst(t + .22, { freq: 350, q: 2, level: .28 * level, decay: .1, out, brown: true });
+  },
+};
 
 // The story's sound pictures: the weather, the street, the train, the marsh and the small sounds of
 // each slide. Everything out of doors goes through one channel, so on the slides that are indoors it
@@ -487,6 +617,11 @@ export class Ambience {
     for (const [at, freq, loud, length] of [[0, 1800, .1, .35], [.14, 3400, .06, .2], [.28, 2400, .09, .3], [.55, 4200, .04, .18]]) {
       this.sounder.swish(t + at, freq, loud * level, length, this.scene.inside);
     }
+  }
+
+  // A thing in the morning handled (HANDLING, by name); loose paper for a name it does not know.
+  handle(name) {
+    (HANDLING[name] ?? HANDLING.paper)(this, this.ctx.currentTime, this.scene.inside, SOUND_SETTINGS.handling.level);
   }
 
   // The little clock key in the morning [R20.9], timed to css/morning.css: it scrapes into the lock,

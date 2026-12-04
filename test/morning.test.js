@@ -6,6 +6,7 @@ import { MORNINGS, ARC_SLIDES, VANE_NOTES, morningAfter } from '../src/story/arc
 import { tapeScene, TAPE_SLIDE_PIECES } from '../src/story/slides/tape.js';
 import { dawnLetterScene } from '../src/story/slides/dawn-letter.js';
 import { createGame, FAULT_GRACE_MS } from '../src/core/game.js';
+import { HANDLING } from '../src/story/ambience.js';
 import { defaultData } from '../src/core/settings.js';
 
 const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
@@ -71,7 +72,7 @@ test('morning 1: the desk, its things, the lock in the drawer and the notes insi
     assert.ok(t.area, t.id);
     for (const { x, y, w, h } of [t.area].flat()) assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1600 && y + h <= 900, `${t.id} lies in slide 6`);
   }
-  assert.deepEqual(d.riddle, { kind: 'lock', thing: 'drawer', answer: '1411', digits: 4 });
+  assert.deepEqual(d.riddle, { kind: 'lock', thing: 'drawer', answer: '1411', digits: 4, sound: 'drawerOpen', wrongSound: 'drawer' });
   // The logbook gives the key, the calendar the day [R20.9].
   // The clue chain: the log says it is a date he never forgets, the letter whose and where, the photo when.
   assert.match(thing('logbook').closeUp.lines.at(-1), /the one day I never forget/);
@@ -768,4 +769,13 @@ test('morning 2: the cutscene tape holds WHO, then the three pieces found on the
   assert.match(letter, /Dearest Ada,/);
   assert.match(letter, /Miss Ada/);
   assert.doesNotMatch(letter, /NaN|undefined/);
+});
+
+test('morning: every thing has a sound of its own, and every sound named is one the ambience makes', () => {
+  for (const [n, d] of Object.entries(MORNINGS)) {
+    const named = [d.riddle.sound, d.riddle.wrongSound, ...d.things.flatMap((t) => [t.sound, t.closeUp.gives?.sound])].filter(Boolean);
+    for (const t of d.things) assert.ok(t.sound, `morning ${n}: ${t.id} has a sound`);
+    for (const name of named) assert.equal(typeof HANDLING[name], 'function', `morning ${n}: ${name}`);
+  }
+  for (const name of ['paper', 'scrap', 'wheel']) assert.equal(typeof HANDLING[name], 'function', name); // named in office/morning.js
 });

@@ -1,6 +1,8 @@
 // Manual check page for T3. Built to dist/dev-audio.html.
 import { createAudioEngine } from '../src/audio/engine.js';
 import { playTone } from '../src/audio/voices.js';
+import { createStorySound } from '../src/story/story-sound.js';
+import { HANDLING } from '../src/story/ambience.js';
 
 const audio = createAudioEngine();
 audio.attachUnlock(window);
@@ -37,3 +39,12 @@ $('mute').addEventListener('change', (e) => audio.setMuted(e.target.checked));
 $('sfx').addEventListener('input', (e) => audio.setSfxVolume(e.target.value));
 $('music').addEventListener('input', (e) => audio.setMusicVolume(e.target.value));
 setInterval(status, 200);
+
+// The mornings' handling sounds (story/ambience.js), one button each.
+let story = null;
+for (const name of Object.keys(HANDLING)) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.addEventListener('click', () => { audio.unlock(); story ??= createStorySound(audio); story.ambience.handle(name); });
+  $('handling').append(b);
+}

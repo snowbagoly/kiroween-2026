@@ -307,7 +307,7 @@ const phoneLike = () => globalThis.matchMedia?.('(pointer: coarse), (max-width: 
 const MORNING_SCENES = { office: () => officeScene('mo'), marsh: () => marshScene('mm') };
 const morningScene = (name, cls) => MORNING_SCENES[name]().replace('class="slide"', `class="slide shown morning-scene ${cls}"`).replace('xMidYMid slice', 'xMidYMid meet');
 
-export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {}, onUnlock = () => {}, onAnswer = () => {}, onCutscene = () => {}, onRustle = () => {}, onKeyTurn = () => {}, onScene = () => {}, onPencil = () => {}, onLinger = () => {}, onListen = () => {}, dateMs = DATE_CARD_MS } = {}) {
+export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {}, onUnlock = () => {}, onAnswer = () => {}, onCutscene = () => {}, onSound = () => {}, onKeyTurn = () => {}, onScene = () => {}, onPencil = () => {}, onLinger = () => {}, onListen = () => {}, dateMs = DATE_CARD_MS } = {}) {
   const sceneName = data.scene ?? 'office';
   // A morning with a `note` opens on it over the office, and its button goes on to the scene [R20.10].
   parent.insertAdjacentHTML('beforeend', `<section class="morning${data.note ? ' at-note' : ''}" data-scene="${sceneName}" aria-label="${cardText(data.label ?? 'The morning: the office by daylight')}">${PAINTS}${INK_FILTERS}
@@ -339,7 +339,7 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
     dateCard.classList.add('gone');
     root.classList.add('awake');
     // The note comes up just after the room, so the key that woke the room does not press its button.
-    if (data.note && atNote) timers.push(setTimeout(() => { if (atNote && !open && !gone) showCard(NOTE, data.note); }, NOTE_MS));
+    if (data.note && atNote) timers.push(setTimeout(() => { if (atNote && !open && !gone) showCard(NOTE, data.note, 'paper'); }, NOTE_MS));
   };
   // The note: a close-up of no thing in the scene. Put away, by its button, Esc or a click, it goes on.
   const NOTE = { id: ':note' };
@@ -437,13 +437,15 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
     if (gone) return;
     showRoom();
     onLook(t.id);
-    showCard(t, closeUpOf(t));
+    showCard(t, closeUpOf(t), t.sound ?? 'paper');
   }
 
   // What a thing shows now (morningCloseUp) [R20.9, R20.10].
   function closeUpOf(t) { return morningCloseUp(data, t, { solved, items, unlocked }); }
 
-  function showCard(t, cu) {
+  // `sound`: what is heard as the card comes up (HANDLING in story/ambience.js); none when the card
+  // only changes under the player's hands, as when a thing is taken from it.
+  function showCard(t, cu, sound) {
     clearTimeout(unlocking);
     unlocking = null;
     open = t;
@@ -457,10 +459,10 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
       ${cu.kind === 'lock' ? '' : `<p class="cu-buttons">${tryWord}${cu.behind ? `<button type="button" class="cu-behind">${cardText(cu.behind.action)}</button>` : ''}${cu.gives ? `<button type="button" class="cu-take">${cardText(cu.gives.action)}</button>` : ''}${cu.unlock ? `<button type="button" class="cu-unlock">${cardText(cu.unlock.action)}</button>` : ''}${cu.listen ? `<button type="button" class="cu-listen">${cardText(cu.listen.action)}</button>` : ''}<button type="button" class="cu-close">${cardText(cu.action ?? data.close ?? 'Put it back')}</button></p>`}`;
     card.dataset.kind = cu.kind;
     layer.hidden = false;
-    onRustle();
+    if (sound) onSound(sound);
     card.querySelector('.cu-close')?.addEventListener('click', closeCard);
     // A second look at the same thing, such as behind the clock's card.
-    card.querySelector('.cu-behind')?.addEventListener('click', () => showCard(t, cu.behind));
+    card.querySelector('.cu-behind')?.addEventListener('click', () => showCard(t, cu.behind, 'paper'));
     // Listening at it: the sound, and the thought joins the card's own, once [R20.10].
     card.querySelector('.cu-listen')?.addEventListener('click', () => {
       onListen(t.id);
@@ -511,7 +513,7 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
   // moves on to the next. Enter or the button pulls the drawer.
   function wireLock() {
     const wheels = [...card.querySelectorAll('.wheel')];
-    const set = (w, v) => { const n = (v + 10) % 10; w.querySelector('b').textContent = n; w.setAttribute('aria-valuenow', n); };
+    const set = (w, v) => { const n = (v + 10) % 10; w.querySelector('b').textContent = n; w.setAttribute('aria-valuenow', n); onSound('wheel'); };
     const value = (w) => Number(w.getAttribute('aria-valuenow'));
     const tryIt = () => onAnswer(wheels.map(value).join(''));
     wheels.forEach((w, i) => {
@@ -597,11 +599,14 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
       showRoom();
       root.classList.add('solved');
       const t = data.things.find((x) => x.id === data.riddle.thing);
-      onRustle();
+      onSound(data.riddle.sound ?? 'paper');
       showCard(t, closeUpOf(t));
     },
     // A wrong copy gets its nudge; a copy tried before the tape is whole, the riddle's `missing` thought.
-    wrong(tries = 1, value = '', missing = false) { think(missing ? data.riddle.missing ?? '' : wrongThought(data, value, tries)); },
+    wrong(tries = 1, value = '', missing = false) {
+      if (!missing && data.riddle.wrongSound) onSound(data.riddle.wrongSound);
+      think(missing ? data.riddle.missing ?? '' : wrongThought(data, value, tries));
+    },
     // A thing was unlocked [R20.9]: on its open card the key slides into the keyhole and turns, the
     // case door swings open, and then the card shows what is inside, with the thought on turning it.
     unlocked(id) {
@@ -630,7 +635,9 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
       if (items.has(item)) return;
       items.add(item);
       svg.querySelectorAll(`[data-gives="${item}"]`).forEach((el) => el.remove()); // a scrap of tape
-      const thoughtOf = data.things.find((x) => x.closeUp.gives?.item === item)?.closeUp.gives.thought;
+      const gives = data.things.find((x) => x.closeUp.gives?.item === item)?.closeUp.gives;
+      const thoughtOf = gives?.thought;
+      onSound(gives?.sound ?? 'scrap');
       if (open && openCu?.gives?.item === item) {
         const cu = closeUpOf(open);
         showCard(open, thoughtOf ? { ...cu, thought: [...(cu.thought ?? []), thoughtOf] } : cu);
