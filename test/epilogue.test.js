@@ -9,7 +9,7 @@ import { marshScene } from '../src/story/slides/marsh.js';
 import { printedScene } from '../src/story/slides/printed.js';
 import { storyHtml } from '../src/story/intro.js';
 
-const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
+const never = () => { const d = defaultData(); d.settings.tutorial = d.settings.tutorialReceive = 'never'; return d; };
 
 function playDay(g) {
   g.dispatch({ type: 'CONTINUE' });

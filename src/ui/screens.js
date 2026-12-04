@@ -91,12 +91,12 @@ const btn = (action, label) => `<button type="button" data-action="${action}">${
 
 // A notice from the company [R8.1, R5.5]: a telegram form with the message pasted on in strips of
 // printed tape, the figures written in by hand, and the buttons printed on the form.
-export function noticeHtml({ title, strips = [], rank = null, rows = [], extra = '', buttons = '', to = 'Operator, Station 7', from = 'District Superintendent' }) {
+export function noticeHtml({ title, strips = [], rows = [], extra = '', buttons = '', to = 'Operator, Station 7', from = 'District Superintendent' }) {
   return `<header class="tg-head"><span class="tg-co">Marsh &amp; Western Telegraph Co.</span><span class="tg-title">Telegram</span></header>
     <h2 class="notice-title">${title}</h2>
     <dl class="tg-fields"><dt>To</dt><dd>${to}</dd><dt>From</dt><dd>${from}</dd></dl>
     <div class="notice-body">${strips.map((t) => `<span class="tape-strip">${t}</span>`).join('')}</div>
-    ${rows.length ? `<dl class="notice-stats">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}${rank ? `<dt>Rank</dt><dd>${rank}</dd>` : ''}</dl>` : ''}
+    ${rows.length ? `<dl class="notice-stats">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
     ${extra}
     <div class="card-buttons notice-buttons">${buttons}</div>`;
 }
@@ -112,8 +112,9 @@ export function cardHtml(screen, info = {}) {
     case 'storyOffer':
       return `<h2>Before your first ${mode === 'day' ? 'day' : 'night'}</h2><p>A letter, written on the way to Station 7.</p>
         <div class="card-buttons">${btn('story-read', 'Read the letter')}${btn('story-skip', 'Go straight to the desk')}</div>`;
+    // Before Day 1 the sending tutorial, before Day 2 the receiving one [R2.1a].
     case 'tutorialDialog':
-      return `<h2>Start with the tutorial?</h2>
+      return `<h2>${info.tutorial === 'receive' ? 'Learn to receive?' : 'Start with the tutorial?'}</h2>
         <div class="card-buttons">${btn('tutorial-start', 'Start tutorial')}${btn('tutorial-notnow', 'Not now')}${btn('tutorial-never', 'Never')}</div>`;
     case 'tutorial': {
       // One handwritten sheet on the desk [R2.2, R2.3, R2.5].
@@ -122,7 +123,8 @@ export function cardHtml(screen, info = {}) {
       const meter = sh.kind === 'press'
         ? `<div class="press-meter" aria-hidden="true"><div class="press-bar"></div><span class="press-mark"></span><span class="press-label">${info.touch ? 'tap the key' : 'press Space'}</span></div>`
         : '';
-      const replay = sh.kind === 'type' ? btn('tutorial-replay', 'Play it again') : '';
+      // Named as on the desk, so the sheet teaches the real button.
+      const replay = sh.kind === 'type' || sh.kind === 'replay' ? btn('tutorial-replay', 'Replay') : '';
       return `<h2>Note ${info.index + 1} of ${info.total}</h2>
         <p class="sheet-text">${info.touch ? touchText(sh.text) : sh.text}</p>
         ${meter}
@@ -144,9 +146,9 @@ export function cardHtml(screen, info = {}) {
       return noticeHtml({
         title: `End of Day ${day}`,
         strips: [`SHIFT ENDED ${info.time ?? end} STOP`, 'RELIEF OPERATOR ARRIVED', last ? 'REPORT TO HEAD OFFICE' : `REPORT AGAIN ${start} TOMORROW`],
-        rank: s.rank,
         rows: statsRows(s),
-        buttons: btn('next-day', last ? 'Finish' : 'Next day'),
+        // A morning comes next after Nights 1 and 2 in Night Shift (`morningNext`) [R20.6].
+        buttons: btn('next-day', last ? 'Finish' : info.morningNext ? 'Look around' : 'Next day'),
       });
     }
     case 'gameOver': {
@@ -189,7 +191,6 @@ export function cardHtml(screen, info = {}) {
       return noticeHtml({
         title: 'Your shifts are over',
         strips: [`THREE ${mode === 'day' ? 'DAYS' : 'NIGHTS'} AT STATION 7 SERVED`, 'COMPANY THANKS OPERATOR STOP'],
-        rank: t.rank,
         rows: statsRows(t),
         extra: best,
         buttons: btn('main-menu', 'Main menu'),

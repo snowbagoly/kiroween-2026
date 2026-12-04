@@ -110,6 +110,8 @@
   /* Vane's notes hang small under the codebook, beside the form; the letter to Ada lies on the desk
      between the lamp and the galvanometer [R20.9, R20.15]. */
   .office .codebook-spot .vane-notes { position: absolute; left: 54px; top: 126px; margin: 0; width: 150px; --vn-size: 9.5px; transform: scale(.31); transform-origin: 0 0; }
+  /* On Night 3 the page from mile nine hangs under the notes, as small, where the wall shows past the form. */
+  .office .codebook-spot .boots-page { position: absolute; left: 62px; top: 212px; margin: 0; width: 112px; --vn-size: 8.5px; transform: scale(.36); transform-origin: 0 0; }
   .office .ada-letter { grid-area: sounder / 2; justify-self: start; align-self: end; width: 72px; height: 44px; margin: 0 0 6px -6px; order: 0; z-index: 1; }
   .office .ada-letter .al-sheet { width: 230px; transform-origin: 0 0; transform: scale(.31) rotateX(50deg) rotate(-5deg); }
 

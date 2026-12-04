@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, FAULT_GRACE_MS } from '../src/core/game.js';
 import { panelHtml, welcomeHtml, deskTools, chapterOf, CHAPTERS } from '../src/judge/judge.js';
+import { FINISH_WPM } from '../src/core/stats.js';
 
 const J = () => createGame({ judge: true, seed: 5 });
 const T = () => createGame({ judge: true, seed: 5, timed: true, story: true });
@@ -55,7 +56,7 @@ test('judge: skip, force game over, sample stats [R13.3c, R13.3f]', () => {
   assert.equal(g.state.screen, 'gameOver');
   g.dispatch({ type: 'JUDGE_SHOW_STATS' });
   assert.equal(g.state.screen, 'dayStats');
-  assert.ok(['Apprentice', 'Operator', 'Master'].includes(g.state.days.at(-1).rank));
+  assert.equal(g.state.days.at(-1).messages, 5); // the sample numbers
 });
 
 test('judge: switch Night and Day Shift keeps the day; Day Shift never keeps a strange message [design 13]', () => {
@@ -73,27 +74,30 @@ test('judge: switch Night and Day Shift keeps the day; Day Shift never keeps a s
   assert.equal(g.state.message.letters, 'ITISINTHEWIRES');
 });
 
-test('judge: the panel is small: the chapters in story order, seven desk tools, and an exit [R13.2, R13.3]', () => {
+test('judge: the panel is small: the chapters in story order, eight desk tools, and an exit [R13.2, R13.3]', () => {
   const html = panelHtml();
   assert.deepEqual(CHAPTERS.map((c) => `${c.name}${c.note ? `: ${c.note}` : ''}`), ['The story', 'Night 1: sending', 'Morning 1', 'Night 2: receiving', 'Morning 2',
     'Night 3: the last puzzle', 'Epilogue', 'Game over']);
-  for (const label of [...CHAPTERS.flatMap((c) => [c.name, c.note, c.date].filter(Boolean)), 'Watch it sent', 'Finish', 'Make a mistake', 'Open the forms', 'Skip to the last puzzle', 'Ask the right question', 'Skip to the last telegram', 'Exit Kiroween Judge', 'Click anywhere to enable sound']) {
+  for (const label of [...CHAPTERS.flatMap((c) => [c.name, c.note, c.date].filter(Boolean)), 'Send it for me', 'Mark as done', 'Make a mistake', 'Open the forms', 'Skip to the last puzzle', 'Ask the right question', 'Skip to the last telegram', 'Ask again', 'Exit Kiroween Judge', 'Click anywhere to enable sound']) {
     assert.ok(html.includes(label), label);
   }
   assert.ok(!html.includes('Deep night'));
-  assert.equal(html.match(/<button/g).length, CHAPTERS.length + 7 + 1); // + Exit
+  assert.equal(html.match(/<button/g).length, CHAPTERS.length + 8 + 1); // + Exit
   const w = welcomeHtml();
-  for (const label of ['Start from the beginning', 'or jump to a chapter', 'Captions are in Options', 'Watch it sent', 'Finish', 'Skip to the last puzzle']) assert.ok(w.includes(label), label);
+  for (const label of ['Start from the beginning', 'or jump to a chapter', 'Accessibility settings are in Options', 'Game over']) assert.ok(w.includes(label), label);
   // Every chapter but the story (that is "Start from the beginning") is one click away on the card itself.
   for (const c of CHAPTERS.filter((x) => x.id !== 'story')) assert.ok(w.includes(`data-judge="w-${c.id}"`), c.id);
   assert.ok(!html.includes('aria-expanded'), 'the running order is always open');
 });
 
 test('judge: the desk tools show only where they work, named for what they do [R13.3]', () => {
-  const none = { solve: null, skip: null, mistake: null, forms: null, last: null, right: null, ending: null };
-  assert.deepEqual(deskTools({ screen: 'playing', role: 'send', letterLeft: true }), { ...none, solve: 'Watch it sent', skip: 'Finish', mistake: 'Make a mistake' });
-  assert.deepEqual(deskTools({ screen: 'playing', role: 'receive', letterLeft: true }), { ...none, solve: 'Watch it received', skip: 'Finish', mistake: 'Make a mistake' });
-  assert.deepEqual(deskTools({ screen: 'playing', role: 'send', letterLeft: true, solving: true }), { ...none, solve: 'Watching…', skip: 'Finish' });
+  const none = { solve: null, skip: null, mistake: null, forms: null, last: null, right: null, ending: null, again: null };
+  assert.deepEqual(deskTools({ screen: 'playing', role: 'send', letterLeft: true }), { ...none, solve: 'Send it for me', skip: 'Mark as done', mistake: 'Make a mistake' });
+  // While it answers a wrong question, up to the lamp going out: the notice at once, or the list again [R18.7].
+  assert.deepEqual(deskTools({ screen: 'order', losing: true, choosing: true }), { ...none, ending: 'Skip to the notice', again: 'Ask again' });
+  assert.deepEqual(deskTools({ screen: 'playing', role: 'receive', letterLeft: true }), { ...none, solve: 'Receive it for me', skip: 'Mark as done', mistake: 'Make a mistake' });
+  assert.deepEqual(deskTools({ screen: 'playing', role: 'send', letterLeft: true, solving: true }), { ...none, solve: 'Sending…', skip: 'Mark as done' });
+  assert.equal(deskTools({ screen: 'playing', role: 'receive', letterLeft: true, solving: true }).solve, 'Receiving…');
   assert.deepEqual(deskTools({ screen: 'order', pileReady: true, choosing: true }), { ...none, forms: 'Open the forms', right: 'Ask the right question' }); // the sign is up [R18.9]
   assert.deepEqual(deskTools({ screen: 'order', choosing: true }), { ...none, right: 'Ask the right question' }); // the forms or the list open
   assert.deepEqual(deskTools({ screen: 'order', keeping: true }), { ...none, ending: 'Skip to the last telegram' }); // it fails with its loves [R18.6]
@@ -113,7 +117,7 @@ test('judge: the desk tools show only where they work, named for what they do [R
   for (const screen of ['start', 'dayIntro', 'orderLost', 'dayStats', 'gameOver', 'closing']) assert.deepEqual(deskTools({ screen }), none, screen);
 });
 
-test('judge: Finish writes the telegram out and leaves it on the desk for its stamp [R13.3c]', () => {
+test('judge: Mark as done writes the telegram out and leaves it on the desk for its stamp [R13.3c]', () => {
   const g = J();
   g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2 });
   const { msgIndex, message } = g.state;
@@ -184,7 +188,7 @@ test('judge: each desk tool the panel shows changes the game, and each one it hi
   for (const setup of setups) {
     setup();
     const before = snap();
-    // What main.js sends: "Finish" on a telegram, JUDGE_SKIP for the rest ("Solve the riddle" too); "Watch" plays sound first.
+    // What main.js sends: "Mark as done" on a telegram, JUDGE_SKIP for the rest ("Solve the riddle" too); "Send it for me" plays sound first.
     const tools = deskTools(view());
     const shown = tools.skip || tools.solve === 'Solve the riddle';
     g.dispatch({ type: g.state.screen === 'playing' ? 'JUDGE_FINISH' : 'JUDGE_SKIP' });
@@ -202,6 +206,8 @@ test('judge: the running order follows the game as it goes on by itself [R13.2]'
   assert.equal(night(3, 'order'), 'night-3');
   assert.equal(chapterOf({ screen: 'epilogue', mode: 'night', day: 3 }), 'epilogue');
   assert.equal(chapterOf({ screen: 'gameOver', mode: 'night', day: 2 }), 'gameover');
+  // A tutorial is the start of its night [R13.5].
+  assert.equal(chapterOf({ screen: 'tutorial', mode: 'night', day: 1, tutorialDay: 2 }), 'night-2');
   for (const v of [{ screen: 'playing', mode: 'day', day: 1 }, { screen: 'start' }, { screen: 'tutorial', mode: 'night', day: 1 }, { screen: 'closing', mode: 'night', day: 3 }]) {
     assert.equal(chapterOf(v), null, JSON.stringify(v)); // no chapter: the running order keeps what it had
   }
@@ -218,12 +224,21 @@ test('judge: each chapter lands where it says [R13.3a]', () => {
     gameOver: () => g.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }),
   };
   const run = (id) => CHAPTERS.find((c) => c.id === id).run(ctx);
-  for (const day of [1, 2]) {
-    run(`night-${day}`);
-    assert.equal(g.state.screen, 'playing');
-    assert.equal(g.state.mode, 'night');
-    assert.equal(g.state.day, day);
+  // Night 1 and Night 2 start with their tutorial, every time; after it ("Skip the tutorial" too) comes
+  // the day's card, which says what the night asks [R13.5, R9.8].
+  for (const [day, kind] of [[1, 'send'], [2, 'receive']]) {
+    for (let i = 0; i < 2; i++) {
+      run(`night-${day}`);
+      assert.equal(g.state.screen, 'tutorial');
+      assert.deepEqual(g.state.tutorial, { kind, day });
+      assert.equal(deskTools({ screen: 'tutorial' }).skip, 'Skip the tutorial');
+      g.dispatch({ type: 'JUDGE_SKIP' });
+      assert.equal(g.state.screen, 'dayIntro');
+      assert.equal(g.state.mode, 'night');
+      assert.equal(g.state.day, day);
+    }
   }
+  assert.equal(g.saved.settings.tutorial, 'ask', 'Judge mode keeps no tutorial setting');
   run('gameover');
   assert.equal(g.state.screen, 'gameOver');
   for (const id of ['story', 'morning-1', 'morning-2', 'night-3', 'epilogue']) run(id);
@@ -242,8 +257,9 @@ test('judge: JUDGE_DAWN (`?dawn`) plays the dawn at 06:00, then the notice with 
   assert.equal(g.state.screen, 'dayStats');
   assert.equal(g.state.days.at(-1).day, 2);
   assert.equal(g.state.clock.time, '06:00');
-  g.dispatch({ type: 'NEXT_DAY' });
-  assert.equal(g.state.day, 3);
+  g.dispatch({ type: 'NEXT_DAY' }); // Night 2's morning comes next, in Judge mode too [R13.5]
+  assert.equal(g.state.screen, 'morning');
+  assert.equal(g.state.morning.n, 2);
 });
 
 test('judge: Play the story starts it, and its end leads to Day 1 [R13.3g]', () => {
@@ -252,10 +268,74 @@ test('judge: Play the story starts it, and its end leads to Day 1 [R13.3g]', () 
   g.dispatch({ type: 'JUDGE_STORY' });
   assert.equal(g.state.screen, 'story');
   g.dispatch({ type: 'STORY_DONE' });
+  // The sending tutorial comes first, and asks nothing; finishing it sets nothing, so it comes again
+  // next time [R13.5].
+  assert.equal(g.state.screen, 'tutorial');
+  g.dispatch({ type: 'TUTORIAL_DONE' });
+  assert.equal(g.state.screen, 'dayIntro');
   assert.equal(g.state.day, 1);
+  assert.equal(g.saved.settings.tutorial, 'ask');
+  g.dispatch({ type: 'JUDGE_STORY' });
+  g.dispatch({ type: 'STORY_DONE' });
+  assert.equal(g.state.screen, 'tutorial', 'again');
   const fresh = T();
   fresh.dispatch({ type: 'JUDGE_STORY' });
   assert.equal(fresh.state.screen, 'story');
+});
+
+test('judge: "Never" in Options turns a tutorial off for the visit; the other still plays [R13.5, R2.1]', () => {
+  const settings = { tutorial: 'ask', tutorialReceive: 'ask' }; // what Options holds, never saved
+  const g = createGame({ judge: true, seed: 5, timed: true, story: true, tutorialSetting: (key) => settings[key] });
+  settings.tutorial = 'never';
+  g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night', teach: true });
+  assert.equal(g.state.screen, 'playing'); // no tutorial, straight to the first message
+  g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night', teach: true });
+  assert.deepEqual(g.state.tutorial, { kind: 'receive', day: 2 });
+  settings.tutorialReceive = 'never';
+  g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night', teach: true });
+  assert.equal(g.state.screen, 'playing');
+});
+
+test('judge: a night worked only with "Mark as done" and "Bring the next telegram" still runs on to the dawn [R9.7a, R13.3c]', () => {
+  const g = T();
+  g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1 });
+  for (let i = 0; i < 40 && g.state.done < g.state.messages.length; i++) {
+    const s = g.state.screen;
+    g.dispatch({ type: s === 'playing' ? 'JUDGE_FINISH' : s === 'messageDone' ? 'NEXT_MESSAGE' : 'JUDGE_SKIP' });
+  }
+  assert.equal(g.state.clock.started, true);
+  for (let i = 0; i < 30; i++) g.dispatch({ type: 'TICK', ms: 1000 });
+  assert.equal(g.state.screen, 'dayStats');
+  assert.equal(g.state.clock.time, '06:00');
+});
+
+test('judge: "Skip to dawn" once the work is done, with the night\'s own numbers; not on Night 3 [R13.3c, R9.9]', () => {
+  assert.equal(deskTools({ screen: 'waiting', dawnNext: true }).skip, 'Skip to dawn');
+  assert.equal(deskTools({ screen: 'waiting', moreToCome: true, dawnNext: false }).skip, 'Bring the next telegram');
+  assert.equal(deskTools({ screen: 'waiting' }).skip, null);
+  const g = T();
+  g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2 });
+  for (let i = 0; i < 40 && g.state.done < g.state.messages.length; i++) {
+    const s = g.state.screen;
+    g.dispatch({ type: s === 'playing' ? 'JUDGE_FINISH' : s === 'messageDone' ? 'NEXT_MESSAGE' : 'JUDGE_SKIP' });
+  }
+  g.dispatch({ type: 'NEXT_MESSAGE' });
+  assert.equal(g.state.screen, 'waiting');
+  const types = g.dispatch({ type: 'JUDGE_SKIP' }).map((e) => e.type);
+  assert.ok(types.indexOf('DAWN') >= 0 && types.indexOf('DAWN') < types.indexOf('DAY_ENDED'), types.join());
+  assert.equal(g.state.screen, 'dayStats');
+  assert.equal(g.state.clock.time, '06:00');
+  // Its own numbers, not the sample ones: the letters of "Mark as done" count as right, at a steady operator's pace.
+  const night = g.state.days.at(-1);
+  assert.equal(night.messages, 5);
+  assert.equal(night.lettersCorrect, g.state.messages.reduce((n, m) => n + m.letters.length, 0));
+  assert.equal(night.mistakes, 0);
+  assert.ok(Math.abs(night.wpm - FINISH_WPM) < 0.01, String(night.wpm));
+  // Night 3: the work done brings the order's sign, never the dawn.
+  const n3 = T();
+  n3.dispatch({ type: 'JUDGE_ORDER', step: 'sign' });
+  n3.dispatch({ type: 'JUDGE_SKIP' });
+  assert.notEqual(n3.state.screen, 'dayStats');
 });
 
 test('judge: infinite lives also covers idling and the late drain, and holds the clock at 06:00 [R13.3d]', () => {

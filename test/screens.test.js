@@ -4,7 +4,7 @@ import { cardHtml, statsRows, hudLabel, DAY_INTROS, DAY_DATES, ROSTER } from '..
 import { MORNINGS } from '../src/story/arc.js';
 import { crossedTo } from '../src/office/room.js';
 
-const stats = { messages: 5, lettersCorrect: 80, mistakes: 4, accuracy: 95.2, wpm: 4.26, livesLeft: 7, longestStreak: 31, rank: 'Operator' };
+const stats = { messages: 5, lettersCorrect: 80, mistakes: 4, accuracy: 95.2, wpm: 4.26, livesLeft: 7, longestStreak: 31 };
 const buttons = (html) => [...html.matchAll(/data-action="([^"]+)">([^<]+)</g)].map((m) => m[2]);
 
 test('screens: day intros for Day 2 and Day 3 explain receiving and both [R4.6, R9.5]', () => {
@@ -41,11 +41,14 @@ test('screens: message done says sent or received', () => {
   assert.equal(cardHtml('messageDone', { role: 'send', office: true }), ''); // the stamp says it
 });
 
-test('screens: stats screen shows every R8.1 number and the rank, with Next day [R8.1, R8.2, R8.3]', () => {
+test('screens: stats screen shows every R8.1 number and no rank, with Next day [R8.1, R8.3]', () => {
   const html = cardHtml('dayStats', { day: 1, stats });
   for (const label of ['Messages', 'Letters right', 'Mistakes', 'Accuracy', 'Speed', 'Lives left', 'Longest streak']) assert.ok(html.includes(label), label);
-  assert.ok(html.includes('95%') && html.includes('4.3 words per minute') && html.includes('Operator'));
+  assert.ok(html.includes('95%') && html.includes('4.3 words per minute'));
+  assert.ok(!html.includes('Rank'));
   assert.deepEqual(buttons(html), ['Next day']);
+  // In Night Shift after Nights 1 and 2 a morning comes next: "Look around" [R20.6].
+  assert.deepEqual(buttons(cardHtml('dayStats', { day: 1, mode: 'night', stats, morningNext: true })), ['Look around']);
   assert.deepEqual(buttons(cardHtml('dayStats', { day: 3, stats })), ['Finish']);
   assert.equal(statsRows(stats).length, 7);
 });

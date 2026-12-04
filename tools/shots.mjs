@@ -95,7 +95,7 @@ function morningTwoShots() {
     // `pause`: the heron is a one-off animation, caught where it is.
     { name: '52-m2-marsh', query: '&morning=2', setup: out, wait: 3800, pause: true },
     ...['posts', 'lantern', 'boots', 'watch', 'testset'].map((id, i) => ({ name: `${53 + i}-m2-${id}`, query: '&morning=2', setup: then(1100, click(id)), wait: 2300, pause: true })),
-    // The tenth pole with its scrap taken: "Go back", not "Put it back" [R20.10].
+    // The tenth pole with its scrap taken: "Go back", not the office's "Back to the room" [R20.10].
     { name: '97-m2-broken-taken', query: '&morning=2', setup: then(1100, `${click('broken')}; setTimeout(() => document.querySelector('.cu-take').click(), 300)`), wait: 2600, pause: true },
     { name: '58-m2-tape-copying', query: '&morning=2', setup: then(1100, `${gather}; ${click('testset')}; ${type('ROOMSPI')}`), wait: 2300, pause: true },
     { name: '59-m2-nudge', query: '&morning=2', setup: then(1100, `${gather}; ${g}.dispatch({ type: 'MORNING_ANSWER', value: 'ROOMS' })`), wait: 1900, pause: true },

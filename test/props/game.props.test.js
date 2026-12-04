@@ -38,7 +38,7 @@ test('R1, R9: random events never reach an undefined screen or throw', () => {
 });
 
 test('R5.6a: restore gives full lives, zero stats for that day, earlier days unchanged', () => {
-  const d = defaultData(); d.settings.tutorial = 'never';
+  const d = defaultData(); d.settings.tutorial = d.settings.tutorialReceive = 'never';
   fc.assert(fc.property(seed, fc.constantFrom('night', 'day'), fc.integer({ min: 0, max: 2 }), fc.array(fc.boolean(), { maxLength: 40 }), (s, mode, extraDays, picks) => {
     const g = createGame({ data: d, seed: s });
     g.dispatch({ type: 'PICK_MODE', mode });

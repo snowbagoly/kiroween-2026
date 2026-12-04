@@ -28,6 +28,7 @@ export const FADE_OUT_MS = 2200; // the lantern fading into the office; matches 
 // until its last chord has rung a while, and then the lantern and the sound fade out slowly together.
 export const LAST_CHORD_HOLD_MS = 3000;
 export const ENDING_FADE_MS = 6000; // matches .intro.leaving.ending in story.css
+export const CLICK_SETTLE_MS = 1500; // a show takes no click this soon after it comes up
 
 // The mornings' cutscenes (story/arc.js) use the same player with their own slides [R20.8].
 const SCENE_ART = { hall: hallScene, room: roomScene, advert: advertScene, train: trainScene, station: stationScene, office: officeScene, logbook: logbookScene, logbookShut: (p) => logbookScene(p, { open: false }), label: labelScene, tape: tapeScene, dawnLetter: dawnLetterScene, printed: printedScene, marsh: (_p, opts) => marshScene('em', opts) };
@@ -288,7 +289,10 @@ export function playStory(parent, sound, { onDone = () => {}, from = 0, day = fa
     else if (!breaking) { breaking = true; clear(); breakOff(); }
   };
   window.addEventListener('keydown', onKey, true);
-  root.addEventListener('click', next);
+  // A click in the show's first moment is one meant for what was there before (a morning's scene still
+  // settling): it does not skip the first slide.
+  const shownAt = performance.now();
+  root.addEventListener('click', () => { if (performance.now() - shownAt >= CLICK_SETTLE_MS) next(); });
   // On a phone there is no Esc: a Skip button does its work [R15.7].
   root.querySelector('.intro-skip')?.addEventListener('click', (e) => { e.stopPropagation(); finish(); });
 

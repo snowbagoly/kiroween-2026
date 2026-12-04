@@ -343,6 +343,47 @@
 .codebook-zoom { --ink-vane: #1a120c; }
 .codebook-zoom .vane-notes { --vn-size: 23px; width: min(440px, 90vw); cursor: zoom-out; animation: lift .2s ease-out; }
 
+/* ---- The page from by his boots, on Night 3 [R20.10, R20.12] ---- */
+/* The same log paper as the notes, smaller, crooked, its lower edge stained where it lay in the mud
+   under his boots; pinned below the forms' nail. A click holds it up close. */
+:is(.office, .codebook-zoom) .boots-page {
+  --vn-size: 8.5px;
+  position: relative;
+  width: 112px;
+  margin: 0;
+  padding: 1.9em .9em 1.1em 2.1em;
+  font: 500 var(--vn-size)/1.35 "Caveat", cursive;
+  color: var(--ink-vane);
+  background:
+    linear-gradient(transparent 70%, rgb(90 70 40 / .35)),
+    linear-gradient(90deg, transparent 1.4em, rgb(170 60 50 / .45) 1.4em calc(1.4em + 1px), transparent calc(1.4em + 1px)),
+    repeating-linear-gradient(transparent 0 calc(1.35em - 1px), rgb(70 100 150 / .22) calc(1.35em - 1px) 1.35em) 0 .5em / 100% 1.35em,
+    linear-gradient(170deg, #d9cba3, #c7b68a);
+  box-shadow: 0 8px 18px rgb(0 0 0 / .6), inset 0 0 18px rgb(110 80 30 / .35);
+  clip-path: polygon(0 2%, 30% 0, 62% 3%, 100% 1%, 99% 97%, 70% 100%, 35% 97%, 1% 100%);
+  rotate: -4deg;
+  cursor: zoom-in;
+}
+:is(.office, .codebook-zoom) .boots-page p { margin: 0; }
+:is(.office, .codebook-zoom) .boots-page p + p { margin-top: .3em; }
+.office .boots-page::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f0d79a, #7a5a1e);
+  box-shadow: 1px 2px 2px rgb(0 0 0 / .6);
+}
+.office .codebook-spot .boots-page { position: absolute; left: calc(100% + 192px); top: 44px; }
+.office .boots-page[hidden] { display: none; }
+/* The question answered: the clues stay on the wall, but are no longer held up close (main.js). */
+.office.clues-done :is(.vane-notes, .boots-page) { cursor: default; }
+.codebook-zoom .boots-page { --vn-size: 23px; width: min(420px, 90vw); cursor: zoom-out; animation: lift .2s ease-out; }
+
 /* ---- The letter to Ada on the desk [design 8, R20.15] ---- */
 /* A sheet lying on the desk to the left of the key, in the lamplight, "Dearest Ada," in the operator's
    own ink and a few lines under it too small to read. */
@@ -816,6 +857,7 @@ html.reduce-flashing .light-layers .gaze.on { transition-duration: .8s; }
   .office .codebook-spot { order: 6; padding-bottom: 2rem; }
   /* Vane's notes hang under the codebook, the letter lies under the key [R20.9, R20.15]. */
   .office .codebook-spot .vane-notes { position: relative; left: auto; top: auto; margin: 24px auto 0; width: min(240px, 80vw); --vn-size: 15px; }
+  .office .codebook-spot .boots-page { position: relative; left: auto; top: auto; margin: 20px auto 0; width: min(200px, 70vw); --vn-size: 14px; }
   .office .ada-letter { position: relative; left: auto; bottom: auto; order: 4; margin-top: -8px; }
   .office .window-wrap, .office .room-clock, .office .desk-lamp, .office .room-calendar, .office .sunlight { display: none; }
   .office .station { margin-top: 24px; padding-bottom: 12px; }

@@ -54,7 +54,9 @@ export function createOrderScene(deps) {
   let talking = false; // it is answering, or failing: the advert waits
   let hushed = false; // the question is on the desk: the advert is silent until it is asked [R18.4a]
   let keeping = false; // it is failing to answer the right question, up to Vane's last telegram [R18.6]
+  let losing = false; // it is answering a wrong question, up to the lamp going out [R18.7]
   let relief = ''; // the operator's thought once it is over, for a Judge skip as much as for the end
+  let attemptsKept = []; // the loves it tries, so a Judge skip can write them all on the card
   let released = false; // it is over: the order's dark lets go of the room [R18.6]
   let timers = [];
   let stutterTimer = null;
@@ -162,6 +164,19 @@ export function createOrderScene(deps) {
   }
 
   // Taps `text` on the sounder letter by letter, writing it onto `line` as it goes. `upTo` letters only.
+  // What tapOut would have written of `text` by its end: its letters up to `upTo`, the spaces between.
+  const writtenOf = (text, upTo = Infinity) => {
+    let shown = '';
+    let n = 0;
+    for (const c of text) {
+      if (c === ' ') { shown += ' '; continue; }
+      if (n >= upTo) break;
+      shown += c;
+      n += 1;
+    }
+    return shown.trimEnd();
+  };
+
   async function tapOut(text, line, { hand, speed: own, upTo = Infinity, alive = () => running }) {
     const speed = own * ORDER_TAP_SPEED;
     let shown = '';
@@ -249,6 +264,7 @@ export function createOrderScene(deps) {
     async lost({ text, lines }) {
       if (!running || !card || failing) return;
       failing = true;
+      losing = true;
       epoch += 1;
       const my = epoch;
       const alive = () => running && epoch === my && !!card;
@@ -275,8 +291,34 @@ export function createOrderScene(deps) {
       for (let k = 0; k < 14 && alive(); k++) { deps.tap('E', { speed: 1.8, level: 0.3 }); await wait(140); }
       if (!alive()) return;
       deps.light.snap();
-      deps.light.lightsOut(() => { running = false; cancelAnimationFrame(zoomRaf); card?.remove(); card = null; deps.light.dimAround(0, []); deps.onLost(); });
+      deps.light.lightsOut(() => {
+        if (epoch !== my) return; // a Judge skip has already ended it (skipLost)
+        losing = false;
+        running = false;
+        cancelAnimationFrame(zoomRaf);
+        card?.remove();
+        card = null;
+        deps.light.dimAround(0, []);
+        deps.onLost();
+      });
     },
+    // Judge "Skip to the notice" and "Ask again" [R13.3]: the wrong question's end breaks off where it is,
+    // in the dark, and the notice comes at once, as when the lamp has gone out (onLost).
+    skipLost() {
+      if (!running || !losing) return;
+      epoch += 1; // whatever it is still tapping, or waiting for, stops here
+      losing = false;
+      running = false;
+      clearTimeout(heartTimer);
+      clearTimeout(advTimer);
+      deps.record?.cut();
+      cancelAnimationFrame(zoomRaf);
+      card?.remove();
+      card = null;
+      deps.light.dimAround(0, []);
+      deps.onLost();
+    },
+    get losing() { return losing; },
     // A question about love: it tries the loves it has heard, each slower and breaking off sooner, each
     // signature struck; then it stops dead, and everything with it [R18.6].
     async kept({ attempts, thought, relief: free }) {
@@ -284,6 +326,7 @@ export function createOrderScene(deps) {
       failing = true;
       keeping = true;
       relief = free;
+      attemptsKept = attempts;
       epoch += 1; // an answer still tapping stops where it is
       const my = epoch;
       const alive = () => running && epoch === my;
@@ -337,14 +380,24 @@ export function createOrderScene(deps) {
       running = false;
       deps.onStopped();
     },
-    // Judge "Skip to the last telegram" [R13.3k]: the failing breaks off where it is, the room comes back
-    // and the night lets go as after it (the needle full, the dread gone, the waltz true), the operator
+    // Judge "Skip to the last telegram" [R13.3k]: the failing breaks off where it is, the card is written
+    // out in full as it would have been, the room comes back and the night lets go as after it (the needle full, the dread gone, the waltz true), the operator
     // thinks it is over, and then Vane's last telegram comes.
     skipToEnd() {
       if (!running || !keeping) return;
       epoch += 1; // whatever it is still tapping, or waiting for, stops here
       const my = epoch;
       keeping = false;
+      // The card as it would have been at the end: every love it tried, broken off where it faltered,
+      // each signature struck.
+      if (card) {
+        card.clearAnswers();
+        for (const a of attemptsKept) {
+          const line = card.line({ hand: a.hand });
+          line.write(writtenOf(a.text, a.cut));
+          line.breakOff(a.from);
+        }
+      }
       clearTimeout(heartTimer);
       clearTimeout(stutterTimer);
       deps.record?.slowDown(1, 0);
@@ -378,6 +431,7 @@ export function createOrderScene(deps) {
       talking = false;
       failing = false;
       keeping = false;
+      losing = false;
       released = false;
       epoch += 1;
       queue = Promise.resolve();

@@ -249,6 +249,8 @@
   cursor: pointer;
 }
 .morning-card .cu-buttons button:focus-visible { outline: 3px solid #8a6a2a; outline-offset: 2px; }
+/* While the key turns, "Back to the room" waits: faded, and not a pointer [R20.9]. */
+.morning-card .cu-buttons button:disabled { opacity: .45; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   .morning-date, .morning-room, .morning-hint { transition: none; }
@@ -409,7 +411,7 @@
 .morning-card .cu-listened { font-style: italic; }
 .morning-card .cu-codebook { flex: 0 0 auto; }
 .morning-card .cu-codebook .morse-chart {
-  width: 11.5rem;
+  width: 13rem; /* wide enough for the longest codes, Q and Y, with their three dashes */
   margin: 0;
   padding: .6rem .7rem;
   font-size: .85rem;

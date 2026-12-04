@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createDayClock, arrivalTimes, clockTime, wallMinutes, startHourFor, NIGHT_MINUTES, LAST_ARRIVAL, DAY_REAL_MINUTES,
+  createDayClock, arrivalTimes, clockTime, wallMinutes, startHourFor, NIGHT_MINUTES, LAST_ARRIVAL, DAY_REAL_MINUTES, EMPTY_DESK_MS,
 } from '../src/core/day-clock.js';
 import { createLifeDrain, IDLE_GRACE_MS, IDLE_EVERY_MS, LATE_EVERY_MS, LATER_EVERY_MS } from '../src/core/idle.js';
 import { createGame } from '../src/core/game.js';
@@ -30,10 +30,31 @@ test('clock: 1x with a telegram in hand, 4x with an empty desk', () => {
   a.start();
   runFor(a, 60000, { inHand: true });
   assert.ok(Math.abs(a.minutes - NIGHT_MINUTES * 60000 / real) < 0.5, String(a.minutes));
+  // Less than EMPTY_DESK_MS, before the next telegram is brought.
+  const c = createDayClock({ day: 1, arrivals: [0, 470] });
+  c.start();
+  runFor(c, 1600, { inHand: true });
   const b = createDayClock({ day: 1, arrivals: [0, 470] });
   b.start();
-  runFor(b, 60000, { inHand: false, done: 1 });
-  assert.ok(Math.abs(b.minutes - 4 * a.minutes) < 1, String(b.minutes));
+  runFor(b, 1600, { inHand: false, done: 1 });
+  assert.ok(Math.abs(b.minutes - 4 * c.minutes) < 0.1, String(b.minutes));
+});
+
+test('clock: an empty desk gets the next telegram after 2 s, the clock jumping to its time [R9.7d]', () => {
+  const c = createDayClock({ day: 1, arrivals: [0, 300, 360] });
+  c.start();
+  // Busy or with one waiting, the desk is not empty: nothing is brought early.
+  assert.deepEqual(runFor(c, 10000, { inHand: true, done: 0 }), []);
+  c.tick(200, { inHand: false, done: 1 }); // the first done: the desk empties
+  assert.deepEqual(runFor(c, EMPTY_DESK_MS - 400, { inHand: false, done: 1 }), [], 'never sooner');
+  assert.deepEqual(runFor(c, 400, { inHand: false, done: 1 }), [{ type: 'ARRIVED', index: 1, at: 300 }]);
+  assert.equal(Math.round(c.minutes), 300);
+  // In hand again, then empty again: another 5 s from the moment it empties.
+  runFor(c, 2000, { inHand: true, done: 1 });
+  assert.deepEqual(runFor(c, EMPTY_DESK_MS - 200, { inHand: false, done: 2 }), []);
+  assert.deepEqual(runFor(c, 200, { inHand: false, done: 2 }).map((e) => e.index), [2]);
+  // The last one is done: no more to bring, the night runs on to the dawn.
+  assert.equal(runFor(c, 20000, { inHand: false, done: 3 }).at(-1).type, 'DAWN');
 });
 
 test('clock: telegrams arrive in order, and wait while the desk is busy', () => {
@@ -126,7 +147,7 @@ test('late drain: every 20 s past 04:00, every 10 s past 05:00, never once done'
 
 // The game with its clock on.
 function timedGame(mode = 'night') {
-  const g = createGame({ seed: 3, timed: true, data: { ...createGame().saved, settings: { ...createGame().saved.settings, tutorial: 'never' } } });
+  const g = createGame({ seed: 3, timed: true, data: { ...createGame().saved, settings: { ...createGame().saved.settings, tutorial: 'never', tutorialReceive: 'never' } } });
   g.dispatch({ type: 'PICK_MODE', mode });
   g.dispatch({ type: 'CONTINUE' });
   return g;
