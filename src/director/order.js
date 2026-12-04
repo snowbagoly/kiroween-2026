@@ -92,8 +92,8 @@ export function attemptsFor(heard = {}) {
   });
 }
 
-// The order's states (design 19). `phase`: idle -> given -> open -> asked -> failing -> last -> done, or
-// asked -> lost. While open, `step` says where the player is: sign (the pile waits), pile (the forms are
+// The order's states (design 19). `phase`: idle -> given -> open -> failing -> last -> done, or
+// open -> lost. While open, `step` says where the player is: sign (the pile waits), pile (the forms are
 // laid out), list (the four questions), confirm ("Ask it ...?"), typing (the question is on the desk).
 // Every method returns what happened, as a list of `{ type, ... }`; game.js emits them.
 export function createOrder({ seed = 1 } = {}) {

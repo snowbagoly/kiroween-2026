@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createAudioEngine } from '../src/audio/engine.js';
 import { startScreenHtml, ROSTER } from '../src/ui/screens.js';
 import { optionsHtml } from '../src/ui/options.js';
-import { defaultData, setSetting, cleanData } from '../src/core/settings.js';
+import { defaultData } from '../src/core/settings.js';
 
 function fakeCtx() {
   const node = () => ({ connect() {}, disconnect() {} });
@@ -45,9 +45,9 @@ test('start card: the company, the name, Station 7 and three nights on the roste
   assert.match(html, /class="start-office"/);
 });
 
-test('options: Music, Always skip the story, Full screen and Forget my hand', () => {
+test('options: Music, Full screen and Forget my hand, and no "Always skip the story"', () => {
   const html = optionsHtml();
-  for (const t of ['Music', 'Always skip the story', 'Full screen', 'Forget my hand']) assert.ok(html.includes(t), t);
-  assert.equal(defaultData().settings.skipStory, false);
-  assert.equal(cleanData(JSON.parse(JSON.stringify(setSetting(defaultData(), 'skipStory', true)))).settings.skipStory, true);
+  for (const t of ['Music', 'Full screen', 'Forget my hand']) assert.ok(html.includes(t), t);
+  assert.ok(!html.includes('Always skip the story'));
+  assert.equal('skipStory' in defaultData().settings, false);
 });

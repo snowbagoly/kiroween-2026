@@ -30,13 +30,17 @@ export const VANE_NOTES = [
 // and a thing may need one to unlock it (`needs`; till then it shows its `locked` close-up, whose
 // `withKey` thought replaces its own once the item is held, and `unlock` is the button that uses it)
 // [R20.9]: the clock's case is locked, and its key is in the logbook, so the log is never passed by.
+//
+// `sound` names what is heard as a thing is handled (HANDLING in story/ambience.js): on a thing, as its
+// close-up comes up; on a `gives`, as it is taken (else a scrap of paper); on a riddle, as it is solved,
+// and `wrongSound` as a wrong answer is tried.
 export const MORNINGS = {
   1: {
     date: 'Thursday, 5 November 1903',
     time: [7, 10], // the wall clock, ticking on from ten past seven
     things: [
       {
-        id: 'logbook', label: "Vane's logbook, open on the desk", art: '.logbook', area: { x: 774, y: 562, w: 140, h: 44 },
+        id: 'logbook', sound: 'book', label: "Vane's logbook, open on the desk", art: '.logbook', area: { x: 774, y: 562, w: 140, h: 44 },
         closeUp: {
           kind: 'page', title: 'Station 7. Log.', chaos: true, // his hand loses its hold, entry by entry
           lines: [
@@ -55,13 +59,13 @@ export const MORNINGS = {
           thought: ['Mr Vane’s hand is so steady on the first page. By the last, it runs right off the lines.', 'The one day he never forgets. A date, then. But whose?'],
           // Slipped in at the last page: the key to the clock's case [R20.9].
           gives: {
-            item: 'clockKey', action: 'Take the key', label: 'A small brass key, slipped in at the last page',
+            item: 'clockKey', sound: 'brass', action: 'Take the key', label: 'A small brass key, slipped in at the last page',
             thought: 'A little brass key, too small for any door. A clock key, I think.',
           },
         },
       },
       {
-        id: 'coat', label: 'Mr Vane’s coat on the hook', art: '.coat', area: { x: 1366, y: 222, w: 134, h: 480 },
+        id: 'coat', sound: 'cloth', label: 'Mr Vane’s coat on the hook', art: '.coat', area: { x: 1366, y: 222, w: 134, h: 480 },
         closeUp: {
           kind: 'letter', title: 'A letter in the coat pocket, never sent',
           lines: ['Dearest M.,', 'do not come out here. If a wire comes in my name, do not believe it.', 'I am sorry to miss your birthday. Keep the photograph safe.', 'E.'],
@@ -69,7 +73,7 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'record', label: 'The record on the phonograph', art: '.phonograph',
+        id: 'record', sound: 'record', label: 'The record on the phonograph', art: '.phonograph',
         // The whole phonograph: the horn's bell, its neck, the cabinet with the record, and the table.
         area: [{ x: 380, y: 344, w: 160, h: 146 }, { x: 500, y: 420, w: 100, h: 120 }, { x: 460, y: 540, w: 182, h: 100 }, { x: 470, y: 640, w: 160, h: 126 }],
         closeUp: {
@@ -78,7 +82,7 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'calendar', label: 'The calendar on the wall', art: '.calendar-sheet', area: { x: 784, y: 154, w: 108, h: 156 },
+        id: 'calendar', sound: 'calendar', label: 'The calendar on the wall', art: '.calendar-sheet', area: { x: 784, y: 154, w: 108, h: 156 },
         closeUp: {
           // His crosses come apart like his log, and at the foot an arrow points on to November: he was
           // counting down to a day in it. Which day, the calendar does not say [R20.9].
@@ -93,7 +97,7 @@ export const MORNINGS = {
       {
         // He wound the clock every Sunday and noted it in the case. The last time is after he stopped, and
         // the case is locked, its key in his log.
-        id: 'clock', label: 'The wall clock', art: '.clock', area: { x: 1180, y: 100, w: 104, h: 296 },
+        id: 'clock', sound: 'clock', label: 'The wall clock', art: '.clock', area: { x: 1180, y: 100, w: 104, h: 296 },
         closeUp: {
           kind: 'clock', title: 'Inside the case door, a card in Mr Vane’s handwriting',
           lines: ['Wound Sun. 18 Oct.', 'Wound Sun. 25 Oct.', 'Wound Sun. 1 Nov.'],
@@ -115,7 +119,7 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'drawer', label: "Mr Vane’s drawer, locked with four number wheels", art: '.drawer-front', area: { x: 706, y: 626, w: 152, h: 60 },
+        id: 'drawer', sound: 'drawer', label: "Mr Vane’s drawer, locked with four number wheels", art: '.drawer-front', area: { x: 706, y: 626, w: 152, h: 60 },
         closeUp: {
           kind: 'lock', title: 'Locked. Four brass wheels.',
           thought: ['Four brass wheels. Whatever Mr Vane kept in here, he did not want it found.', 'He would have set it to numbers he could never forget.'],
@@ -130,7 +134,7 @@ export const MORNINGS = {
       // The telegraph itself, as the pianist is learning it from the guard on the train, once an operator himself, who
       // talked telegraphs all the way (story slide 4): a little about how it works, for the curious.
       {
-        id: 'galvanometer', label: 'The galvanometer', art: '.galvanometer', area: { x: 900, y: 274, w: 122, h: 96 },
+        id: 'galvanometer', sound: 'galvanometer', label: 'The galvanometer', art: '.galvanometer', area: { x: 900, y: 274, w: 122, h: 96 },
         closeUp: {
           kind: 'fact', picture: 'galvanometer', title: 'The galvanometer',
           thought: [
@@ -141,7 +145,7 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'key', label: 'The telegraph key', art: '.key', area: { x: 1008, y: 534, w: 120, h: 76 },
+        id: 'key', sound: 'key', label: 'The telegraph key', art: '.key', area: { x: 1008, y: 534, w: 120, h: 76 },
         closeUp: {
           kind: 'fact', picture: 'key', title: 'The key',
           thought: [
@@ -152,7 +156,7 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'sounder', label: 'The sounder', art: '.sounder', area: { x: 914, y: 524, w: 92, h: 72 },
+        id: 'sounder', sound: 'sounder', label: 'The sounder', art: '.sounder', area: { x: 914, y: 524, w: 92, h: 72 },
         closeUp: {
           kind: 'fact', picture: 'sounder', title: 'The sounder',
           thought: [
@@ -163,7 +167,7 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'wires', label: 'The line, coming in over the window', art: '.line-wires', area: { x: 404, y: 0, w: 290, h: 118 },
+        id: 'wires', sound: 'wires', label: 'The line, coming in over the window', art: '.line-wires', area: { x: 404, y: 0, w: 290, h: 118 },
         closeUp: {
           kind: 'fact', picture: 'line', title: 'The line',
           thought: [
@@ -178,7 +182,7 @@ export const MORNINGS = {
     // photograph, the photograph behind the clock's card gives it: 14. XI. The clock's case opens only with
     // the key from the logbook, so the way to the date always goes through the log. The calendar says the
     // day is in November, but not which [R20.9].
-    riddle: { kind: 'lock', thing: 'drawer', answer: '1411', digits: 4 },
+    riddle: { kind: 'lock', thing: 'drawer', answer: '1411', digits: 4, sound: 'drawerOpen', wrongSound: 'drawer' },
     wrong: ['No. The drawer will not budge.', 'Not that. A day Mr Vane could never forget, he wrote.', 'Still shut. It must be written down somewhere in this room.'],
     // The likely wrong guesses get a nudge of their own.
     wrongFor: {
@@ -210,7 +214,7 @@ export const MORNINGS = {
     things: [
       {
         // Its cross-arm, its shaft above and below the watch (down to the test set), and the mile post.
-        id: 'posts', label: 'The ninth pole, and the mile post at its foot', art: '.ninth-pole',
+        id: 'posts', sound: 'pole', label: 'The ninth pole, and the mile post at its foot', art: '.ninth-pole',
         area: [{ x: 690, y: 150, w: 190, h: 110 }, { x: 764, y: 260, w: 32, h: 120 }, { x: 764, y: 510, w: 32, h: 166 }, { x: 796, y: 632, w: 64, h: 92 }],
         closeUp: {
           kind: 'find', picture: 'posts', title: 'Mile nine',
@@ -221,7 +225,7 @@ export const MORNINGS = {
       },
       {
         // Above, the tenth pole is snapped; in the dyke's still water it stands whole [R20.10].
-        id: 'broken', label: 'The tenth pole, snapped, its top bowed to the ground', art: '.broken-pole', area: { x: 1236, y: 490, w: 180, h: 140 },
+        id: 'broken', sound: 'splinters', label: 'The tenth pole, snapped, its top bowed to the ground', art: '.broken-pole', area: { x: 1236, y: 490, w: 180, h: 140 },
         closeUp: {
           kind: 'find', picture: 'broken', title: 'The tenth pole',
           thought: ['Snapped clean through, the top hanging by its splinters. The wire drags in the grass.', 'In the water it stands whole, the wire tied on. I look up again. It is still broken.'],
@@ -229,7 +233,7 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'lantern', label: 'A lantern on its side in the reeds', art: '.marsh-lantern', area: { x: 150, y: 752, w: 190, h: 118 },
+        id: 'lantern', sound: 'lantern', label: 'A lantern on its side in the reeds', art: '.marsh-lantern', area: { x: 150, y: 752, w: 190, h: 118 },
         closeUp: {
           kind: 'find', picture: 'lantern', title: 'Mr Vane’s lantern',
           thought: ['Burnt dry. He went in the dark.', 'He did not wait for morning. He would not sit there till three.'],
@@ -237,7 +241,7 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'boots', label: 'A pair of boots at the edge of the dyke', art: '.marsh-boots', area: { x: 940, y: 742, w: 160, h: 90 },
+        id: 'boots', sound: 'boots', label: 'A pair of boots at the edge of the dyke', art: '.marsh-boots', area: { x: 940, y: 742, w: 160, h: 90 },
         closeUp: {
           kind: 'find', picture: 'boots', title: 'At the edge of the dyke',
           thought: ['Mr Vane’s boots, side by side, as if he had only stepped out of them.', 'The water is brown and still. I do not look at it for long.'],
@@ -247,7 +251,7 @@ export const MORNINGS = {
       {
         // A page torn from his log, beside the boots: where it comes from, and what he made of it. The hint
         // for HOME in the order; Vane's own guess, and it points at no question [R20.10, R20.2a].
-        id: 'bootspage', label: 'A page torn from a logbook, under a stone beside the boots', art: '.marsh-page', area: { x: 1108, y: 780, w: 88, h: 62 },
+        id: 'bootspage', sound: 'paper', label: 'A page torn from a logbook, under a stone beside the boots', art: '.marsh-page', area: { x: 1108, y: 780, w: 88, h: 62 },
         closeUp: {
           kind: 'page', title: 'A page by the boots',
           lines: ['17 Oct. Asked where it comes from. Mile nine, it said.', 'There is nothing at mile nine but a pole and some reeds. It never leaves the wire. I think this is its home.'],
@@ -257,7 +261,7 @@ export const MORNINGS = {
       {
         // The thing took his hand and left the watch: it gives love back word for word, and never knew
         // what the watch was for [R20.2a].
-        id: 'watch', label: 'A watch hanging from the pole’s step', art: '.marsh-watch', area: { x: 744, y: 380, w: 84, h: 130 },
+        id: 'watch', sound: 'watch', label: 'A watch hanging from the pole’s step', art: '.marsh-watch', area: { x: 744, y: 380, w: 84, h: 130 },
         closeUp: {
           kind: 'find', picture: 'watch', title: 'Mr Vane’s watch, hanging from the step',
           lines: ['E. from M.', 'Ever yours.'],
@@ -265,7 +269,7 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'testset', label: 'A linesman’s test set at the foot of the pole', art: '.marsh-testset', area: { x: 640, y: 676, w: 140, h: 92 },
+        id: 'testset', sound: 'testset', label: 'A linesman’s test set at the foot of the pole', art: '.marsh-testset', area: { x: 640, y: 676, w: 140, h: 92 },
         closeUp: {
           kind: 'tape', title: 'A linesman’s test set, at the ninth pole',
           // The tape, row by row as it came off the inker: Vane's questions in his own shaky hand, its

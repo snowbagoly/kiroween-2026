@@ -68,7 +68,7 @@ const saveFromGame = (d) => {
   data = { ...data, best: d.best, settings: { ...data.settings, tutorial } };
   store.save(data);
 };
-const game = createGame({ data, save: saveFromGame, seed: Date.now() >>> 0, bus, judge, timed: true, mustHear: true, story: true, skipStory: () => data.settings.skipStory, tutorialSetting: () => data.settings.tutorial });
+const game = createGame({ data, save: saveFromGame, seed: Date.now() >>> 0, bus, judge, timed: true, mustHear: true, story: true, tutorialSetting: () => data.settings.tutorial });
 // The player's hand: learned from every press, saved after each letter (not in Judge mode) [R3.3, R3.3a].
 const hand = createHand(data.hand);
 const saveHand = () => { data = setHand(data, hand.saved); store.save(data); };
@@ -615,7 +615,7 @@ function lineDies() {
 
 // ---- the endings [R5.5, R9.9] ------------------------------------------------
 // The line dies (Night Shift): darkness and silence, then the sounder taps out
-// "THE LINE IS DEAD" by itself in the player's own hand, each letter surfacing as it ends, and then
+// "THE LINE IS DEAD" by itself in the player's own hand, its Morse showing as it is tapped and each letter surfacing as it ends, and then
 // the dismissal notice. A key or a click skips to the notice.
 const DEAD_MESSAGE = 'THE LINE IS DEAD';
 const DARKNESS_MS = 2600;
@@ -635,8 +635,8 @@ function deadLine() {
     deadTimers = [];
     window.removeEventListener('keydown', skip, { capture: true });
     if (layer.classList.contains('noticed')) return;
-    // Skipped: the whole message stands there at once.
-    words.innerHTML = [...DEAD_MESSAGE].map((c) => (c === ' ' ? '<span class="space"></span>' : `<span style="animation: none">${c}</span>`)).join('');
+    // Skipped: the whole message and its Morse stand there at once.
+    words.classList.add('all');
     layer.classList.add('noticed');
     layer.querySelector('[data-action]')?.focus();
   };
@@ -648,21 +648,27 @@ function deadLine() {
   };
   window.addEventListener('keydown', skip, { capture: true });
   layer.addEventListener('pointerdown', skip);
+  // The whole line is laid out at once but hidden, so nothing moves while it is typed. Under each
+  // letter its dots and dashes show as the sounder taps them; the letter surfaces as it ends [R5.5].
+  words.innerHTML = DEAD_MESSAGE.split(' ').map((word) => `<span class="dead-word">${[...word].map((c) =>
+    `<span class="dead-letter" style="--tilt: ${(Math.random() * 8 - 4).toFixed(1)}deg; --drop: ${(Math.random() * 10 - 5).toFixed(1)}px">`
+    + `<span class="glyph">${c}</span><span class="code" aria-hidden="true">${[...MORSE[c]].map((s) => `<i class="${s === '.' ? 'dot' : 'dash'}"></i>`).join('')}</span></span>`,
+  ).join('')}</span>`).join('<span class="space"> </span>');
   const handS = { dot: hand.dot / 1000, dash: hand.dash / 1000, gap: hand.unit / 1000 };
+  const letters = [...words.querySelectorAll('.dead-letter')];
   let at = DARKNESS_MS;
+  let n = 0;
   for (const c of DEAD_MESSAGE) {
-    if (c === ' ') { at += hand.letterGap * 1.4; deadTimers.push(setTimeout(() => words.insertAdjacentHTML('beforeend', '<span class="space"></span>'), at)); continue; }
-    const pattern = MORSE[c];
-    const len = [...pattern].reduce((n, s) => n + (s === '.' ? hand.dot : hand.dash) + hand.unit, 0);
+    if (c === ' ') { at += hand.letterGap * 1.4; continue; }
+    const letter = letters[n++];
     deadTimers.push(setTimeout(() => playLetter(audio, c, { hand: handS, lead: 0.01 }), at));
-    at += len;
-    deadTimers.push(setTimeout(() => {
-      const span = document.createElement('span');
-      span.textContent = c;
-      span.style.setProperty('--tilt', `${(Math.random() * 8 - 4).toFixed(1)}deg`);
-      span.style.setProperty('--drop', `${(Math.random() * 10 - 5).toFixed(1)}px`);
-      words.append(span);
-    }, at));
+    for (const sym of letter.querySelectorAll('.code i')) {
+      const ms = sym.classList.contains('dot') ? hand.dot : hand.dash;
+      sym.style.setProperty('--hold', `${ms}ms`);
+      deadTimers.push(setTimeout(() => sym.classList.add('on'), at + 10));
+      at += ms + hand.unit;
+    }
+    deadTimers.push(setTimeout(() => letter.querySelector('.glyph').classList.add('on'), at));
     at += hand.letterGap;
   }
   deadTimers.push(setTimeout(notice, at + NOTICE_DELAY_MS));
@@ -714,7 +720,10 @@ function scheduleNextMessage(screen) {
   nextTimer = setTimeout(fire, NEXT_MESSAGE_MS);
 }
 
-function renderStart() {
+// The desk and the office come down, and the start card's office with them. A screen that empties
+// `view` must call this first: a `desk` left pointing at the removed nodes keeps renderRun from
+// building a new one, and the night comes up black (a Judge jump from the story).
+function leaveDesk() {
   startOffice?.unmount();
   startOffice = null;
   scheduleNextMessage(null);
@@ -722,12 +731,20 @@ function renderStart() {
   recv.stop();
   clearTimeout(thoughtTimer);
   desk = null;
+  // The order's cards are over everything, on the page itself: they go with the desk (a Judge jump
+  // from Night 3 to a morning or the story, or "End game" with the forms open on a phone).
+  clearTimeout(formsTimer);
+  closeOrderCards();
   office?.order?.stop();
   office?.bird?.stop();
   office?.rainbow?.stop();
   office?.unmount();
   office = null;
   reader.reset();
+}
+
+function renderStart() {
+  leaveDesk();
   document.documentElement.dataset.mode = 'night';
   mountStart(view, {
     onPick: (mode) => { audio.unlock(); game.dispatch({ type: 'PICK_MODE', mode }); },
@@ -940,16 +957,13 @@ function leaveEpilogue() {
   e?.skip();
 }
 
-// The story is offered on the start card's office [R17.6]. "Always go straight to the desk" is saved.
+// The story is offered on the start card's office [R17.6].
 function renderStoryOffer() {
   if (!view.querySelector('.start-screen')) renderStart();
   view.querySelector('.story-offer')?.remove();
   view.insertAdjacentHTML('beforeend', '<div class="card-layer story-offer"></div>');
   const layer = view.querySelector('.story-offer');
-  showCard(layer, 'storyOffer', { mode: st().mode }, (action) => {
-    if (layer.querySelector('[name="always-skip"]')?.checked) { data = setSetting(data, 'skipStory', true); store.save(data); }
-    onAction(action);
-  });
+  showCard(layer, 'storyOffer', { mode: st().mode }, onAction);
 }
 
 // The lantern show, over everything; it leads into Day 1 (or the tutorial question) [R17].
@@ -957,8 +971,7 @@ let story = null;
 let storyFrom = 0; // the slide to start on (Judge `?story=N` only)
 function renderStory() {
   if (story) return; // already on screen
-  startOffice?.unmount();
-  startOffice = null;
+  leaveDesk();
   view.innerHTML = '';
   audio.unlock();
   const sound = createStorySound(audio, { music: data.settings.music });
@@ -1000,18 +1013,7 @@ function wireHums() { if (!marshHushed && morningUi) morningSound?.ambience.wire
 function keepHumming(first) { marshLater(first ?? 22000 + Math.random() * 18000, () => { wireHums(); keepHumming(); }); }
 function renderMorning(s) {
   if (morningUi || cutscene) return;
-  startOffice?.unmount();
-  startOffice = null;
-  scheduleNextMessage(null);
-  toggleCodebook(false);
-  recv.stop();
-  clearTimeout(thoughtTimer);
-  desk = null;
-  office?.order?.stop();
-  office?.bird?.stop();
-  office?.unmount();
-  office = null;
-  reader.reset();
+  leaveDesk();
   view.innerHTML = '';
   document.documentElement.dataset.mode = 'night';
   const n = s.morning.n;
@@ -1038,7 +1040,7 @@ function renderMorning(s) {
     onKeyTurn: () => morningSound?.ambience.keyTurn(),
     onAnswer: (value) => game.dispatch({ type: 'MORNING_ANSWER', value }),
     onCutscene: () => game.dispatch({ type: 'MORNING_CUTSCENE' }),
-    onRustle: () => morningSound?.ambience.paperRustle(),
+    onSound: (name) => morningSound?.ambience.handle(name),
     onPencil: () => morningSound?.ambience.pencilScratch(0.22),
     // An ear to the ninth pole: the hum swells into the waltz's first three notes, then one click [R20.10].
     onListen: () => { if (!marshHushed) morningSound?.ambience.wireWaltz({ near: true }); },
@@ -1350,6 +1352,8 @@ function orderDeps(form) {
     // operator looks at them. On an upright phone the card covers them, so they come up by themselves
     // once the thought has been read [R18.3, R18.4].
     onSignRead: () => {
+      // Only while the forms can still be opened: not once a question is on the desk.
+      if (!['sign', 'pile', 'list'].includes(st().order?.step)) return;
       office?.pile?.setLive(true);
       orderThought(ORDER_THOUGHTS.forms);
       if (!uprightPhone()) return;
@@ -1447,6 +1451,9 @@ bus.on('ORDER_LAST', () => {
 bus.on('DAY_STARTED', () => { closeOrderCards(); office?.order?.stop(); office?.pile?.clear(); office?.pile?.setLive(false); });
 // The run is over (the epilogue or the closing notice, also by a Judge jump): no order goes on [R18].
 bus.on('RUN_FINISHED', () => { closeOrderCards(); office?.order?.stop(); });
+// The line dies with the order open (the last life lost while the question is typed): the order dies
+// with it, so no heartbeat or stuttering lamp goes on under the dead line and its notice [R5.5].
+bus.on('GAME_OVER', () => { clearTimeout(formsTimer); closeOrderCards(); office?.order?.stop(); });
 
 // ---- Kiroween Judge mode [R13] ------------------------------------------------
 
@@ -1695,7 +1702,8 @@ options = mountOptions(document.body, {
   },
   inRun: () => st().screen !== 'start',
   // Esc puts a morning's close-up away, or skips the story or a cutscene, without opening Options [R20.7, R17.5].
-  escapeTaken: () => !!morningUi?.open || !!cutscene || !!story || !!epilogue,
+  // The order's cards take it too: it puts them back, or on a phone, where they stay, does nothing [R18.4].
+  escapeTaken: () => !!morningUi?.open || !!cutscene || !!story || !!epilogue || !!pileSheet || !!orderList || !!orderConfirm,
   handLine,
   onForgetHand: () => { hand.forget(); data = setHand(data, null); store.save(data); showHand(); return handLine(); },
   onEndGame: () => game.dispatch({ type: 'END_GAME' }),

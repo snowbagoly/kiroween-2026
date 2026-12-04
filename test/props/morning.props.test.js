@@ -19,8 +19,8 @@ function playDay(g) {
   }
 }
 
-function afterNightOne({ s, m, skip, judge }) {
-  const g = createGame({ data: never(), seed: s, story: true, skipStory: () => skip, judge });
+function afterNightOne({ s, m, judge }) {
+  const g = createGame({ data: never(), seed: s, story: true, judge });
   g.dispatch({ type: 'PICK_MODE', mode: m });
   if (g.state.screen === 'storyOffer') g.dispatch({ type: 'STORY_CHOICE', choice: 'skip' });
   playDay(g);
@@ -28,10 +28,10 @@ function afterNightOne({ s, m, skip, judge }) {
   return g;
 }
 
-test('R20.1, R20.12, R13.5: the morning comes only in Night Shift, with the story on, outside Judge mode', () => {
-  fc.assert(fc.property(seed, mode, fc.boolean(), fc.boolean(), (s, m, skip, judge) => {
-    const g = afterNightOne({ s, m, skip, judge });
-    const want = m === 'night' && !skip && !judge;
+test('R20.1, R20.12, R13.5: the morning comes only in Night Shift, outside Judge mode', () => {
+  fc.assert(fc.property(seed, mode, fc.boolean(), (s, m, judge) => {
+    const g = afterNightOne({ s, m, judge });
+    const want = m === 'night' && !judge;
     assert.equal(g.state.screen, want ? 'morning' : 'dayIntro');
     if (!want) assert.equal(g.state.day, 2);
   }), RUNS);

@@ -6,6 +6,7 @@ import { MORNINGS, ARC_SLIDES, VANE_NOTES, morningAfter } from '../src/story/arc
 import { tapeScene, TAPE_SLIDE_PIECES } from '../src/story/slides/tape.js';
 import { dawnLetterScene } from '../src/story/slides/dawn-letter.js';
 import { createGame, FAULT_GRACE_MS } from '../src/core/game.js';
+import { HANDLING } from '../src/story/ambience.js';
 import { defaultData } from '../src/core/settings.js';
 
 const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
@@ -26,8 +27,8 @@ function playDay(g) {
 }
 
 // A Night Shift run with the story on, past the story offer, at the end of Day 1.
-function afterNightOne({ mode = 'night', skipStory = false, judge = false } = {}) {
-  const g = createGame({ data: never(), story: true, skipStory: () => skipStory, judge, seed: 5 });
+function afterNightOne({ mode = 'night', judge = false } = {}) {
+  const g = createGame({ data: never(), story: true, judge, seed: 5 });
   g.dispatch({ type: 'PICK_MODE', mode });
   if (g.state.screen === 'storyOffer') g.dispatch({ type: 'STORY_CHOICE', choice: 'skip' });
   playDay(g);
@@ -71,7 +72,7 @@ test('morning 1: the desk, its things, the lock in the drawer and the notes insi
     assert.ok(t.area, t.id);
     for (const { x, y, w, h } of [t.area].flat()) assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1600 && y + h <= 900, `${t.id} lies in slide 6`);
   }
-  assert.deepEqual(d.riddle, { kind: 'lock', thing: 'drawer', answer: '1411', digits: 4 });
+  assert.deepEqual(d.riddle, { kind: 'lock', thing: 'drawer', answer: '1411', digits: 4, sound: 'drawerOpen', wrongSound: 'drawer' });
   // The logbook gives the key, the calendar the day [R20.9].
   // The clue chain: the log says it is a date he never forgets, the letter whose and where, the photo when.
   assert.match(thing('logbook').closeUp.lines.at(-1), /the one day I never forget/);
@@ -143,8 +144,8 @@ test('game: the cutscene played unsolved (`?morning=1&cutscene`) is marked skipp
   assert.equal(g.state.day, 2);
 });
 
-test('game: no morning in Day Shift, with the story always skipped, or in Judge mode [R20.1, R20.12, R13.5]', () => {
-  for (const opts of [{ mode: 'day' }, { skipStory: true }, { judge: true }]) {
+test('game: no morning in Day Shift or in Judge mode [R20.1, R20.12, R13.5]', () => {
+  for (const opts of [{ mode: 'day' }, { judge: true }]) {
     const g = afterNightOne(opts);
     assert.equal(g.state.screen, 'dayIntro', JSON.stringify(opts));
     assert.equal(g.state.day, 2);
@@ -223,6 +224,18 @@ test('morning 1: the cutscene slides are in the story player, and every close-up
   assert.match(closeUpHtml(thing('clock').closeUp), /class="clock"/);
   assert.match(closeUpHtml(thing('key').closeUp), /class="cu-thought"/);
   assert.ok(VANE_NOTES.every((l) => closeUpHtml({ kind: 'notes', lines: VANE_NOTES }).includes(l)));
+});
+
+test('morning: the drawer\'s page is the log\'s ruled paper, in his shaking hand, torn on its left [R20.9]', async () => {
+  const { closeUpHtml, tornEdge } = await import('../src/office/morning.js');
+  const html = closeUpHtml({ kind: 'notes', lines: VANE_NOTES });
+  assert.match(html, /class="cu-page chaos cu-notes"/);
+  assert.equal((html.match(/class="shaky"/g) ?? []).length, VANE_NOTES.length);
+  // The same tear every time; only its left side wanders, within the bounds asked for.
+  assert.equal(tornEdge(5, 2, 12), tornEdge(5, 2, 12));
+  const xs = [...tornEdge(5, 2, 12).matchAll(/([\d.]+)px/g)].map((m) => Number(m[1]));
+  assert.ok(xs.length > 30 && xs.every((x) => x >= 2 && x <= 12));
+  assert.match(tornEdge(5, 2, 12), /^polygon\(100% 0%, 100% 100%, /);
 });
 
 test('morning: the wall clock\'s hands for the morning\'s time [R20.6]', async () => {
@@ -762,4 +775,13 @@ test('morning 2: the cutscene tape holds WHO, then the three pieces found on the
   assert.match(letter, /Dearest Ada,/);
   assert.match(letter, /Miss Ada/);
   assert.doesNotMatch(letter, /NaN|undefined/);
+});
+
+test('morning: every thing has a sound of its own, and every sound named is one the ambience makes', () => {
+  for (const [n, d] of Object.entries(MORNINGS)) {
+    const named = [d.riddle.sound, d.riddle.wrongSound, ...d.things.flatMap((t) => [t.sound, t.closeUp.gives?.sound])].filter(Boolean);
+    for (const t of d.things) assert.ok(t.sound, `morning ${n}: ${t.id} has a sound`);
+    for (const name of named) assert.equal(typeof HANDLING[name], 'function', `morning ${n}: ${name}`);
+  }
+  for (const name of ['paper', 'scrap', 'wheel']) assert.equal(typeof HANDLING[name], 'function', name); // named in office/morning.js
 });

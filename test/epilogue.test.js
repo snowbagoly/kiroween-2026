@@ -22,8 +22,8 @@ function playDay(g) {
 }
 
 // A whole run, the mornings passed straight to their cutscenes, to the end of Day 3.
-function toEndOfDay3({ mode = 'night', skipStory = false } = {}) {
-  const g = createGame({ data: never(), story: true, skipStory: () => skipStory, seed: 5 });
+function toEndOfDay3({ mode = 'night' } = {}) {
+  const g = createGame({ data: never(), story: true, seed: 5 });
   g.dispatch({ type: 'PICK_MODE', mode });
   if (g.state.screen === 'storyOffer') g.dispatch({ type: 'STORY_CHOICE', choice: 'skip' });
   for (let day = 1; day <= 3; day++) {
@@ -51,12 +51,10 @@ test('epilogue: after Day 3 in Night Shift, then the closing notice [R20.11, R8.
   assert.equal(g.state.screen, 'start');
 });
 
-test('epilogue: never in Day Shift or with the story always skipped, but Judge mode keeps it [R20.1, R20.12, R13.5]', () => {
-  for (const opts of [{ mode: 'day' }, { skipStory: true }]) {
-    const g = toEndOfDay3(opts);
-    g.dispatch({ type: 'NEXT_DAY' });
-    assert.equal(g.state.screen, 'closing', JSON.stringify(opts));
-  }
+test('epilogue: never in Day Shift, but Judge mode keeps it [R20.1, R20.12, R13.5]', () => {
+  const g = toEndOfDay3({ mode: 'day' });
+  g.dispatch({ type: 'NEXT_DAY' });
+  assert.equal(g.state.screen, 'closing');
   const j = createGame({ data: never(), story: true, judge: true, seed: 5 });
   j.dispatch({ type: 'PICK_MODE', mode: 'night' });
   j.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3 });

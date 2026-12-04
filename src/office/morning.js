@@ -36,11 +36,13 @@ export const INK_FILTERS = `<svg width="0" height="0" style="position:absolute" 
     ${k >= 3 ? `<feMorphology in="ragged" operator="dilate" radius="${((k - 2) * 0.22).toFixed(2)}"/>` : ''}
   </filter>`).join('')}</defs></svg>`;
 
-export function shakyLines(lines) {
+// `from` and `to` set how bad the hand is on the first line and on the last; `seed` gives another page
+// its own wobble.
+export function shakyLines(lines, { from = 0, to = 1, seed: start = 7 } = {}) {
   const last = Math.max(1, lines.length - 1);
   return lines.map((line, i) => {
-    const c = i / last;
-    let seed = i * 131 + 7;
+    const c = from + (to - from) * (i / last);
+    let seed = i * 131 + start;
     const wobble = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
     const plain = line.replace(/~~[^~]*~~\s*/g, '');
     if (c === 0) return `<p>${cardText(plain)}</p>`;
@@ -59,6 +61,23 @@ export function shakyLines(lines) {
     const level = Math.round(c * (INK_LEVELS - 1));
     return `<p class="shaky" style="--c: ${c.toFixed(2)}; --tilt: ${i % 2 ? -1.2 : 1.5}deg${level ? `; filter: url(#cu-ink-${level})` : ''}"><span class="cu-sr">${cardText(plain)}</span><span aria-hidden="true">${words.join(' ')}${spots}</span></p>`;
   }).join('');
+}
+
+// A page's left edge where it was torn from the log's binding: a clip-path polygon whose left side
+// wanders between `min` and `max` px in from the edge, from a seed, so it tears the same every time.
+// The paler paper just inside the tear (the torn fibres) is the same tear a few px further out.
+export function tornEdge(seed, min, max) {
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // The tear wanders in and out, with now and then a sharp little bite.
+  let x = (min + max) / 2;
+  const step = () => {
+    x = Math.min(max, Math.max(min, x + (rand() - 0.5) * (max - min) * (rand() < 0.15 ? 1.6 : 0.6)));
+    return `${x.toFixed(1)}px`;
+  };
+  const left = [];
+  for (let y = 100; y > 0; y -= 0.8 + rand() * 2.2) left.push(`${step()} ${y.toFixed(1)}%`);
+  left.push(`${step()} 0%`);
+  return `polygon(100% 0%, 100% 100%, ${left.join(', ')})`;
 }
 
 // The wall clock's hands for a time of day, in degrees.
@@ -199,7 +218,10 @@ export function closeUpHtml(closeUp) {
     // The photograph behind the clock's card: its face, and its back in his hand [R20.9].
     case 'photo': return `${title}<div class="cu-photo"><div class="photo-front">${svgOf(PORTRAIT, 'role="img" aria-label="A photograph: a young woman laughing, a man beside her, a birthday cake on the table"')}</div>
       <div class="photo-back" aria-label="On the back">${cardLines(closeUp.back ?? [])}</div></div>${thought}`;
-    case 'notes': return `${title}<div class="cu-notes">${cardLines(closeUp.lines)}</div>${thought}`;
+    // The page he tore out of the log and locked away: the log's ruled paper, torn along its left edge,
+    // in his hand as it was by then, already going, and worst on the last line [R20.9].
+    case 'notes': return `${title}<div class="cu-sheet"><div class="cu-torn" style="clip-path: ${tornEdge(3, 0, 9)}">
+      <div class="cu-page chaos cu-notes" style="clip-path: ${tornEdge(11, 2, 13)}">${shakyLines(closeUp.lines, { from: 0.3, to: 0.8, seed: 59 })}</div></div></div>${thought}`;
     // Vane's last note, tucked in the office window's frame, in a hand gone ragged [R20.10].
     case 'note': return `${title}<div class="cu-note" style="filter: url(#cu-ink-3)">${cardLines(closeUp.lines)}</div>${thought}`;
     // Something he left on the marsh: its picture, what is written on it, and the thought [R20.10].
@@ -285,7 +307,7 @@ const phoneLike = () => globalThis.matchMedia?.('(pointer: coarse), (max-width: 
 const MORNING_SCENES = { office: () => officeScene('mo'), marsh: () => marshScene('mm') };
 const morningScene = (name, cls) => MORNING_SCENES[name]().replace('class="slide"', `class="slide shown morning-scene ${cls}"`).replace('xMidYMid slice', 'xMidYMid meet');
 
-export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {}, onUnlock = () => {}, onAnswer = () => {}, onCutscene = () => {}, onRustle = () => {}, onKeyTurn = () => {}, onScene = () => {}, onPencil = () => {}, onLinger = () => {}, onListen = () => {}, dateMs = DATE_CARD_MS } = {}) {
+export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {}, onUnlock = () => {}, onAnswer = () => {}, onCutscene = () => {}, onSound = () => {}, onKeyTurn = () => {}, onScene = () => {}, onPencil = () => {}, onLinger = () => {}, onListen = () => {}, dateMs = DATE_CARD_MS } = {}) {
   const sceneName = data.scene ?? 'office';
   // A morning with a `note` opens on it over the office, and its button goes on to the scene [R20.10].
   parent.insertAdjacentHTML('beforeend', `<section class="morning${data.note ? ' at-note' : ''}" data-scene="${sceneName}" aria-label="${cardText(data.label ?? 'The morning: the office by daylight')}">${PAINTS}${INK_FILTERS}
@@ -317,7 +339,7 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
     dateCard.classList.add('gone');
     root.classList.add('awake');
     // The note comes up just after the room, so the key that woke the room does not press its button.
-    if (data.note && atNote) timers.push(setTimeout(() => { if (atNote && !open && !gone) showCard(NOTE, data.note); }, NOTE_MS));
+    if (data.note && atNote) timers.push(setTimeout(() => { if (atNote && !open && !gone) showCard(NOTE, data.note, 'paper'); }, NOTE_MS));
   };
   // The note: a close-up of no thing in the scene. Put away, by its button, Esc or a click, it goes on.
   const NOTE = { id: ':note' };
@@ -415,13 +437,15 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
     if (gone) return;
     showRoom();
     onLook(t.id);
-    showCard(t, closeUpOf(t));
+    showCard(t, closeUpOf(t), t.sound ?? 'paper');
   }
 
   // What a thing shows now (morningCloseUp) [R20.9, R20.10].
   function closeUpOf(t) { return morningCloseUp(data, t, { solved, items, unlocked }); }
 
-  function showCard(t, cu) {
+  // `sound`: what is heard as the card comes up (HANDLING in story/ambience.js); none when the card
+  // only changes under the player's hands, as when a thing is taken from it.
+  function showCard(t, cu, sound) {
     clearTimeout(unlocking);
     unlocking = null;
     open = t;
@@ -435,10 +459,10 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
       ${cu.kind === 'lock' ? '' : `<p class="cu-buttons">${tryWord}${cu.behind ? `<button type="button" class="cu-behind">${cardText(cu.behind.action)}</button>` : ''}${cu.gives ? `<button type="button" class="cu-take">${cardText(cu.gives.action)}</button>` : ''}${cu.unlock ? `<button type="button" class="cu-unlock">${cardText(cu.unlock.action)}</button>` : ''}${cu.listen ? `<button type="button" class="cu-listen">${cardText(cu.listen.action)}</button>` : ''}<button type="button" class="cu-close">${cardText(cu.action ?? data.close ?? 'Put it back')}</button></p>`}`;
     card.dataset.kind = cu.kind;
     layer.hidden = false;
-    onRustle();
+    if (sound) onSound(sound);
     card.querySelector('.cu-close')?.addEventListener('click', closeCard);
     // A second look at the same thing, such as behind the clock's card.
-    card.querySelector('.cu-behind')?.addEventListener('click', () => showCard(t, cu.behind));
+    card.querySelector('.cu-behind')?.addEventListener('click', () => showCard(t, cu.behind, 'paper'));
     // Listening at it: the sound, and the thought joins the card's own, once [R20.10].
     card.querySelector('.cu-listen')?.addEventListener('click', () => {
       onListen(t.id);
@@ -489,7 +513,7 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
   // moves on to the next. Enter or the button pulls the drawer.
   function wireLock() {
     const wheels = [...card.querySelectorAll('.wheel')];
-    const set = (w, v) => { const n = (v + 10) % 10; w.querySelector('b').textContent = n; w.setAttribute('aria-valuenow', n); };
+    const set = (w, v) => { const n = (v + 10) % 10; w.querySelector('b').textContent = n; w.setAttribute('aria-valuenow', n); onSound('wheel'); };
     const value = (w) => Number(w.getAttribute('aria-valuenow'));
     const tryIt = () => onAnswer(wheels.map(value).join(''));
     wheels.forEach((w, i) => {
@@ -575,11 +599,14 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
       showRoom();
       root.classList.add('solved');
       const t = data.things.find((x) => x.id === data.riddle.thing);
-      onRustle();
+      onSound(data.riddle.sound ?? 'paper');
       showCard(t, closeUpOf(t));
     },
     // A wrong copy gets its nudge; a copy tried before the tape is whole, the riddle's `missing` thought.
-    wrong(tries = 1, value = '', missing = false) { think(missing ? data.riddle.missing ?? '' : wrongThought(data, value, tries)); },
+    wrong(tries = 1, value = '', missing = false) {
+      if (!missing && data.riddle.wrongSound) onSound(data.riddle.wrongSound);
+      think(missing ? data.riddle.missing ?? '' : wrongThought(data, value, tries));
+    },
     // A thing was unlocked [R20.9]: on its open card the key slides into the keyhole and turns, the
     // case door swings open, and then the card shows what is inside, with the thought on turning it.
     unlocked(id) {
@@ -608,7 +635,9 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
       if (items.has(item)) return;
       items.add(item);
       svg.querySelectorAll(`[data-gives="${item}"]`).forEach((el) => el.remove()); // a scrap of tape
-      const thoughtOf = data.things.find((x) => x.closeUp.gives?.item === item)?.closeUp.gives.thought;
+      const gives = data.things.find((x) => x.closeUp.gives?.item === item)?.closeUp.gives;
+      const thoughtOf = gives?.thought;
+      onSound(gives?.sound ?? 'scrap');
       if (open && openCu?.gives?.item === item) {
         const cu = closeUpOf(open);
         showCard(open, thoughtOf ? { ...cu, thought: [...(cu.thought ?? []), thoughtOf] } : cu);

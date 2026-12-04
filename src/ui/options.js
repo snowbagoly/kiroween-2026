@@ -16,7 +16,6 @@ export function optionsHtml() {
       <label class="opt-row opt-check"><input type="checkbox" name="reduceFlashing"> Reduce flashing</label>
       <label class="opt-row opt-check"><input type="checkbox" name="captions"> Captions</label>
       <label class="opt-row opt-check"><input type="checkbox" name="showLivesNumber"> Show lives as a number</label>
-      <label class="opt-row opt-check"><input type="checkbox" name="skipStory"> Always skip the story</label>
       <label class="opt-row">Start with tutorial
         <select name="tutorial"><option value="ask">Ask on start</option><option value="never">Never</option></select></label>
       <div class="opt-row"><span class="hand-now"></span><button type="button" class="forget-hand-btn">Forget my hand</button></div>

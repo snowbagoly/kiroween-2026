@@ -73,9 +73,10 @@ export function createOrderScene(deps) {
 
   // The sign opens with its demand, tapped once in the player's own hand. Then the sign has been read
   // (`onSignRead`: the forms on the wall catch the light), and a moment later the advertisement begins.
+  // A question already on the desk (a quick pick, or a Judge's "Ask the right question") ends it there.
   async function demandStep() {
     const my = epoch;
-    const alive = () => running && epoch === my && !talking;
+    const alive = () => running && epoch === my && !talking && !hushed;
     await tapOut(ORDER_DEMAND, { write: (t) => card?.demand(t) }, { hand: deps.lineHand(), speed: 1, alive });
     if (!alive()) return;
     deps.onSignRead?.();
@@ -293,12 +294,14 @@ export function createOrderScene(deps) {
       card.clearAnswers();
       for (const a of attempts) {
         await wait(700);
+        if (!alive()) return;
         const line = card.line({ hand: a.hand });
         await tapOut(a.text, line, { hand: a.hand === 'vane' ? VANE_HAND : null, speed: a.speed * ATTEMPT_PACE, upTo: a.cut, alive });
         if (!alive()) return;
         line.breakOff(a.from);
         await wait(900);
       }
+      if (!alive()) return;
       // Dead, in the middle of a letter: one lone dot, and nothing after it.
       deps.tap('E', { speed: 0.45, level: 0.25 });
       await wait(260);
@@ -311,7 +314,8 @@ export function createOrderScene(deps) {
       deps.light.nearer(0);
       deps.letter?.light(false);
       // The heart slows and stops; the light comes back.
-      for (const ms of [1100, 1500, 2000]) { await wait(ms); heartbeat(deps.engine, { level: 0.25 }); }
+      // A Judge's skip from here on has done the rest itself (skipToEnd): nothing more of this plays.
+      for (const ms of [1100, 1500, 2000]) { await wait(ms); if (!alive()) return; heartbeat(deps.engine, { level: 0.25 }); }
       zoomOut();
       deps.light.dimAround(0, []);
       deps.thought(thought);
@@ -324,11 +328,12 @@ export function createOrderScene(deps) {
       released = true;
       dim();
       deps.onRelief?.();
+      keeping = false; // the night has let go: nothing is left for a Judge to skip
       await wait(600);
+      if (!alive()) return;
       deps.thought(relief);
       await wait(5500);
       if (!alive()) return;
-      keeping = false;
       running = false;
       deps.onStopped();
     },

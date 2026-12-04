@@ -274,6 +274,9 @@ Phase 8 (T47 to T53 and T59 to T62, with T44) tells the story across the three n
 - [ ] **T29. Statistics and polish pass**
   Needs: T13. Check wording of every screen, game-over feel, galvanometer tremble, flicker strength, and Day 1 calm start.
   Done when: one full play in each mode feels right to the team. [R6.7, R8]
+  Fixed so far:
+  - "THE LINE IS DEAD" is typed where it stays; it no longer jumps up when the dismissal notice shows. [R5.5, design 4]
+  - The dots and dashes of "THE LINE IS DEAD" show under each letter as the sounder taps them. [R5.5, design 4]
 
 - [ ] **T30. Publish and repository**
   Needs: T28. Build `dist/index.html` (with its tab icon, an inline SVG: done), publish to a public link, write the README (problem, audience, how to play, how to open Judge mode), confirm the license and that `.kiro/` is committed.
