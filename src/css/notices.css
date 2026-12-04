@@ -79,8 +79,9 @@
 
 /* The line is dead (Night Shift): darkness, the dead line's words, then the notice [R5.5]. */
 .card-layer.dead-line { background: #000; flex-direction: column; gap: 5vh; }
-.card-layer.dead-line .card.notice { display: none; }
-.card-layer.dead-line.noticed .card.notice { display: block; }
+/* The notice keeps its place while hidden, so the words are typed where they stay [R5.5]. */
+.card-layer.dead-line .card.notice { visibility: hidden; }
+.card-layer.dead-line.noticed .card.notice { visibility: visible; }
 .dead-words {
   margin: 0;
   min-height: 1.3em;
@@ -90,14 +91,25 @@
   color: #cfc6ad;
   text-shadow: 0 0 26px rgb(207 198 173 / .35);
 }
-.dead-words span { display: inline-block; rotate: var(--tilt, 0deg); translate: 0 var(--drop, 0px); animation: surface 1.6s ease-out both; }
-.dead-words .space { width: .45em; }
+.dead-word { display: inline-block; white-space: nowrap; }
+.dead-words .space { display: inline-block; width: .45em; }
+/* A letter over its Morse. The Morse takes no width, so the letters keep their spacing [R5.5]. */
+.dead-letter { display: inline-flex; flex-direction: column; align-items: center; vertical-align: top; rotate: var(--tilt, 0deg); translate: 0 var(--drop, 0px); }
+.dead-letter .glyph { visibility: hidden; }
+.dead-letter .glyph.on { visibility: visible; animation: surface 1.6s ease-out both; }
+.dead-letter .code { display: flex; justify-content: center; align-items: center; gap: max(.045em, 2px); width: 0; height: max(.3em, 8px); }
+.dead-letter .code i { flex: none; width: max(.07em, 3px); height: max(.07em, 3px); border-radius: 50%; background: currentColor; box-shadow: 0 0 .12em rgb(207 198 173 / .45); visibility: hidden; transform-origin: left; }
+.dead-letter .code i.dash { width: max(.2em, 9px); border-radius: max(.035em, 1.5px); }
+/* A dot or dash shows as it is tapped; a dash grows for as long as it is held. */
+.dead-letter .code i.on { visibility: visible; animation: tapped var(--hold, 120ms) linear both; }
+.dead-words.all .glyph, .dead-words.all .code i { visibility: visible; animation: none; }
 @keyframes surface {
   from { opacity: 0; filter: blur(12px); scale: 1.35; }
   45% { opacity: 1; }
   to { opacity: .85; filter: blur(0); scale: 1; }
 }
+@keyframes tapped { from { scale: 0 1; } to { scale: 1 1; } }
 .card-layer.dead-line.noticed .dead-words { animation: dead-flicker 7s infinite steps(1); }
 @keyframes dead-flicker { 0%, 100% { opacity: 1; } 38% { opacity: .55; } 39% { opacity: 1; } 73% { opacity: .8; } 74% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .dead-words span, .card-layer.dead-line.noticed .dead-words { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dead-letter .glyph.on, .dead-letter .code i.on, .card-layer.dead-line.noticed .dead-words { animation: none; } }
 html.calm .card-layer.dead-line.noticed .dead-words { animation: none; }

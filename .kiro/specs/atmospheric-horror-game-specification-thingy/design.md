@@ -148,7 +148,7 @@ The game clock ticks (`TICK`) in `playing`, `messageDone` and `waiting` (`CLOCK_
 
 **The dawn** is not a screen of its own. On `DAWN` the game goes to `dayStats` at once, and `main.js` (Night Shift only) plays the dawn in the office: the `at-dawn` class, the lamp out, the bell striking six. It shows the notice 6 s later, while the bell is still striking, and a robin sings at 10.5 s and 14 s. In Day Shift the notice comes straight away.
 
-**Game over** is played by `main.js`: the snap, the figure, the dark and "THE LINE IS DEAD" in the player's hand, then the notice from `ui/screens.js`.
+**Game over** is played by `main.js`: the snap, the figure, the dark and "THE LINE IS DEAD" in the player's hand, then the notice from `ui/screens.js`. The whole line and the notice are on the page from the start but hidden, so they already take their space: the words appear where they stay and do not move up when the notice shows. Under each letter its dots and dashes show as the sounder taps them (a dash grows for as long as it is held), and the letter surfaces as it ends.
 
 Skipping rules: `storyOffer` and `story` are skipped when "Always skip the story" is on, and in Judge mode [R13.5]. `morning` and `epilogue` follow the same rules, and only come in Night Shift [R20.1, R20.12]; Judge mode reaches them by Jump to day. `tutorialDialog` is skipped in Judge mode and when the tutorial setting is "Never".
 

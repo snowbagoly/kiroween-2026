@@ -146,6 +146,9 @@ const SHOTS = [
       setTimeout(() => window.__nightShift.lastWarning(), 600); return '.room-window.watched';`,
     wait: 8000,
   },
+  // Mid-way through "THE LINE IS DEAD": the words already stand where they stay with the notice [R5.5].
+  { name: '06-game-over-typing', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' }); setTimeout(() => ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }), 600)`, wait: 9500 },
+  { name: '06-game-over-phone', width: 390, height: 844, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' }); setTimeout(() => ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }), 600)`, wait: 2500, key: '.dead-line' },
   { name: '06-game-over', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' }); setTimeout(() => ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }), 600)`, wait: 2500, key: '.dead-line' },
   // The day card with its date [R9.8]: "Restart this day" after a game over brings it back.
   { name: '90-day-card', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' }); setTimeout(() => { ${g}.dispatch({ type: 'JUDGE_FORCE_GAMEOVER' }); ${g}.dispatch({ type: 'RESTART_DAY' }); }, 600)`, wait: 2500 },

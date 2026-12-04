@@ -636,7 +636,7 @@ function lineDies() {
 
 // ---- the endings [R5.5, R9.9] ------------------------------------------------
 // The line dies (Night Shift): darkness and silence, then the sounder taps out
-// "THE LINE IS DEAD" by itself in the player's own hand, each letter surfacing as it ends, and then
+// "THE LINE IS DEAD" by itself in the player's own hand, its Morse showing as it is tapped and each letter surfacing as it ends, and then
 // the dismissal notice. A key or a click skips to the notice.
 const DEAD_MESSAGE = 'THE LINE IS DEAD';
 const DARKNESS_MS = 2600;
@@ -656,8 +656,8 @@ function deadLine() {
     deadTimers = [];
     window.removeEventListener('keydown', skip, { capture: true });
     if (layer.classList.contains('noticed')) return;
-    // Skipped: the whole message stands there at once.
-    words.innerHTML = [...DEAD_MESSAGE].map((c) => (c === ' ' ? '<span class="space"></span>' : `<span style="animation: none">${c}</span>`)).join('');
+    // Skipped: the whole message and its Morse stand there at once.
+    words.classList.add('all');
     layer.classList.add('noticed');
     layer.querySelector('[data-action]')?.focus();
   };
@@ -669,21 +669,27 @@ function deadLine() {
   };
   window.addEventListener('keydown', skip, { capture: true });
   layer.addEventListener('pointerdown', skip);
+  // The whole line is laid out at once but hidden, so nothing moves while it is typed. Under each
+  // letter its dots and dashes show as the sounder taps them; the letter surfaces as it ends [R5.5].
+  words.innerHTML = DEAD_MESSAGE.split(' ').map((word) => `<span class="dead-word">${[...word].map((c) =>
+    `<span class="dead-letter" style="--tilt: ${(Math.random() * 8 - 4).toFixed(1)}deg; --drop: ${(Math.random() * 10 - 5).toFixed(1)}px">`
+    + `<span class="glyph">${c}</span><span class="code" aria-hidden="true">${[...MORSE[c]].map((s) => `<i class="${s === '.' ? 'dot' : 'dash'}"></i>`).join('')}</span></span>`,
+  ).join('')}</span>`).join('<span class="space"> </span>');
   const handS = { dot: hand.dot / 1000, dash: hand.dash / 1000, gap: hand.unit / 1000 };
+  const letters = [...words.querySelectorAll('.dead-letter')];
   let at = DARKNESS_MS;
+  let n = 0;
   for (const c of DEAD_MESSAGE) {
-    if (c === ' ') { at += hand.letterGap * 1.4; deadTimers.push(setTimeout(() => words.insertAdjacentHTML('beforeend', '<span class="space"></span>'), at)); continue; }
-    const pattern = MORSE[c];
-    const len = [...pattern].reduce((n, s) => n + (s === '.' ? hand.dot : hand.dash) + hand.unit, 0);
+    if (c === ' ') { at += hand.letterGap * 1.4; continue; }
+    const letter = letters[n++];
     deadTimers.push(setTimeout(() => playLetter(audio, c, { hand: handS, lead: 0.01 }), at));
-    at += len;
-    deadTimers.push(setTimeout(() => {
-      const span = document.createElement('span');
-      span.textContent = c;
-      span.style.setProperty('--tilt', `${(Math.random() * 8 - 4).toFixed(1)}deg`);
-      span.style.setProperty('--drop', `${(Math.random() * 10 - 5).toFixed(1)}px`);
-      words.append(span);
-    }, at));
+    for (const sym of letter.querySelectorAll('.code i')) {
+      const ms = sym.classList.contains('dot') ? hand.dot : hand.dash;
+      sym.style.setProperty('--hold', `${ms}ms`);
+      deadTimers.push(setTimeout(() => sym.classList.add('on'), at + 10));
+      at += ms + hand.unit;
+    }
+    deadTimers.push(setTimeout(() => letter.querySelector('.glyph').classList.add('on'), at));
     at += hand.letterGap;
   }
   deadTimers.push(setTimeout(notice, at + NOTICE_DELAY_MS));
