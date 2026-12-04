@@ -423,7 +423,7 @@ The panel is for judges, not for debugging (cleaned up on 03.12.2026, T56). `jud
   | Morning 1 | `JUDGE_MORNING { n: 1 }`: the nights before it count as played, with sample numbers |
   | Night 2: receiving | `JUDGE_JUMP_DAY { day: 2, mode: 'night' }` |
   | Morning 2 | `JUDGE_MORNING { n: 2 }` |
-  | Night 3: the order | `JUDGE_ORDER { step: 'receive' }`: Day 3's order on the desk, its six forms on the pile [R18.9] |
+  | Night 3: the order | `JUDGE_ORDER { step: 'receive' }`: Day 3's order on the desk, from its first message; "Skip" counts a message as done and piles its form [R18.9, R13.3c] |
   | Dawn | `JUDGE_DAWN` on the night on the desk (Night 1 first if none), then the notice with sample numbers |
   | Epilogue | `JUDGE_JUMP_DAY { day: 'epilogue' }`, always Night Shift [R20.11] |
   | Game over | `JUDGE_FORCE_GAMEOVER` [R13.3f] |

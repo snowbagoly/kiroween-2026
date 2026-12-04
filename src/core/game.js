@@ -463,7 +463,12 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       if (s.screen === 'morning') { if (s.morning.rules.solve()) emit('MORNING_SOLVED', { n: s.morning.n, judge: true }); return; }
       // Vane's last telegram is sent, not skipped past: the order must end for the dawn to come [R18.6].
       if (s.screen === 'playing' && message()?.extra) finishMessage();
-      else if (s.screen === 'playing' || s.screen === 'messageDone') nextMessage();
+      else if (s.screen === 'playing') {
+        // A skipped message counts as done, in the stats, on the pile and for the order's sign [R13.3c, R18.9].
+        s.pos = message().letters.length;
+        finishMessage();
+        if (s.screen === 'messageDone') nextMessage();
+      } else if (s.screen === 'messageDone') nextMessage();
       else if (s.screen === 'waiting' && s.clock && s.msgIndex < s.messages.length) for (const ev of s.clock.bring(s.msgIndex)) arrived(ev);
     },
     JUDGE_LIVES(e) {
@@ -500,7 +505,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       emit('DAY_ENDED', { day: s.day, stats, sample: true });
       go('dayStats');
     },
-    // The order in one click [R18.9]: `receive` puts it on the desk (Day 3's 4th message), `sign` opens it
+    // The order in one click [R18.9]: `receive` starts Day 3 on its first message, `sign` opens it
     // at once with the day's work done and the six forms on the pile, `list` finds all four words, `ask`
     // picks the question of `word` (LOVE if none) and puts it on the desk to be typed.
     JUDGE_ORDER(e) {
@@ -522,9 +527,10 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         s.done = i;
         s.msgIndex = i;
       };
+      // Day 3 from its first message: nothing is skipped behind the judge's back. "Skip" counts a message as
+      // done and puts its form on the pile, so the pile only holds what the judge went through [R18.9].
       if (e.step === 'receive') {
         toDay3();
-        doneTo(Math.max(0, s.messages.findIndex((m) => m.order)));
         startMessage();
         return;
       }

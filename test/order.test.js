@@ -284,15 +284,33 @@ test('order: at most once a run, Day 3 only, never in Day Shift [R18.8]', () => 
   assert.deepEqual(g.dispatch({ type: 'JUDGE_ORDER', step: 'sign' }), [], 'kept: no second sign');
 });
 
-test('order: Judge "receive it" puts the order on the desk as Day 3\'s 4th message, the earlier forms on the pile [R18.9, R18.1]', () => {
+test('order: Judge "Night 3: the order" starts Day 3 on its first message, nothing skipped; Skip counts a message as done and piles its form [R18.9, R13.3c]', () => {
   const g = createGame({ data: never(), judge: true, timed: true, seed: 4 });
   const ev = g.dispatch({ type: 'JUDGE_ORDER', step: 'receive' });
   assert.equal(g.state.screen, 'playing');
+  assert.equal(g.state.day, 3);
+  assert.equal(g.state.msgIndex, 0);
+  assert.equal(g.state.done, 0);
+  assert.equal(ev.filter((e) => e.type === 'PILE_ADD').length, 0, 'nothing on the pile the judge did not meet');
+  // Skip three messages: the three forms are done and on the pile, and the order is on the desk.
+  const skip = (log = []) => {
+    if (g.state.screen === 'waiting') log.push(...g.dispatch({ type: 'JUDGE_SKIP' })); // brings the next form in
+    log.push(...g.dispatch({ type: 'JUDGE_SKIP' }));
+    return log;
+  };
+  const log = [];
+  for (let i = 0; i < 3; i++) skip(log);
+  if (g.state.screen === 'waiting') log.push(...g.dispatch({ type: 'JUDGE_SKIP' }));
+  assert.equal(g.state.done, 3);
+  assert.equal(log.filter((e) => e.type === 'PILE_ADD').length, 3);
   assert.equal(g.state.message.order, true);
   assert.equal(g.state.message.hand, 'vane');
-  assert.equal(g.state.message.role, 'receive');
-  assert.equal(g.state.msgIndex, 3);
-  assert.equal(ev.filter((e) => e.type === 'PILE_ADD').length, 3);
+  // Skip all six: the sign comes, as if they were typed.
+  for (let i = 0; i < 3; i++) skip();
+  assert.equal(g.state.done, 6);
+  const sign = ticks(g, SIGN_DELAY_MS + 400);
+  assert.ok(sign.some((e) => e.type === 'ORDER_SIGN'));
+  assert.equal(g.state.carried.length, 6);
 });
 
 test('order: Judge "sign", "list" and "ask" go straight there, with all six forms on the pile [R18.9]', () => {
