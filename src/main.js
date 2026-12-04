@@ -29,7 +29,9 @@ import { mountBird, mountRainbow } from './office/daylight.js';
 import { mountForm, mountTape, wordStarts, formatTime } from './office/forms.js';
 import { mountLight } from './office/light.js';
 import { createOrderScene } from './director/order-scene.js';
-import { ORDER_THOUGHTS, isWordGap } from './director/order.js';
+import { ORDER_THOUGHTS } from './director/order.js';
+import { mountPile, mountPileSheet } from './office/pile.js';
+import { mountOrderList, mountOrderConfirm } from './office/order-list.js';
 import { playStory } from './story/intro.js';
 import { MORNINGS, ARC_SLIDES, EPILOGUE_SLIDES } from './story/arc.js';
 import { mountMorning } from './office/morning.js';
@@ -111,10 +113,6 @@ const st = () => game.state;
 const role = () => st().message?.role ?? 'send';
 const canPlay = () => st().screen === 'playing' && !options?.isOpen;
 const inTutorial = () => st().screen === 'tutorial' && !options?.isOpen;
-// The open order [R18.3]: the key and typed letters both write the question.
-const ordering = () => st().screen === 'order' && !options?.isOpen;
-let orderTyping = false; // the question is being typed: Space then parts the words, it keys nothing
-let lastKeyUpAt = -Infinity;
 let tone = null;
 let lastInputAt = -Infinity; // the last Space press or typed letter
 let tutor = null; // the tutorial sheets while the tutorial screen is open
@@ -130,8 +128,6 @@ const reader = createPressReader({
     return canPlay() && role() === 'send' ? st().message?.letters?.[st().pos] ?? null : null;
   },
   onPressStart: () => {
-    // In the open order, a long pause since the last letter is a space between words [R18.4].
-    if (ordering() && !orderTyping && st().order?.question && isWordGap(now() - lastKeyUpAt, hand.letterGap)) game.dispatch({ type: 'ORDER_SPACE' });
     lastInputAt = now();
     audio.unlock();
     tone = playTone(audio, nightRoom() ? { freq: KEY_TONE_HZ } : {}); // in the office, tuned to the waltz's Eb
@@ -140,7 +136,6 @@ const reader = createPressReader({
     game.dispatch({ type: 'INPUT', t: now() });
   },
   onPressEnd: ({ ms, symbol }) => {
-    lastKeyUpAt = now();
     tone?.stop();
     tone = null;
     if (desk) setKeyDown(desk.stage, false);
@@ -158,10 +153,9 @@ const reader = createPressReader({
     showHand();
     if (inTutorial() && tutor) { tutorResult(tutor.letter(r.letter)); return; }
     if (canPlay() && role() === 'send') game.dispatch({ type: 'LETTER', letter: r.letter ?? '?', t: now() });
-    else if (ordering() && r.letter) game.dispatch({ type: 'LETTER', letter: r.letter, t: now() }); // [R18.4]
   },
 });
-const keyEnabled = () => (canPlay() && role() === 'send') || (inTutorial() && tutor?.sheet?.kind === 'press') || (ordering() && !orderTyping);
+const keyEnabled = () => (canPlay() && role() === 'send') || (inTutorial() && tutor?.sheet?.kind === 'press');
 attachKeyboard(window, reader, { enabled: keyEnabled });
 
 // Tutorial keys: any key on the dial sheet, a typed letter on the listening sheet.
@@ -240,34 +234,10 @@ window.addEventListener('keydown', (e) => {
 // Ignored while a received letter is awaited.
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Backspace' || !office || options?.isOpen) return;
-  if (ordering()) { // in the open order it clears the question too [R18.4]
-    e.preventDefault();
-    reader.reset();
-    office.tape.tear();
-    orderTyping = false;
-    game.dispatch({ type: 'ORDER_CLEAR' });
-    return;
-  }
   if (role() === 'receive' || (!canPlay() && !inTutorial())) return;
   e.preventDefault();
   reader.reset();
   office.tape.tear();
-});
-
-// The open order: a typed letter goes onto the question line; while typing, Space parts the words
-// [R18.4, design 19]. Enter sends the question; nothing else does, so a pause never cuts it short.
-window.addEventListener('keydown', (e) => {
-  if (!ordering() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-  if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); orderTyping = false; game.dispatch({ type: 'ORDER_SEND' }); return; }
-  if (e.target instanceof HTMLButtonElement) return;
-  const space = e.code === 'Space' || e.key === ' ';
-  if (space && orderTyping) { e.preventDefault(); lastInputAt = now(); game.dispatch({ type: 'ORDER_SPACE' }); return; }
-  if (space) { e.preventDefault(); return; } // the key has it; the page never scrolls
-  if (!/^[a-z]$/i.test(e.key) || reader.pressing) return;
-  e.preventDefault();
-  orderTyping = true;
-  lastInputAt = now();
-  game.dispatch({ type: 'LETTER', letter: e.key.toUpperCase(), t: now() });
 });
 
 // Keyboard safety net for cards: if nothing has focus while a card is up (focus can drop to the
@@ -507,6 +477,7 @@ const ACTIONS = {
   'next-message': { type: 'NEXT_MESSAGE' },
   'next-day': { type: 'NEXT_DAY' },
   'restart-day': { type: 'RESTART_DAY' },
+  'order-retry': { type: 'ORDER_RETRY' },
   'main-menu': { type: 'MAIN_MENU' },
 };
 
@@ -804,6 +775,8 @@ function buildDesk(s) {
     office.dread = createDread({ day: s.day });
   }
   const row = mountForm(office.formSpot);
+  // The pile of finished forms beside the spike: every night, inert until the sign [R18.1a].
+  if (!daylight) office.pile = mountPile(office.formSpot, { onOpen: () => game.dispatch({ type: 'ORDER_PILE_OPEN' }) });
   // The order on Day 3 (Night Shift) [R18.3]: what it does to the room, the sound and the card.
   if (!daylight) office.order = createOrderScene(orderDeps(row.el));
   office.hud.append(hud);
@@ -849,8 +822,10 @@ function renderRun(s) {
     dawnTimer = setTimeout(() => { if (st().screen === 'dayStats') renderRun(st()); }, dawnUntil - now());
     return;
   }
-  showCard(desk.layer, s.screen, { ...card, ...notice, day: s.day, mode: s.mode, office: !!office }, onAction);
+  showCard(desk.layer, s.screen, { ...card, ...notice, day: s.day, mode: s.mode, office: !!office, judge, asking: s.order?.phase === 'open' }, onAction);
   desk.layer.classList.remove('dead-line', 'noticed');
+  // After a wrong question the notice comes up in the dark, the lamp out [R18.7].
+  if (s.screen === 'orderLost') { office?.light?.reset(); director.stop(); recv.stop(); desk.layer.hidden = false; desk.layer.classList.add('dead-line', 'noticed'); }
   if (s.screen === 'gameOver' && nightRoom()) lineDies();
   scheduleNextMessage(s.screen);
   if (s.screen === 'playing') {
@@ -1317,7 +1292,7 @@ function orderDeps(form) {
     form,
     light: office.light,
     // The pools of light: the key, the codebook, Vane's notes and the letter to Ada [R18.3].
-    holes: () => [office?.office.querySelector('.station'), office?.codebookSpot.querySelector('.morse-chart'), office?.notes?.el, office?.letter?.el],
+    holes: () => [office?.office.querySelector('.station'), office?.codebookSpot.querySelector('.morse-chart'), office?.notes?.el, office?.letter?.el, office?.pile?.el],
     record: night.record,
     warp: (v) => night.setWarpFloor(Math.max(v, strainNow, dreadWarp)),
     letter: office.letter,
@@ -1336,37 +1311,79 @@ function orderDeps(form) {
     caption: (name) => captions.show(name),
     calm: () => reduceFlashing(),
     music: () => data.settings.music,
+    still: () => reduceMotion(),
+    muffle: (on) => audio.muffle(on),
     onStopped: () => game.dispatch({ type: 'ORDER_STOPPED' }),
+    onLost: () => game.dispatch({ type: 'ORDER_LOST_DONE' }),
   };
 }
-// The order card's "Send" button [R18.4]. It gives up focus at once, so the next Space keys, not clicks it.
-document.addEventListener('click', (e) => {
-  const send = e.target instanceof Element ? e.target.closest('.order-card .oc-send') : null;
-  if (!send || !ordering()) return;
-  send.blur();
-  orderTyping = false;
-  game.dispatch({ type: 'ORDER_SEND' });
-});
-bus.on('ORDER_SIGN', ({ thought }) => { orderTyping = false; office?.order?.open({ thought }); });
+// The pile, the forms laid out, the list and "Ask it ...?" are cards over the desk; the game decides which
+// one is up (`ORDER_PILE`, `ORDER_LIST`, `ORDER_PICK`) and the scene muffles the room behind them [R18.4].
+let pileSheet = null;
+let orderList = null;
+let orderConfirm = null;
+function closeOrderCards() {
+  pileSheet?.close();
+  orderList?.remove();
+  orderConfirm?.remove();
+  pileSheet = orderList = orderConfirm = null;
+  office?.order?.muffle(false);
+}
+const dayForms = () => st().messages.filter((m) => !m.extra);
+function showOrderList(rows) {
+  closeOrderCards();
+  orderList = mountOrderList(document.body, rows, {
+    onPick: (word) => game.dispatch({ type: 'ORDER_PICK', word }),
+    onClose: () => { orderList = null; game.dispatch({ type: 'ORDER_PILE_CLOSE' }); },
+  });
+  office?.order?.muffle(true);
+}
+function showOrderForms(found) {
+  closeOrderCards();
+  pileSheet = mountPileSheet(document.body, dayForms(), {
+    found,
+    onWord: (word) => game.dispatch({ type: 'ORDER_WORD', word }),
+    onClose: () => { pileSheet = null; game.dispatch({ type: 'ORDER_PILE_CLOSE' }); },
+  });
+  office?.order?.muffle(true);
+}
+bus.on('PILE_ADD', (m) => office?.pile?.add(m));
+bus.on('ORDER_SIGN', ({ thought }) => { office?.order?.open({ thought }); office?.pile?.setLive(true); });
 bus.on('ORDER_TICK', ({ pressure }) => office?.order?.pressure(pressure));
-bus.on('ORDER_LETTER', ({ question }) => office?.order?.question(question));
-bus.on('ORDER_CLEARED', () => { orderTyping = false; office?.order?.question(''); });
-bus.on('ORDER_ANSWER', ({ question, kind, text, thought, pressure }) => {
-  orderTyping = false;
-  office?.order?.pressure(pressure);
-  office?.order?.answer({ question, text, thought, ada: kind === 'ada' });
+bus.on('ORDER_PILE', ({ open, step, found, rows }) => {
+  if (!open) { closeOrderCards(); return; }
+  if (step === 'list') showOrderList(rows); else showOrderForms(found);
 });
-bus.on('ORDER_HINT', (h) => office?.order?.hint(h));
-bus.on('ORDER_KEPT', (k) => { orderTyping = false; office?.order?.kept(k); });
+bus.on('ORDER_LIST', ({ rows }) => showOrderList(rows));
+bus.on('ORDER_PICK', ({ word, question }) => {
+  orderConfirm?.remove();
+  orderConfirm = mountOrderConfirm(document.body, { word, question }, {
+    onYes: () => { orderConfirm = null; game.dispatch({ type: 'ORDER_CONFIRM' }); },
+    onNo: () => { orderConfirm = null; game.dispatch({ type: 'ORDER_BACK' }); },
+  });
+});
+// "Yes": the cards go, the card steps aside, and the question is on the form to key [R18.4a].
+bus.on('ORDER_TYPING', () => { closeOrderCards(); office?.order?.typing(true); });
+// The last letter is typed: the room zooms onto the card [R18.5].
+bus.on('ORDER_ASKED', ({ question }) => { reader.reset(); office?.order?.asked({ question }); });
+bus.on('ORDER_ANSWER', (a) => office?.order?.lost(a));
+bus.on('ORDER_KEPT', (k) => office?.order?.kept(k));
+// "Ask again" (Judge mode): the scene and the pile start again, at the list [R18.7].
+bus.on('ORDER_RETRIED', ({ rows }) => {
+  closeOrderCards();
+  office?.order?.open({});
+  office?.pile?.setLive(true);
+  showOrderList(rows);
+});
 // Vane's last telegram is handed in: the counter bell, no one there, and his pipe smoke [R18.6].
 bus.on('ORDER_LAST', () => {
   playBell(audio);
   captions.show('bell');
   office?.order?.last({ thought: ORDER_THOUGHTS.last });
 });
-bus.on('DAY_STARTED', () => { orderTyping = false; office?.order?.stop(); });
+bus.on('DAY_STARTED', () => { closeOrderCards(); office?.order?.stop(); office?.pile?.clear(); office?.pile?.setLive(false); });
 // The run is over (the epilogue or the closing notice, also by a Judge jump): no order goes on [R18].
-bus.on('RUN_FINISHED', () => { orderTyping = false; office?.order?.stop(); });
+bus.on('RUN_FINISHED', () => { closeOrderCards(); office?.order?.stop(); });
 
 // ---- Kiroween Judge mode [R13] ------------------------------------------------
 

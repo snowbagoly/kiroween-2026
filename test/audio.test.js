@@ -117,3 +117,30 @@ test('audio: the door knock is bright and short, with no boom under it', async (
   assert.ok(DOOR_MODES.every(([f, q]) => q / (Math.PI * f) < 0.02), 'each mode rings out in a few hundredths of a second');
   assert.ok(DOOR_KNOCK_GAP_S >= 0.18 && DOOR_KNOCK_GAP_S <= 0.3, 'a firm knock-knock');
 });
+
+test('audio: muffle puts a low-pass in front of the master, and it can be lifted [R18.3, design 19]', async () => {
+  const { MUFFLE_HZ, MUFFLE_OPEN_HZ, MUFFLE_DUCK } = await import('../src/audio/engine.js');
+  let filter = null;
+  const engine = createAudioEngine({
+    createContext: () => {
+      const ctx = fakeContext();
+      ctx.createBiquadFilter = () => { const n = { kind: 'filter', out: [], connect(x) { this.out.push(x); return x; }, disconnect() {}, frequency: { value: 0, target: 0, setTargetAtTime(x) { this.target = x; } } }; filter = n; return n; };
+      return ctx;
+    },
+  });
+  engine.muffle(true); // before the context: remembered, no crash
+  assert.equal(engine.muffled, true);
+  engine.unlock();
+  assert.equal(filter.frequency.value, MUFFLE_OPEN_HZ);
+  engine.muffle(true);
+  assert.equal(filter.frequency.target, MUFFLE_HZ);
+  assert.equal(engine.master.gain.target, MUFFLE_DUCK);
+  engine.muffle(false);
+  assert.equal(filter.frequency.target, MUFFLE_OPEN_HZ);
+  assert.equal(engine.master.gain.target, 1);
+  // A context with no filter node still works.
+  const plain = createAudioEngine({ createContext: () => fakeContext() });
+  plain.unlock();
+  plain.muffle(true);
+  assert.equal(plain.muffled, true);
+});

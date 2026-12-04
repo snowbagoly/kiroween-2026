@@ -245,6 +245,16 @@ export const MORNINGS = {
         },
       },
       {
+        // A page torn from his log, beside the boots: where it comes from, and what he made of it. The hint
+        // for HOME in the order; Vane's own guess, and it points at no question [R20.10, R20.2a].
+        id: 'bootspage', label: 'A page torn from a logbook, under a stone beside the boots', art: '.marsh-page', area: { x: 1108, y: 780, w: 88, h: 62 },
+        closeUp: {
+          kind: 'page', title: 'A page by the boots',
+          lines: ['17 Oct. Asked where it comes from. Mile nine, it said.', 'There is nothing at mile nine but a pole and some reeds. It never leaves the wire. I think this is its home.'],
+          thought: ['He wrote that almost kindly. That was only the 17th.'],
+        },
+      },
+      {
         // The thing took his hand and left the watch: it gives love back word for word, and never knew
         // what the watch was for [R20.2a].
         id: 'watch', label: 'A watch hanging from the pole’s step', art: '.marsh-watch', area: { x: 744, y: 380, w: 84, h: 130 },

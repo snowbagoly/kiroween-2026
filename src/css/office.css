@@ -398,18 +398,13 @@
 .office .oc-l { opacity: 0; transition: opacity .25s; }
 .office .oc-l.on { opacity: 1; }
 .office .order-card.failing .oc-advert { display: none; }
+.office .order-card[hidden] { display: none; }
 .office .oc-ask { display: flex; align-items: baseline; gap: 8px; margin: 0; }
 .office .oc-label { flex: none; font: 13px/1 "IM Fell English SC", serif; color: #3a2f22; }
 .office .oc-question {
   flex: 1; min-height: 1.25em; border-bottom: 1px solid rgb(42 47 110 / .55);
   font-size: 22px; letter-spacing: .06em; overflow-wrap: anywhere;
 }
-.office .oc-send {
-  flex: none; align-self: center; padding: 4px 10px; border: 0; border-radius: 2px; cursor: pointer;
-  font: 14px/1.1 "IM Fell English SC", serif; letter-spacing: .06em; color: #f1e7cf; background: #3a2f22;
-}
-.office .oc-send:disabled { opacity: .35; cursor: default; }
-.office .oc-send:focus-visible { outline: 2px solid #c9a35a; outline-offset: 2px; }
 .office .oc-answers { min-height: 3.6em; margin-top: 6px; }
 .office .oc-line { margin: 4px 0 0; font-size: 21px; line-height: 1.15; letter-spacing: .05em; overflow-wrap: anywhere; }
 .office .oc-line.hand-vane { color: var(--ink-vane); font-weight: 700; }
