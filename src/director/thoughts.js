@@ -9,8 +9,8 @@ export const FACT_CHANCE = 0.35; // a message with no fitting reaction gets a fa
 
 // Reactions to the message in front of him [R12.4a]. `fits(message)` says when one may show.
 export const REACTIONS = [
-  { id: 'rich-guy', trigger: 'long-message', text: 'Phew, that must be a rich guy!' },
-  { id: 'savings', trigger: 'cryptic-message', text: 'I understand that you want to spare some money, but this message makes no sense anymore.' },
+  { id: 'rich-guy', trigger: 'long-message', text: 'Someone has money to spare, paying by the word for all that.' },
+  { id: 'savings', trigger: 'cryptic-message', text: 'Saving pennies, I see. But I can barely make sense of this one.' },
   { id: 'so-many-words', trigger: 'long-message', text: 'That is a lot of words. Somebody really had to say all of that.' },
   { id: 'need-a-list', trigger: 'cryptic-message', text: 'RECD, YRS, INST... I am going to need a list of these.' },
 ];

@@ -21,7 +21,7 @@ export const FACTS = [
   },
   {
     id: 'sounder',
-    text: 'No beeping on a real line, the sounder clicks instead. I have to learn to hear the gaps.',
+    text: 'No tone on a real line. The sounder only clicks, so I have to learn to hear the gaps.',
   },
   {
     id: 'galvanometer',

@@ -69,6 +69,7 @@ test('screens: closing shows the run and the best stats', () => {
   const html = cardHtml('closing', { mode: 'night', totals: stats, best: stats });
   assert.ok(html.includes('THREE NIGHTS AT STATION 7 SERVED') && html.includes('Best Night Shift run'));
   assert.ok(!cardHtml('closing', { mode: 'day', totals: stats, best: null }).includes('Best Day Shift run'));
+  assert.ok(cardHtml('closing', { mode: 'day', totals: stats, best: null }).includes('THREE DAYS AT STATION 7 SERVED'));
 });
 
 test('screens: tutorial dialog buttons [R2.1a]', () => {
