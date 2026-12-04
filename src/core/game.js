@@ -343,6 +343,8 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   // The story between the nights: Night Shift only, never in Judge mode or with the story always
   // skipped [R20.1, R20.12, R13.5]. A morning is played only once it is built (story/arc.js).
   const storyOn = () => story && s.mode === 'night' && !judge && !skipStory();
+  // The epilogue is the one part of the story Judge mode keeps: a judge sees how it ends [R13.5, R20.11].
+  const epilogueOn = () => story && s.mode === 'night' && (judge || !skipStory());
 
   // The morning after night `n` [R20.6]. The next day's checkpoint is taken after it, so "Restart this
   // day" never plays it again [R20.13].
@@ -362,7 +364,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     setSaved(updateBest(saved, s.mode, totals));
     emit('RUN_FINISHED', { mode: s.mode, totals, best: saved.best[s.mode] });
     // Night Shift ends the story with the epilogue, then the closing notice [R20.11, R8.3].
-    go(storyOn() ? 'epilogue' : 'closing');
+    go(epilogueOn() ? 'epilogue' : 'closing');
   }
 
   // ---- Kiroween Judge mode [design 13, R13.3] ----------------------------

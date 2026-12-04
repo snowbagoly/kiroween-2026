@@ -51,7 +51,7 @@ test('epilogue: after Day 3 in Night Shift, then the closing notice [R20.11, R8.
   assert.equal(g.state.screen, 'start');
 });
 
-test('epilogue: never in Day Shift, with the story always skipped, or in Judge mode [R20.1, R20.12, R13.5]', () => {
+test('epilogue: never in Day Shift or with the story always skipped, but Judge mode keeps it [R20.1, R20.12, R13.5]', () => {
   for (const opts of [{ mode: 'day' }, { skipStory: true }]) {
     const g = toEndOfDay3(opts);
     g.dispatch({ type: 'NEXT_DAY' });
@@ -62,7 +62,16 @@ test('epilogue: never in Day Shift, with the story always skipped, or in Judge m
   j.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3 });
   playDay(j);
   j.dispatch({ type: 'NEXT_DAY' });
-  assert.equal(j.state.screen, 'closing', 'Judge mode reaches it by its button');
+  assert.equal(j.state.screen, 'epilogue', 'Judge mode plays it after Day 3');
+  j.dispatch({ type: 'STORY_DONE' });
+  assert.equal(j.state.screen, 'closing');
+  // Judge mode with the story switched off (tests, `story: false`) still goes straight to the notice.
+  const q = createGame({ data: never(), judge: true, seed: 5 });
+  q.dispatch({ type: 'PICK_MODE', mode: 'night' });
+  q.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3 });
+  playDay(q);
+  q.dispatch({ type: 'NEXT_DAY' });
+  assert.equal(q.state.screen, 'closing');
 });
 
 test('epilogue: the Judge jump plays it in Night Shift, from any mode [R13.3a, R20.11]', () => {
