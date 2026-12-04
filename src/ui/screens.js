@@ -29,7 +29,7 @@ export const ROSTER = [
 
 // The start screen [R1.1, R1.1a]: the company's printed card over the empty office, with the game's
 // name, Station 7, the night duty roster (tonight marked in pencil) and the ways in.
-export function startScreenHtml() {
+export function startScreenHtml({ judge = true } = {}) {
   const modes = MODE_BUTTONS.map((b) => `<button type="button" class="mode-btn" data-pick="${b.mode}">
       <span class="mode-name">${ICONS[b.mode]}${b.label}</span><span class="mode-line">${b.line}</span></button>`).join('');
   const roster = ROSTER.map((r, i) => `<tr${i === 0 ? ' class="tonight"' : ''}><td>Night ${r.day}</td><td>${r.date}</td><td>22:00 to 06:00</td><td class="pencil">${i === 0 ? 'tonight' : ''}</td></tr>`).join('');
@@ -41,20 +41,21 @@ export function startScreenHtml() {
       <p class="subtitle">Station 7 · Lower Marsh Relay</p>
       <table class="roster"><caption>Night duty roster</caption><tbody>${roster}</tbody></table>
       <div class="mode-list">${modes}</div>
-      <button type="button" class="judge-btn">Kiroween Judge</button>
+      ${judge ? '<button type="button" class="judge-btn">Kiroween Judge</button>' : ''}
     </div>
   </section>`;
 }
 
 // Draws the start screen into `root`. `onPick(mode)` runs on a mode button, `onJudge()` on the Judge
-// button. `backdrop(el)` may paint the empty office into the element behind the card.
-export function mountStart(root, { onPick = () => {}, onJudge = () => {}, backdrop = null } = {}) {
-  root.innerHTML = startScreenHtml();
+// button, which is left out when `judge` is false (phones, R15.8). `backdrop(el)` may paint the empty
+// office into the element behind the card.
+export function mountStart(root, { onPick = () => {}, onJudge = () => {}, backdrop = null, judge = true } = {}) {
+  root.innerHTML = startScreenHtml({ judge });
   backdrop?.(root.querySelector('.start-office'));
   for (const btn of root.querySelectorAll('.mode-btn')) {
     btn.addEventListener('click', () => onPick(btn.dataset.pick));
   }
-  root.querySelector('.judge-btn').addEventListener('click', () => onJudge());
+  root.querySelector('.judge-btn')?.addEventListener('click', () => onJudge());
   root.querySelector('.mode-btn')?.focus();
 }
 

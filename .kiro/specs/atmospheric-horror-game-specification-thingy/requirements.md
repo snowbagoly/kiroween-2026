@@ -230,6 +230,7 @@ Acceptance criteria:
 5. The system SHALL start sound after the first touch, since phones block sound until then.
 6. The system SHALL be tested by hand on one iPhone-sized and one Android-sized screen (for example with the browser's device mode), covering Day 1, Day 2 and Day 3 in both modes.
 7. The Options button and all dialogs SHALL be usable by touch, with targets at least 44 px tall.
+8. On a phone (a touch screen, or a window up to 600 px wide) the system SHALL NOT offer Kiroween Judge mode: no "Kiroween Judge" button on the start screen, and `?judge=1` SHALL be ignored. The panel takes too much room there to be usable (R13).
 
 ### R16. (Dropped)
 The hard mode was dropped on 27.11.2026. The number is kept so later numbers stay the same.

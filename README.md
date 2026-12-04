@@ -61,7 +61,7 @@ The game needs no network. It plays sound, so turn your volume on. Browsers only
 - Hold and release **Space** to tap Morse on the key. On a phone, tap the key on the screen instead.
 - The game offers a short tutorial when you start. It shows the rest.
 - **Options** has Reduce flashing and Captions.
-- **Kiroween Judge** on the start screen (or `?judge=1`) opens a small panel: jump to any chapter of the story, let the game key a message for you, make a mistake to watch a life go, or bring on the deep night. Lives still fall, but the last one holds. Nothing is saved.
+- **Kiroween Judge** on the start screen (or `?judge=1`; not on phones, where the panel would not fit) opens a small panel: jump to any chapter of the story, let the game key a message for you, make a mistake to watch a life go, or bring on the deep night. Lives still fall, but the last one holds. Nothing is saved.
 
 ### Play on a phone
 
