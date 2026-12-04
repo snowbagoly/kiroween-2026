@@ -1,6 +1,7 @@
 // The open order's card on the desk [design 19, R18.3, R18.5, R18.6]: it takes the telegram form's place
 // once the sign has come. At the top, the order in Vane's dark ink; below it, a form in the operator's own
-// ink that the advertisement fills letter by letter as the sounder taps it. While the player types the
+// ink: the sign's demand, ASK NOW, then the advertisement, each filled letter by letter as the sounder
+// taps it. While the player types the
 // question the card steps aside and the form shows it; once it is asked, the card comes back with the
 // question on its line and the thing's answer written below, in the player's hand. When the thing fails,
 // each love it gives back is written there in its sender's ink, breaks off, and has its signature struck
@@ -19,6 +20,7 @@ export function orderCardHtml() {
   return `<article class="order-card" aria-label="The order">
   <p class="oc-order"><span class="oc-text">${ORDER_TEXT}</span><span class="oc-sig">VN</span></p>
   <div class="oc-form">
+    <p class="oc-demand" aria-live="polite"></p>
     <p class="oc-advert" aria-hidden="true">${advertHtml()}</p>
     <p class="oc-ask" hidden><span class="oc-label">Asked</span><span class="oc-question" aria-live="polite"></span></p>
     <div class="oc-answers" aria-live="polite"></div>
@@ -35,6 +37,8 @@ export function mountOrderCard(spot) {
   const answers = $('.oc-answers');
   return {
     el,
+    // The sign's demand, as much as the sounder has tapped of it [R18.2].
+    demand(text) { $('.oc-demand').textContent = text; },
     // How much of the advertisement the sounder has tapped this time round.
     advert(n) { letters.forEach((l, i) => l.classList.toggle('on', i < n)); },
     get advertLength() { return letters.length; },

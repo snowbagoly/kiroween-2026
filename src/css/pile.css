@@ -2,27 +2,50 @@
    come from the office's variables; the cards use the same ones when they sit on the body. No gradient
    here is sized with a calc() of % and px [design 8]. */
 
-/* ---- the pile on the desk ---- */
-.pile { position: relative; z-index: 3; width: 96px; height: 72px; }
+/* ---- the forms on their nail in the wall ---- */
+.pile { position: relative; z-index: 3; width: 100px; height: 100px; }
 .pile-body, .pile-btn { display: block; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; background: none; }
 .pile-svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.pile-shadow { fill: rgb(0 0 0 / .45); }
+.pile-sheet-svg { filter: drop-shadow(1px 4px 3px rgb(0 0 0 / .55)); }
 .pile-paper { fill: var(--o-paper, #dccda3); stroke: var(--o-paper-dark, #b6a476); stroke-width: .8; }
 .pile-rule { fill: none; stroke: var(--o-paper-dark, #b6a476); stroke-width: .8; }
 .pile-band { fill: var(--o-paper-dark, #b6a476); }
-.pile[data-count="0"] .pile-svg { opacity: 0; }
-/* Live: it catches the light and can be clicked. Before that it has no lift, no glow and no click. */
+/* A wrought nail, dark iron with a glint; there before the first form hangs on it. */
+.pile-nail { fill: #2b2520; stroke: #57493a; stroke-width: 1; }
+/* Live, once the sign's ASK NOW has been tapped out: the forms catch the light and can be clicked. A warm halo
+   of lamplight breathes on the wall behind them, the paper brightens and its edge glows. Before that
+   they have no lift, no glow and no click. */
+.pile.live::before {
+  content: '';
+  position: absolute;
+  inset: -34px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--glow, 255 214 150) / .5), rgb(var(--glow, 255 214 150) / .18) 60%, transparent);
+  pointer-events: none;
+  animation: pile-halo 2.6s ease-in-out infinite;
+}
+@keyframes pile-halo { 50% { opacity: .55; transform: scale(.9); } }
+.pile.live .pile-paper { fill: #f1e6c4; }
 .pile-btn { cursor: pointer; border-radius: 4px; transition: transform .2s; }
-.pile-btn .pile-svg { filter: drop-shadow(0 0 5px rgb(var(--glow, 255 214 150) / .6)); animation: pile-glow 4.8s ease-in-out infinite; }
-.pile-btn:hover, .pile-btn:focus-visible { transform: translateY(-2px); }
+.pile-btn .pile-svg { filter: drop-shadow(0 0 4px rgb(255 236 196 / .95)) drop-shadow(0 0 14px rgb(var(--glow, 255 214 150) / .7)); animation: pile-glow 2.6s ease-in-out infinite; }
+.pile-btn:hover, .pile-btn:focus-visible { transform: translateY(-3px) scale(1.04); }
 .pile-btn:focus-visible { outline: 2px solid #f0d58a; outline-offset: 3px; }
-@keyframes pile-glow { 50% { filter: drop-shadow(0 0 12px rgb(var(--glow, 255 214 150) / .95)); } }
-html.reduce-flashing .pile-btn .pile-svg { animation: none; filter: drop-shadow(0 0 4px rgb(var(--glow, 255 214 150) / .85)); }
+@keyframes pile-glow { 50% { filter: drop-shadow(0 0 7px rgb(255 240 205)) drop-shadow(0 0 26px rgb(var(--glow, 255 214 150) / .95)); } }
+/* Judge "Open the forms": the pile swells twice in a flare of lamplight before it opens [R13.3]. */
+.pile.judge-point .pile-svg { transform-origin: 50% 70%; animation: pile-point .65s ease-in-out 2; }
+@keyframes pile-point { 50% { transform: scale(1.15); filter: drop-shadow(0 0 20px rgb(var(--glow, 255 214 150))); } }
+html.reduce-flashing .pile-btn .pile-svg { animation: none; filter: drop-shadow(0 0 5px rgb(255 236 196)) drop-shadow(0 0 18px rgb(var(--glow, 255 214 150) / .85)); }
+html.reduce-flashing .pile.live::before { animation: none; }
 html.reduce-flashing .pile-btn { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .pile-btn .pile-svg { animation: none; filter: drop-shadow(0 0 4px rgb(var(--glow, 255 214 150) / .85)); }
+  .pile-btn .pile-svg { animation: none; filter: drop-shadow(0 0 5px rgb(255 236 196)) drop-shadow(0 0 18px rgb(var(--glow, 255 214 150) / .85)); }
+  .pile.live::before { animation: none; }
   .pile-btn { transition: none; }
 }
+/* Without motion or flashing, the pile is pointed out by a steady bright glow instead. */
+html.reduce-flashing .pile.judge-point .pile-svg { animation: none; filter: drop-shadow(0 0 14px rgb(var(--glow, 255 214 150))); }
+@media (prefers-reduced-motion: reduce) { .pile.judge-point .pile-svg { animation: none; filter: drop-shadow(0 0 14px rgb(var(--glow, 255 214 150))); } }
 
 /* ---- the overlays ---- */
 .pile-overlay, .ol-overlay {
@@ -141,12 +164,14 @@ html.reduce-flashing .pw[data-key] { text-decoration: underline 2px; text-underl
 .pile-back:focus-visible, .ol-back:focus-visible, .ol-yes:focus-visible, .ol-no:focus-visible, .ol-row:focus-visible { outline: 2px solid var(--ink-letter); outline-offset: 2px; }
 
 /* ---- the list ---- */
-.ol-head { display: grid; grid-template-columns: 9em 1fr; gap: 12px; margin: 0; padding: 0 12px 4px; font: 14px "IM Fell English SC", serif; letter-spacing: .12em; border-bottom: 1px solid rgb(58 47 34 / .5); }
+/* The word column in rem, not em: the heads and the rows have different font sizes, and their columns
+   must line up. Wide enough for TOMORROW in its letter-spacing. */
+.ol-head { display: grid; grid-template-columns: 11.5rem 1fr; gap: 12px; margin: 0; padding: 0 12px 4px; font: 14px "IM Fell English SC", serif; letter-spacing: .12em; border-bottom: 1px solid rgb(58 47 34 / .5); }
 .ol-rows { list-style: none; margin: 0; padding: 0; }
 .ol-rows li { border-bottom: 1px solid rgb(58 47 34 / .3); }
 .ol-row {
   display: grid;
-  grid-template-columns: 9em 1fr;
+  grid-template-columns: 11.5rem 1fr;
   gap: 12px;
   align-items: center;
   width: 100%;
@@ -177,7 +202,7 @@ html.reduce-flashing .pw[data-key] { text-decoration: underline 2px; text-underl
   .pile-recv .pile-text { font-size: 25px; }
   .pw { min-height: 44px; padding: 0 5px; }
   .pile-form { padding: 8px 10px 10px; }
-  .ol-head, .ol-row { grid-template-columns: 6.5em 1fr; gap: 8px; }
+  .ol-head, .ol-row { grid-template-columns: 8.5rem 1fr; gap: 8px; }
   .ol-word { font-size: 17px; letter-spacing: .08em; }
   .ol-q { font-size: 15px; }
   .ol-row { min-height: 56px; }
@@ -188,6 +213,9 @@ html.reduce-flashing .pw[data-key] { text-decoration: underline 2px; text-underl
 }
 html.reduce-flashing .pile-sheet, html.reduce-flashing .ol-card, html.reduce-flashing .ol-confirm { animation: none; }
 
-/* The pile sits on the desk beside the spike; in the one-column layout it stays in the flow. */
-.office .on-desk > .pile { position: absolute; right: 2%; bottom: 58px; }
-@media (max-width: 1050px) { .office .on-desk > .pile { position: static; margin-top: 8px; } }
+/* The forms hang on the wall to the right of Vane's notes, near the middle of the room, where the dark
+   from the corners comes last; in the one-column layout they hang under the notes. */
+.office .codebook-spot > .pile { position: absolute; left: calc(100% + 205px); top: -110px; }
+@media (max-width: 1050px) { .office .codebook-spot > .pile { position: relative; left: auto; top: auto; margin: 20px auto 0; } }
+/* A phone: beside the shrunk notes, under the codebook, large enough to tap. */
+@media (max-width: 600px) and (orientation: portrait) { .office .codebook-spot > .pile { position: absolute; left: -6px; top: 132px; margin: 0; width: 56px; height: 56px; } }

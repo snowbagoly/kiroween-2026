@@ -1,6 +1,7 @@
 // The pile of finished forms and the forms laid out on the desk [design 19, R18.1a, R18.4].
-// The pile sits beside the spike: one sheet per finished message, a little crooked (a fixed seed, so it
-// looks the same every time), at most PILE_MAX. Before the sign it is only a picture. After it
+// The finished forms hang on a nail in the wall beside Vane's notes: one sheet per finished message,
+// each swung a little off true (a fixed seed, so it looks the same every time), at most PILE_MAX; the
+// nail is there from the first night. Before the sign it is only a picture. After it
 // (`setLive(true)`) it catches the light and is a button. A click lays the day's forms out as a card;
 // every word is a button. The four key words shine alike; nothing else does.
 
@@ -14,27 +15,30 @@ const pileEsc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;'
 export const pileCleanWord = (w) => String(w ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 export const isPileKeyWord = (w) => pileKeyWords.includes(pileCleanWord(w));
 
-// A fixed pose for sheet number i: the same whatever the count.
+// A fixed pose for sheet number i, swung about the nail: the same whatever the count.
 function pilePose(i) {
   let s = (i * 2654435761 + 12345) >>> 0;
   const next = () => { s = (Math.imul(s ^ (s >>> 15), 2246822507) + 374761393) >>> 0; return (s % 1000) / 1000; };
-  return { rot: (next() - 0.5) * 16, dx: (next() - 0.5) * 10, dy: -i * 2.6 + (next() - 0.5) * 2 };
+  return { rot: (next() - 0.5) * 14, dx: (next() - 0.5) * 5 };
 }
 
+// The nail, near the top of the picture; each sheet hangs from it by a hole near its top edge.
+const NAIL = { x: 60, y: 12 };
 export function pileHtml(count, { live = false } = {}) {
   const n = Math.max(0, Math.min(PILE_MAX, Math.floor(Number(count) || 0)));
   const sheets = Array.from({ length: n }, (_, i) => {
     const p = pilePose(i);
-    return `<g class="pile-sheet-svg" transform="translate(${(60 + p.dx).toFixed(1)} ${(66 + p.dy).toFixed(1)}) rotate(${p.rot.toFixed(1)})"><rect class="pile-paper" x="-44" y="-26" width="88" height="52"/><path class="pile-rule" d="M-36 -14H36M-36 -6H30M-36 2H34M-36 10H20"/><rect class="pile-band" x="-44" y="-26" width="88" height="6"/></g>`;
+    return `<g class="pile-sheet-svg" transform="translate(${(NAIL.x + p.dx).toFixed(1)} ${NAIL.y}) rotate(${p.rot.toFixed(1)})"><rect class="pile-paper" x="-40" y="-7" width="80" height="104"/><rect class="pile-band" x="-40" y="4" width="80" height="6"/><path class="pile-rule" d="M-32 24H32M-32 36H28M-32 48H30M-32 60H24M-32 72H31M-32 84H18"/></g>`;
   }).join('');
-  const svg = `<svg class="pile-svg" viewBox="0 0 120 90" aria-hidden="true" focusable="false"><ellipse class="pile-shadow" cx="62" cy="86" rx="52" ry="5"/>${sheets}</svg>`;
+  const nail = `<circle class="pile-nail" cx="${NAIL.x}" cy="${NAIL.y}" r="3.4"/>`;
+  const svg = `<svg class="pile-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">${sheets}${nail}</svg>`;
   const inner = live
     ? `<button type="button" class="pile-btn" aria-label="Today's forms">${svg}</button>`
     : `<div class="pile-body" aria-hidden="true">${svg}</div>`;
   return `<div class="pile${live ? ' live' : ''}" data-count="${n}">${inner}</div>`;
 }
 
-// Adds the pile to `spot` (the desk, beside the spike). Returns its controls.
+// Adds the pile to `spot` (the wall by the codebook, beside Vane's notes). Returns its controls.
 export function mountPile(spot, { onOpen } = {}) {
   let count = 0;
   let live = false;
@@ -82,17 +86,18 @@ export function pileFormHtml(m, found = []) {
 </article>`;
 }
 
-export function pileSheetHtml(messages, { found = [] } = {}) {
+// `closable: false` (an upright phone): no "Put them back" and no Esc; the way on is to find the words.
+export function pileSheetHtml(messages, { found = [], closable = true } = {}) {
   const f = found.map(pileCleanWord);
   return `<div class="pile-overlay"><section class="pile-sheet" role="dialog" aria-modal="true" aria-label="Today's forms" tabindex="-1">
   <h2 class="pile-title">Today's forms</h2>
   <div class="pile-forms">${(messages ?? []).map((m) => pileFormHtml(m, f)).join('')}</div>
-  <p class="pile-actions"><button type="button" class="pile-back">Put them back</button></p>
+  ${closable ? '<p class="pile-actions"><button type="button" class="pile-back">Put them back</button></p>' : ''}
 </section></div>`;
 }
 
-export function mountPileSheet(host, messages, { found = [], onWord, onClose } = {}) {
-  host.insertAdjacentHTML('beforeend', pileSheetHtml(messages, { found }));
+export function mountPileSheet(host, messages, { found = [], closable = true, onWord, onClose } = {}) {
+  host.insertAdjacentHTML('beforeend', pileSheetHtml(messages, { found, closable }));
   const el = host.lastElementChild;
   const doc = el.ownerDocument;
   const panel = el.querySelector('.pile-sheet');
@@ -115,7 +120,7 @@ export function mountPileSheet(host, messages, { found = [], onWord, onClose } =
   };
   const dismiss = () => { if (!open) return; close(); onClose?.(); };
   function onKey(e) {
-    if (e.key === 'Escape') { e.preventDefault(); dismiss(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (closable) dismiss(); return; }
     if (e.key !== 'Tab') return;
     const items = [...panel.querySelectorAll('button')];
     if (!items.length) return;

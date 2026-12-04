@@ -17,8 +17,9 @@ test('one row button per row, in the order given, with the question', () => {
   const m = rowsOf(html);
   assert.deepEqual(m.map((x) => x[1]), ROWS.map((r) => r.word));
   assert.deepEqual(m.map((x) => x[2]), ROWS.map((r) => r.question));
-  assert.ok(html.includes('Words from the day'));
+  assert.ok(html.includes('What shall I ask it?'));
   assert.ok(html.includes('Put them back'));
+  assert.ok(!orderListHtml(ROWS, { closable: false }).includes('Put them back')); // an upright phone [R18.4]
 });
 
 test('property: any order gives the same structure, and no row is marked', () => {

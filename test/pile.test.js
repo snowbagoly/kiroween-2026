@@ -67,6 +67,17 @@ test('the sheet has the dialog label, the close button and every form', () => {
   assert.ok(html.includes('pile-recv'));
 });
 
+test('on an upright phone the forms cannot be put back: the way on is to find the words [R18.4]', () => {
+  const html = pileSheetHtml(forms, { closable: false });
+  assert.ok(!html.includes('Put them back'));
+  assert.equal((html.match(/<article class="pile-form/g) ?? []).length, 6);
+});
+
+test('the forms hang on a nail, there before the first form [R18.1a]', () => {
+  assert.match(pileHtml(0), /class="pile-nail"/);
+  assert.match(pileHtml(4), /class="pile-nail"/);
+});
+
 test('html escape: a word or a name never breaks out', () => {
   const html = pileSheetHtml([{ text: '<b>X</b> & "Q"', to: '<i>', from: 'a&b' }]);
   assert.ok(!html.includes('<b>') && !html.includes('<i>'));

@@ -10,7 +10,7 @@ import { createDayClock, arrivalTimes, clockTime, startHourFor, NIGHT_MINUTES, r
 import { createLifeDrain, drainsLives } from './idle.js';
 import { createMorning } from './morning.js';
 import { morningAfter } from '../story/arc.js';
-import { createOrder, LAST_TELEGRAM, questionMessage } from '../director/order.js';
+import { createOrder, LAST_TELEGRAM, ORDER_THOUGHTS, questionMessage } from '../director/order.js';
 
 // `waiting`: the desk is empty, the next telegram has not been handed in yet, or the day's work is done
 // and the clock runs on to 06:00 [R9.7].
@@ -150,9 +150,10 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     // life, and with no right letter between, a fault still shows (and a received letter plays again),
     // but costs nothing and is not counted again. After that the next fault costs, and starts a new grace.
     if (t < s.graceUntil) { emit('LETTER_WRONG', { index: s.pos, expected, got: e.letter, free: true }); return; }
-    // Vane's last telegram: a wrong letter is struck through, but costs no life [R18.6].
-    // The order's question is another matter: a wrong letter costs a life, and is not in the stats [R18.4a].
-    if (m.extra && !m.question) { emit('LETTER_WRONG', { index: s.pos, expected, got: e.letter, free: true }); return; }
+    // Vane's last telegram: a wrong letter is simply not taken, with no mark, no fault and no life lost:
+    // the night is over [R18.6]. The order's question is another matter: a wrong letter costs a life,
+    // and is not in the stats [R18.4a].
+    if (m.extra && !m.question) { emit('LETTER_IGNORED', { index: s.pos }); return; }
     s.graceUntil = t + FAULT_GRACE_MS;
     if (!m.question) s.stats.mistake(t);
     s.msgMistakes += 1;
@@ -265,7 +266,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     else if (ev.type === 'back') emit('ORDER_BACK', { rows: ev.rows });
     else if (ev.type === 'typing') toTyping(ev);
     else if (ev.type === 'asked') emit('ORDER_ASKED', { word: ev.word, question: ev.question });
-    else if (ev.type === 'kept') emit('ORDER_KEPT', { question: ev.question, attempts: ev.attempts, thought: ev.thought });
+    else if (ev.type === 'kept') emit('ORDER_KEPT', { question: ev.question, attempts: ev.attempts, thought: ev.thought, relief: ORDER_THOUGHTS.free });
     else if (ev.type === 'lost') emit('ORDER_ANSWER', { word: ev.word, question: ev.question, text: ev.answer, lines: ev.lines });
     else if (ev.type === 'retry') emit('ORDER_RETRIED', { rows: ev.rows, found: ev.found });
   }
@@ -473,6 +474,16 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       } else if (s.screen === 'messageDone') nextMessage();
       else if (s.screen === 'waiting' && s.clock && s.msgIndex < s.messages.length) for (const ev of s.clock.bring(s.msgIndex)) arrived(ev);
     },
+    // "Finish" [R13.3c]: the message in hand is written out in full and stamped, as if keyed or typed to
+    // the end, and stays on the desk for its stamp; the next one comes by itself, as in play. It counts as
+    // done, in the stats, on the pile and for the order's sign [R18.9].
+    JUDGE_FINISH() {
+      if (s.screen !== 'playing' || !message()) return;
+      const from = s.pos;
+      s.pos = message().letters.length;
+      emit('JUDGE_FILLED', { from, next: s.pos });
+      finishMessage();
+    },
     JUDGE_LIVES(e) {
       if (!s.lives || s.screen === 'morning' || s.screen === 'epilogue') return; // no lives in a morning or the epilogue [R20.6, R20.11]
       if (e.op === '-1') {
@@ -632,6 +643,13 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       ORDER_PICK(e) { for (const ev of s.order.choose(e.word)) emitOrder(ev); },
       ORDER_BACK() { for (const ev of s.order.back()) emitOrder(ev); },
       ORDER_CONFIRM() { for (const ev of s.order.confirm()) emitOrder(ev); },
+      // It could not answer, and the room has come back: the operator is free. The needle swings back
+      // to full and the night lets go, before Vane's last telegram [R18.6].
+      ORDER_RELIEF() {
+        if (s.order.phase !== 'failing') return;
+        emit('LIVES_SET', { lives: s.lives.set(s.lives.max), max: s.lives.max });
+        emit('ORDER_RELIEF');
+      },
       // The scene has played the failed answer to the end [R18.6].
       ORDER_STOPPED() { if (s.order.stopped()) lastTelegram(); },
       // The scene has played the wrong question's end: the notice comes [R18.7].

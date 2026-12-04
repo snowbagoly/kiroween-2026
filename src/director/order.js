@@ -13,7 +13,10 @@ import { ORDER_WORDS, ORDER_RIGHT_WORD } from '../core/message-pool.js';
 import { createRng, shuffle } from '../core/rng.js';
 
 export const ORDER_TEXT = 'ASK IT WHAT IT CANNOT ANSWER';
-// The sign: the sounder sends this by itself, in the player's own hand [R18.2].
+// The sign: the sounder sends this by itself, in the player's own hand [R18.2]. First, once, its demand
+// (ASK from Vane's order that night), so the player knows a question is wanted now; then, once, the
+// advertisement: what the station will need if the question is wrong.
+export const ORDER_DEMAND = 'ASK NOW';
 export const ADVERT = 'NIGHT OPERATOR WANTED RELAY STATION LOWER MARSH';
 export const SIGN_DELAY_MS = 3000; // after the day's last message is done [R18.2]
 // What the thing writes after a wrong question, one telegram: no STOP after the last line [R18.7].
@@ -22,11 +25,15 @@ export const LOST_TEXT = LOST_LINES.join(' STOP ');
 export const LOST_SILENCE_MS = 2000; // after its answer, before it writes [R18.7]
 export const LOST_PAUSE_MS = 1500; // between its two lines [R18.7]
 
-// The operator's thoughts [R18.2, R18.6]. None helps the player choose [R20.2a].
+// The operator's thoughts [R18.2, R18.3, R18.6]. None helps the player choose [R20.2a]: `forms`, as the
+// forms on the nail catch the light, only says where to look, not which word.
 export const ORDER_THOUGHTS = {
   sign: 'That is my hand on the sounder. Not Vane’s. Mine. It is calling in its terms.',
+  forms: 'It has heard every word on that nail. Has it understood every one?',
   kept: 'Every one of them was someone else’s. It has no one, and it does not even know it.',
-  last: 'The bell. No one at the counter. Only the smell of Mr Vane’s pipe.',
+  // It could not answer: the operator is free, and the night lets go [R18.6].
+  free: 'It cannot answer. It is over. For the first time in three nights, I can breathe.',
+  last: 'The bell, and no one at the counter. Only Mr Vane’s pipe smoke, and his goodbye to his wife. I will send it for him.',
 };
 
 // The love it has heard, which it gives back when asked who it loves, and fails [R18.6].

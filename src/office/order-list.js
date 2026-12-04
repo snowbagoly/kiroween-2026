@@ -7,14 +7,15 @@ const olEsc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 export const ORDER_CONFIRM_LEAD = 'Ask it:';
 export const ORDER_CONFIRM_WARNING = 'This might be the last question you ever ask.';
 
-export function orderListHtml(rows) {
+// `closable: false` (an upright phone): no "Put them back" and no Esc; the way on is to pick a question.
+export function orderListHtml(rows, { closable = true } = {}) {
   const items = (rows ?? []).map((r) => `<li><button type="button" class="ol-row" data-word="${olEsc(r.word)}"><span class="ol-word">${olEsc(r.word)}</span><span class="ol-q">${olEsc(r.question)}</span></button></li>`).join('');
-  return `<div class="ol-overlay"><section class="ol-card" role="dialog" aria-modal="true" aria-label="Words from the day" tabindex="-1">
+  return `<div class="ol-overlay"><section class="ol-card" role="dialog" aria-modal="true" aria-label="What shall I ask it?" tabindex="-1">
   <p class="ol-co">Marsh &amp; Western Telegraph Co.</p>
-  <h2 class="ol-title">Words from the day</h2>
+  <h2 class="ol-title">What shall I ask it?</h2>
   <p class="ol-head" aria-hidden="true"><span>Word</span><span>The question</span></p>
   <ul class="ol-rows">${items}</ul>
-  <p class="ol-actions"><button type="button" class="ol-back">Put them back</button></p>
+  ${closable ? '<p class="ol-actions"><button type="button" class="ol-back">Put them back</button></p>' : ''}
 </section></div>`;
 }
 
@@ -62,8 +63,8 @@ function olMount(host, html, { focus, onEsc, selector }) {
   return { el, panel, remove, isOpen: () => open };
 }
 
-export function mountOrderList(host, rows, { onPick, onClose } = {}) {
-  const m = olMount(host, orderListHtml(rows), { selector: '.ol-card', onEsc: () => { if (m.isOpen()) { m.remove(); onClose?.(); } } });
+export function mountOrderList(host, rows, { closable = true, onPick, onClose } = {}) {
+  const m = olMount(host, orderListHtml(rows, { closable }), { selector: '.ol-card', onEsc: () => { if (closable && m.isOpen()) { m.remove(); onClose?.(); } } });
   m.el.addEventListener('click', (e) => {
     const row = e.target.closest?.('.ol-row');
     if (row) { onPick?.(row.dataset.word); return; }

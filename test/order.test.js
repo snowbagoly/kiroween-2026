@@ -66,6 +66,8 @@ test('order: the sign comes only once the order and every other message are done
   assert.equal(ev.filter((e) => e.type === 'ORDER_SIGN').length, 1);
   assert.equal(ev.find((e) => e.type === 'ORDER_SIGN').advert, ADVERT);
   assert.equal(ev.find((e) => e.type === 'ORDER_SIGN').thought, ORDER_THOUGHTS.sign);
+  // The thought as the forms catch the light says where to look, never which word [R18.3, R20.2a].
+  for (const w of ['TOMORROW', 'HOME', 'FEEL', 'LOVE']) assert.ok(!ORDER_THOUGHTS.forms.toUpperCase().includes(w), w);
   assert.equal(g.state.screen, 'order');
   assert.equal(g.state.order.step, 'sign');
   ev = ticks(g, 60000);
@@ -232,7 +234,7 @@ test('order: lives gone while typing is the usual game over; "Restart this day" 
   assert.deepEqual([h.state.screen, h.state.day, h.state.msgIndex], ['dayIntro', 3, 0]);
 });
 
-test('order: LOVE keeps it: the failed answers, then Vane\'s last telegram costs no life and is not in the stats; then the dawn [R18.6]', () => {
+test('order: LOVE keeps it: the failed answers, the needle back to full, then Vane\'s last telegram ignores wrong letters and is not in the stats; then the dawn [R18.6]', () => {
   const { g } = atSign();
   toTyping(g, 'LOVE');
   const before = g.state.dayStats;
@@ -241,7 +243,14 @@ test('order: LOVE keeps it: the failed answers, then Vane\'s last telegram costs
   assert.equal(kept.question, 'WHO IS YOUR LOVED ONE');
   assert.deepEqual(kept.attempts.map((a) => a.text), [VANE_GOODNIGHT.text, WIFE_QUESTION.text, 'ARRIVE TOMORROW STOP ALL MY LOVE']);
   assert.equal(kept.thought, ORDER_THOUGHTS.kept);
+  assert.equal(kept.relief, ORDER_THOUGHTS.free);
   assert.equal(g.state.order.phase, 'failing');
+  // It is over: the needle swings back to full before Vane's last telegram.
+  g.dispatch({ type: 'LETTER', letter: '?', t: 0 }); // nothing to type now: no effect
+  const relief = g.dispatch({ type: 'ORDER_RELIEF' });
+  assert.ok(relief.some((e) => e.type === 'LIVES_SET' && e.lives === e.max));
+  assert.ok(relief.some((e) => e.type === 'ORDER_RELIEF'));
+  assert.equal(g.state.lives, g.state.maxLives);
   const last = g.dispatch({ type: 'ORDER_STOPPED' });
   assert.ok(last.some((e) => e.type === 'ORDER_LAST'));
   assert.equal(g.state.screen, 'playing');
@@ -252,9 +261,10 @@ test('order: LOVE keeps it: the failed answers, then Vane\'s last telegram costs
   assert.equal(m.extra, true);
   assert.ok(!m.question);
   const lives = g.state.lives;
+  // A wrong letter on Vane's goodbye is simply not taken: no mark, no fault, no life [R18.6].
   const wrong = g.dispatch({ type: 'LETTER', letter: 'Q', t: 10 });
-  assert.ok(wrong.some((e) => e.type === 'LETTER_WRONG' && e.free));
-  assert.ok(!wrong.some((e) => e.type === 'LIFE_LOST'));
+  assert.deepEqual(wrong.map((e) => e.type), ['LETTER_IGNORED']);
+  assert.equal(g.state.pos, 0);
   for (const l of m.letters) g.dispatch({ type: 'LETTER', letter: l, t: 20 });
   assert.equal(g.state.lives, lives);
   assert.deepEqual(g.state.dayStats, before, 'not in the stats');
@@ -284,7 +294,7 @@ test('order: at most once a run, Day 3 only, never in Day Shift [R18.8]', () => 
   assert.deepEqual(g.dispatch({ type: 'JUDGE_ORDER', step: 'sign' }), [], 'kept: no second sign');
 });
 
-test('order: Judge "Night 3: the order" starts Day 3 on its first message, nothing skipped; Skip counts a message as done and piles its form [R18.9, R13.3c]', () => {
+test('order: Judge "Night 3: the last puzzle" starts Day 3 on its first message, nothing skipped; Skip counts a message as done and piles its form [R18.9, R13.3c]', () => {
   const g = createGame({ data: never(), judge: true, timed: true, seed: 4 });
   const ev = g.dispatch({ type: 'JUDGE_ORDER', step: 'receive' });
   assert.equal(g.state.screen, 'playing');

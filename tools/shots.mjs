@@ -123,16 +123,15 @@ const SHOTS = [
   { name: '01-start', wait: 1500, judge: false },
   // The Judge view itself [R13.2, R13.6]: the welcome card, then the panel on Night 2.
   { name: '01-judge-welcome', wait: 1500, showJudge: true },
-  // Deep night on, and nine mistakes: the needle at one life, and the last one held [R13.3d, R13.4].
-  { name: '01-judge-deep-night', showJudge: true, setup: `document.querySelector('[data-judge="w-explore"]').click(); document.querySelector('[data-judge="night-1"]').click();
-      document.querySelector('[data-judge="deep"]').click();
+  // Eleven mistakes: the needle at one life, and the last one held [R13.3d].
+  { name: '01-judge-mistakes', showJudge: true, setup: `document.querySelector('[data-judge="w-night-1"]').click();
       let n = 0; const t = setInterval(() => { document.querySelector('[data-judge="mistake"]').click(); if (++n === 11) clearInterval(t); }, 1300);`, wait: 16000 },
   { name: '01-judge-welcome-390', width: 390, height: 844, wait: 1500, showJudge: true },
   // A chapter jumps at once from anywhere: the slides, a cutscene or the epilogue go with no fade [R13.3a].
   { name: '01-judge-jump-from-story', showJudge: true, setup: `document.querySelector('[data-judge="w-story"]').click(); setTimeout(() => document.querySelector('[data-judge="night-2"]').click(), 3000)`, wait: 4500 },
   { name: '01-judge-jump-from-cutscene', showJudge: true, query: '&morning=1&cutscene', setup: `setTimeout(() => document.querySelector('[data-judge="morning-2"]').click(), 2500)`, wait: 4500 },
   { name: '01-judge-jump-from-epilogue', showJudge: true, query: '&epilogue', setup: `setTimeout(() => document.querySelector('[data-judge="gameover"]').click(), 2500)`, wait: 14000 },
-  { name: '01-judge-panel', showJudge: true, setup: `document.querySelector('[data-judge="w-explore"]').click(); document.querySelector('[data-judge="night-2"]').click()`, wait: 2500 },
+  { name: '01-judge-panel', showJudge: true, setup: `document.querySelector('[data-judge="w-night-2"]').click()`, wait: 2500 },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `02-story-slide-${n}`, query: `&story=${n}`, wait: 4500 })),
   // The letter mid-line on slide 3: the second row must not show before the first is written.
   { name: '17-story-slide-3-writing', query: '&story=3', wait: 6500, pause: true },

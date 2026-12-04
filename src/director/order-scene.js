@@ -9,13 +9,15 @@
 //   light (office/light.js), holes() (what stays lit), record (the phonograph), warp(v) (the record's
 //   warp floor), letter (the letter to
 //   Ada), tap(letter, { hand, speed, level }) -> { end } | null (plays a letter on the sounder, end on the
-//   audio clock), nowS() (the audio clock), playerHand() ({ dot, dash, gap } in seconds), letterGapMs(),
+//   audio clock), nowS() (the audio clock), lineHand() ({ dot, dash, gap } in seconds: what it keys "in
+//   the player's hand" is in their ink, at the line's speed), letterGapMs(),
 //   busy() (the player is keying or typing), paused() (Options open, or the tab hidden), thought(text),
 //   caption(name), calm() ("Reduce flashing"), still() (reduced motion), muffle(on), music() (the Music
-//   setting), onStopped(), onLost() }
+//   setting), onStopped(), onLost(), onSignRead() (ASK NOW has been tapped out), onRelief() (it could not
+//   answer: the operator is free) }
 import { heartbeat } from '../audio/fault-sound.js';
 import { VANE_HAND } from '../audio/sequencer.js';
-import { ADVERT, LOST_SILENCE_MS, LOST_PAUSE_MS } from './order.js';
+import { ADVERT, ORDER_DEMAND, LOST_SILENCE_MS, LOST_PAUSE_MS } from './order.js';
 import { mountOrderCard } from '../office/order-card.js';
 
 export const ORDER_HEART_BPM = { from: 50, to: 115, race: 130 }; // design 19
@@ -29,6 +31,10 @@ export const ZOOM_DIM = 0.94; // the rest falls into the dark while zoomed
 // The loves it gives back are tapped this much faster than their own speed (each still slower than the
 // last), so the failing takes about half a minute, not a whole one.
 export const ATTEMPT_PACE = 1.5;
+export const DEMAND_PAUSE_MS = 2500; // after ASK NOW, before the advertisement starts [R18.2]
+// Everything the thing keys in the order goes this much faster than the line's speed: the player only
+// listens and reads here, and at 10 words a minute the scene dragged. Each tap's own speed is on top.
+export const ORDER_TAP_SPEED = 2;
 // How dark the room is at a pressure: in steps, never quite black.
 export const orderDim = (p) => (Math.floor(Math.min(1, Math.max(0, p)) * ORDER_DIM_STEPS) / ORDER_DIM_STEPS) * ORDER_DIM_MAX;
 // The advertisement's letters, and which ones end a word.
@@ -46,6 +52,10 @@ export function createOrderScene(deps) {
   let heartTimer = null;
   let raceUntil = 0;
   let talking = false; // it is answering, or failing: the advert waits
+  let hushed = false; // the question is on the desk: the advert is silent until it is asked [R18.4a]
+  let keeping = false; // it is failing to answer the right question, up to Vane's last telegram [R18.6]
+  let relief = ''; // the operator's thought once it is over, for a Judge skip as much as for the end
+  let released = false; // it is over: the order's dark lets go of the room [R18.6]
   let timers = [];
   let stutterTimer = null;
   let captioned = false;
@@ -61,19 +71,28 @@ export function createOrderScene(deps) {
   const whenFree = async () => { while (running && deps.paused()) await wait(300); };
   const tapMs = (h, fallback = 500) => (h ? Math.max(0, (h.end - deps.nowS()) * 1000) : fallback);
 
-  // The sounder taps the advertisement in the player's own hand, louder and faster with the pressure,
-  // from the top again each time it ends; it waits while the player keys or types, or while it answers.
+  // The sign opens with its demand, tapped once in the player's own hand. Then the sign has been read
+  // (`onSignRead`: the forms on the wall catch the light), and a moment later the advertisement begins.
+  async function demandStep() {
+    const my = epoch;
+    const alive = () => running && epoch === my && !talking;
+    await tapOut(ORDER_DEMAND, { write: (t) => card?.demand(t) }, { hand: deps.lineHand(), speed: 1, alive });
+    if (!alive()) return;
+    deps.onSignRead?.();
+    advTimer = setTimeout(advertStep, DEMAND_PAUSE_MS);
+  }
+
+  // The sounder taps the advertisement in the player's own hand, once, louder and faster with the
+  // pressure; it waits while the player keys or types, or while it answers.
   function advertStep() {
     advTimer = null;
-    if (!running || talking) return;
+    if (!running || talking || hushed) return;
     if (deps.paused() || deps.busy()) { advTimer = setTimeout(advertStep, 300); return; }
-    if (advIdx >= ADVERT_LETTERS.length) {
-      advIdx = 0;
-      advTimer = setTimeout(() => { card?.advert(0); advertStep(); }, 1800);
-      return;
-    }
-    const speed = 1 + 0.7 * p;
-    const h = deps.tap(ADVERT_LETTERS[advIdx], { hand: deps.playerHand(), speed, level: 0.16 + 0.2 * p });
+    // Once, all the way through; then it stays written on the card and the sounder falls quiet, the
+    // heartbeat and the waltz keeping the pressure [R18.3].
+    if (advIdx >= ADVERT_LETTERS.length) return;
+    const speed = (1 + 0.7 * p) * ORDER_TAP_SPEED;
+    const h = deps.tap(ADVERT_LETTERS[advIdx], { hand: deps.lineHand(), speed, level: 0.16 + 0.2 * p });
     const ms = tapMs(h);
     const i = advIdx;
     advIdx += 1;
@@ -103,6 +122,7 @@ export function createOrderScene(deps) {
   }
 
   function dim() {
+    if (released) { deps.light.dimAround(0, []); return; }
     if (zoomed && card) deps.light.dimAround(ZOOM_DIM, [card.el]); // only the card stays lit [R18.5]
     else deps.light.dimAround(orderDim(p), [...deps.holes(), card?.el]);
   }
@@ -141,7 +161,8 @@ export function createOrderScene(deps) {
   }
 
   // Taps `text` on the sounder letter by letter, writing it onto `line` as it goes. `upTo` letters only.
-  async function tapOut(text, line, { hand, speed, upTo = Infinity, alive = () => running }) {
+  async function tapOut(text, line, { hand, speed: own, upTo = Infinity, alive = () => running }) {
+    const speed = own * ORDER_TAP_SPEED;
     let shown = '';
     let n = 0;
     for (const c of text) {
@@ -168,6 +189,9 @@ export function createOrderScene(deps) {
       p = 0;
       zoomed = false;
       advIdx = 0;
+      hushed = false;
+      keeping = false;
+      released = false;
       captioned = false;
       failing = false;
       window.addEventListener('resize', onMove);
@@ -180,7 +204,7 @@ export function createOrderScene(deps) {
       deps.record?.slowDown(ORDER_WALTZ.speed, ORDER_WALTZ.cents);
       deps.warp(0.4);
       later(2500, () => deps.caption('waltz'));
-      later(600, advertStep);
+      later(600, demandStep);
       later(1200, heartStep);
       stutterTimer = setTimeout(stutterStep, 8000);
       requestAnimationFrame(dim);
@@ -196,9 +220,13 @@ export function createOrderScene(deps) {
     },
     // The forms or the list are open: everything heard through a door [R18.3].
     muffle(on) { if (running) deps.muffle?.(!!on); },
-    // The question is on the desk, to be typed: the card steps aside, the form shows it [R18.4a].
+    // The question is on the desk, to be typed: the card steps aside, the form shows it, and the advert
+    // falls silent so the player hears only their own hand; the heartbeat and the waltz go on [R18.4a].
     typing(on) {
       if (!running || !card) return;
+      hushed = !!on;
+      if (hushed) clearTimeout(advTimer);
+      else if (!advTimer && !talking) advertStep();
       card.hide(!!on);
       if (on) deps.form?.classList.remove('order-away');
       else deps.form?.classList.add('order-away');
@@ -228,7 +256,7 @@ export function createOrderScene(deps) {
       raceUntil = performance.now() + ORDER_RACE_MS;
       const answer = card.line({ hand: 'operator' });
       await wait(900);
-      await tapOut(text, answer, { hand: deps.playerHand(), speed: 1.5, alive });
+      await tapOut(text, answer, { hand: deps.lineHand(), speed: 1.5, alive });
       if (!alive()) return;
       // Silence: the sounder, the heart and the waltz stop [R18.7].
       clearTimeout(heartTimer);
@@ -237,7 +265,7 @@ export function createOrderScene(deps) {
       for (const [i, l] of lines.entries()) {
         if (!alive()) return;
         const ln = card.line({ hand: 'operator' });
-        await tapOut(i < lines.length - 1 ? `${l} STOP` : l, ln, { hand: deps.playerHand(), speed: 1.2, alive });
+        await tapOut(i < lines.length - 1 ? `${l} STOP` : l, ln, { hand: deps.lineHand(), speed: 1.2, alive });
         await wait(LOST_PAUSE_MS);
       }
       if (!alive()) return;
@@ -250,9 +278,11 @@ export function createOrderScene(deps) {
     },
     // A question about love: it tries the loves it has heard, each slower and breaking off sooner, each
     // signature struck; then it stops dead, and everything with it [R18.6].
-    async kept({ attempts, thought }) {
+    async kept({ attempts, thought, relief: free }) {
       if (!running || !card || failing) return;
       failing = true;
+      keeping = true;
+      relief = free;
       epoch += 1; // an answer still tapping stops where it is
       const my = epoch;
       const alive = () => running && epoch === my;
@@ -289,9 +319,43 @@ export function createOrderScene(deps) {
       if (!alive()) return;
       deps.warp(0);
       deps.record?.setOn(deps.music());
+      // It is over: the needle swings back to full, the dread lifts, the room's dark lets go, the waltz
+      // plays true, and the operator breathes. Only then the bell, and Vane's last telegram [R18.6].
+      released = true;
+      dim();
+      deps.onRelief?.();
+      await wait(600);
+      deps.thought(relief);
+      await wait(5500);
+      if (!alive()) return;
+      keeping = false;
       running = false;
       deps.onStopped();
     },
+    // Judge "Skip to the last telegram" [R13.3k]: the failing breaks off where it is, the room comes back
+    // and the night lets go as after it (the needle full, the dread gone, the waltz true), the operator
+    // thinks it is over, and then Vane's last telegram comes.
+    skipToEnd() {
+      if (!running || !keeping) return;
+      epoch += 1; // whatever it is still tapping, or waiting for, stops here
+      const my = epoch;
+      keeping = false;
+      clearTimeout(heartTimer);
+      clearTimeout(stutterTimer);
+      deps.record?.slowDown(1, 0);
+      deps.record?.setOn(deps.music());
+      deps.warp(0);
+      deps.light.watched(false);
+      deps.light.nearer(0);
+      deps.letter?.light(false);
+      released = true;
+      zoomOut();
+      dim();
+      deps.onRelief?.();
+      later(600, () => deps.thought(relief));
+      later(5000, () => { if (epoch !== my) return; running = false; deps.onStopped(); });
+    },
+    get keeping() { return keeping; },
     // Vane's last telegram on the desk: the card goes, the form comes back, and pipe smoke rises off it
     // past the lamp [R18.6]. With reduced motion (CSS), a faint haze instead.
     last({ thought } = {}) {
@@ -308,6 +372,8 @@ export function createOrderScene(deps) {
       running = false;
       talking = false;
       failing = false;
+      keeping = false;
+      released = false;
       epoch += 1;
       queue = Promise.resolve();
       window.removeEventListener('resize', onMove);
