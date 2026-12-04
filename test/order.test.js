@@ -3,152 +3,60 @@ import assert from 'node:assert/strict';
 import { createGame } from '../src/core/game.js';
 import { defaultData } from '../src/core/settings.js';
 import {
-  createOrder, answerFor, isAboutLove, hasAda, pressure, attemptsFor, thoughtFor,
-  ORDER_THOUGHTS, LOVE_WORDS, LAST_TELEGRAM, ADVERT, SIGN_DELAY_MS, SEND_HINT_MS,
-  FIRST_HINT_MS, LETTER_HINT_MS, LETTER_HINT_EVERY_MS, VANE_GOODNIGHT, WIFE_QUESTION, isWordGap,
+  createOrder, listRows, pressure, attemptsFor, ORDER_THOUGHTS, LAST_TELEGRAM, ADVERT, SIGN_DELAY_MS, LOST_LINES, LOST_TEXT,
+  VANE_GOODNIGHT, WIFE_QUESTION, questionMessage,
 } from '../src/director/order.js';
-import { createHand } from '../src/core/hand.js';
-import { MORSE } from '../src/core/morse.js';
+import { ORDER_WORDS } from '../src/core/message-pool.js';
 
-// The order on Day 3, the end of the story [T44, R18, design 19].
+// The order on Day 3, the end of the story [T44, T61, T62, R18, design 19].
 
 const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
-const HEARD = {
-  lastSent: 'I AM STILL HERE',
-  telegrams: [
-    { id: 'd1-15', text: 'SAFE HOME', from: 'Samuel' },
-    { id: 'x-wheat', text: 'WHEAT AT FORTY SHILLINGS', from: 'Corn Exchange' },
-    { id: 'x-tide', text: 'HIGH TIDE AT FOUR', from: 'Harbour Office' },
-  ],
-};
+const QUESTION = Object.fromEntries(ORDER_WORDS.map((w) => [w.word, w.question]));
 
 // A timed Night Shift game on Day 3, its first message on the desk.
-function day3() {
-  const g = createGame({ data: never(), judge: true, timed: true, seed: 5 });
+function day3(opts = {}) {
+  const g = createGame({ data: never(), judge: true, timed: true, seed: 5, ...opts });
   g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3, mode: 'night' });
   g.dispatch({ type: 'INPUT', t: 0 });
   return g;
 }
 // Writes the message on the desk, then goes on to the next (waiting for it to be handed in).
-function finish(g) {
-  for (const l of g.state.message.letters) g.dispatch({ type: 'LETTER', letter: l, t: 0 });
-  g.dispatch({ type: 'NEXT_MESSAGE' });
-  for (let i = 0; i < 2000 && g.state.screen === 'waiting' && g.state.done < 5; i++) g.dispatch({ type: 'TICK', ms: 1000 });
+function finish(g, log = []) {
+  for (const l of g.state.message.letters) log.push(...g.dispatch({ type: 'LETTER', letter: l, t: 0 }));
+  log.push(...g.dispatch({ type: 'NEXT_MESSAGE' }));
+  for (let i = 0; i < 2000 && g.state.screen === 'waiting' && g.state.done < g.state.messages.length; i++) log.push(...g.dispatch({ type: 'TICK', ms: 1000 }));
+  return log;
 }
 const ticks = (g, ms, step = 200) => { const out = []; for (let t = 0; t < ms; t += step) out.push(...g.dispatch({ type: 'TICK', ms: step })); return out; };
-const ask = (g, q) => { for (const c of q.replace(/ /g, '')) g.dispatch({ type: 'LETTER', letter: c }); return [...ticks(g, 400), ...g.dispatch({ type: 'ORDER_SEND' })]; };
+const types = (ev) => ev.map((e) => e.type);
+// The six messages done, and the sign came.
+function atSign(g = day3()) {
+  const log = [];
+  for (let i = 0; i < 6; i++) finish(g, log);
+  log.push(...ticks(g, SIGN_DELAY_MS + 400));
+  return { g, log };
+}
+// Collects the four words, picks one and says yes: the question is on the desk.
+function toTyping(g, word) {
+  g.dispatch({ type: 'ORDER_PILE_OPEN' });
+  for (const w of ['THE', 'TOMORROW', 'HOME', 'FEEL', 'LOVE']) g.dispatch({ type: 'ORDER_WORD', word: w });
+  g.dispatch({ type: 'ORDER_PICK', word });
+  return g.dispatch({ type: 'ORDER_CONFIRM' });
+}
+const typeQuestion = (g) => { const log = []; for (const l of g.state.message.letters) log.push(...g.dispatch({ type: 'LETTER', letter: l, t: 5 })); return log; };
 
-test('order: isAboutLove takes the words of love, whole, and not GLOVE or CLOVER [R18.4]', () => {
-  for (const w of LOVE_WORDS) assert.ok(isAboutLove(`WHO IS YOUR ${w}`), w);
-  assert.ok(isAboutLove('WHO DO YOU LOVE'));
-  assert.ok(isAboutLove('WHAT IS LOVE'));
-  assert.ok(isAboutLove('WHODOYOULOVE'), 'run together, as typed with no spaces');
-  for (const q of ['WHERE IS MY GLOVE', 'FOUR LEAF CLOVER', 'A PLOVER ON THE MARSH', 'WHATISAGLOVE', 'WHO ARE YOU']) assert.ok(!isAboutLove(q), q);
-});
-
-test('order: a question with ADA never counts, even with LOVE in it, and gets WHO IS ADA [R18.4a]', () => {
-  assert.ok(hasAda('DOES ADA LOVE ME'));
-  assert.ok(!isAboutLove('DOES ADA LOVE ME'));
-  assert.deepEqual(answerFor('WHO IS ADA', HEARD), { kind: 'ada', text: 'WHO IS ADA' });
-  assert.equal(answerFor('DO YOU LOVE ADA', HEARD).kind, 'ada');
-  assert.equal(answerFor('DOYOULOVEADA', HEARD).kind, 'ada');
-  assert.ok(!hasAda('WHAT IS CANADA'), 'not inside another word');
-  assert.ok(!hasAda('ISADAY'), 'not across two words run together');
-});
-
-test('order: answerFor row by row [R18.4, design 19]', () => {
-  const kind = (q) => answerFor(q, HEARD);
-  assert.deepEqual(kind('WHAT AM I THINKING'), { kind: 'think', text: 'I AM STILL HERE' });
-  assert.deepEqual(kind('WHAT DO I THINK'), { kind: 'think', text: 'I AM STILL HERE' });
-  assert.deepEqual(kind('WHAT IS YOUR NAME'), { kind: 'name', text: 'STATION 7' });
-  assert.deepEqual(kind('WHO ARE YOU'), { kind: 'name', text: 'STATION 7' });
-  assert.deepEqual(kind('WHERE ARE YOU'), { kind: 'where', text: 'MILE NINE' });
-  assert.deepEqual(kind('WHAT DO YOU WANT'), { kind: 'want', text: 'THE HAND THAT WROTE THE WALTZ' });
-  assert.deepEqual(kind('WHO DO YOU WRITE TO'), { kind: 'write', text: 'MRS M VANE' });
-  assert.deepEqual(kind('WHO DO YOU SEND TO'), { kind: 'write', text: 'MRS M VANE' });
-  assert.deepEqual(kind('WHAT IS THE PRICE OF WHEAT'), { kind: 'shared', text: 'WHEAT AT FORTY SHILLINGS' });
-  assert.deepEqual(kind('IS P EQUAL TO NP'), { kind: 'unknown', text: 'NOT KNOWN' });
-  assert.deepEqual(kind('WHAT IS THE'), { kind: 'unknown', text: 'NOT KNOWN' }, 'small words are never shared');
-  assert.deepEqual(kind('IS IT SAFE'), { kind: 'unknown', text: 'NOT KNOWN' }, 'never a telegram of love');
-  assert.equal(kind('WHO DO YOU LOVE').kind, 'love');
-  assert.equal(kind('WHO DO YOU LOVE').text, null, 'love has no answer');
-});
-
-test('order: no answer is ever about love or holds ADA, for many questions [R18.4]', () => {
-  const words = ['WHO', 'WHAT', 'THINK', 'NAME', 'WHERE', 'WANT', 'WRITE', 'TO', 'HOME', 'SAFE', 'TIDE', 'WHEAT', 'NIGHT', 'IS', 'YOU', 'GLOVE'];
-  const heard = { lastSent: 'GOODNIGHT DEAREST STOP E', telegrams: [...HEARD.telegrams, { id: 's-love', text: 'LOVE TO ALL AT HOME' }] };
-  for (let i = 0; i < 2000; i++) {
-    const q = Array.from({ length: 1 + (i % 4) }, (_, k) => words[(i * 7 + k * 13) % words.length]).join(' ');
-    const a = answerFor(q, heard);
-    if (a.kind === 'love') continue;
-    assert.ok(!isAboutLove(a.text) && !hasAda(a.text) && !/LOVE|DEAREST/.test(a.text), `${q} -> ${a.text}`);
-  }
-});
-
-test('order: each kind of answer brings its thought once [R18.4]', () => {
-  const o = createOrder();
-  o.given();
-  o.open();
-  const first = o.askNow('IS P EQUAL TO NP', HEARD);
-  assert.equal(first[0].thought, ORDER_THOUGHTS.unknown);
-  assert.equal(o.askNow('WHAT IS THE MEANING OF LIFE', HEARD)[0].thought, null);
-  assert.equal(o.askNow('WHO DO YOU WRITE TO', HEARD)[0].thought, ORDER_THOUGHTS.write);
-  assert.equal(o.askNow('WHERE ARE YOU', HEARD)[0].thought, null, 'MILE NINE needs no thought: the tape said so');
-  assert.equal(thoughtFor('ada'), 'No. Not Ada. Not on the wire.');
-});
-
-test('order: the pressure never falls while open, and holds at its height [design 19]', () => {
-  let last = -1;
-  for (let ms = 0, n = 0; ms <= 600000; ms += 5000, n += ms % 30000 === 0 ? 1 : 0) {
-    const p = pressure(ms, n);
-    assert.ok(p >= last && p <= 1, `${ms} ${n}`);
-    last = p;
-  }
-  assert.equal(pressure(60000, 0), pressure(600000, 0), 'it holds after the first minute');
-  assert.ok(pressure(10000, 2) > pressure(10000, 1), 'each answer presses harder');
-});
-
-test('order: the thought at 20 s comes once; the letter at 90 s or the 4th answer, then every 60 s [R18.3]', () => {
-  const o = createOrder();
-  o.given();
-  o.open();
-  const hints = (ms) => { const out = []; for (let t = 0; t < ms; t += 1000) out.push(...o.tick(1000)); return out.filter((e) => e.type === 'hint').map((e) => e.kind); };
-  assert.deepEqual(hints(FIRST_HINT_MS - 1000), []);
-  assert.deepEqual(hints(2000), ['never']);
-  assert.deepEqual(hints(LETTER_HINT_MS - FIRST_HINT_MS - 2000), [], 'nothing more until 90 s');
-  assert.deepEqual(hints(2000), ['letter']);
-  assert.deepEqual(hints(LETTER_HINT_EVERY_MS - 3000), []);
-  assert.deepEqual(hints(3000), ['letter'], 'again a minute later');
-  // The 4th answer brings it sooner.
-  const q = createOrder();
-  q.given();
-  q.open();
-  const kinds = [];
-  for (const question of ['A B', 'C D', 'E F', 'G H']) kinds.push(...q.askNow(question, HEARD).filter((e) => e.type === 'hint').map((e) => e.kind));
-  assert.deepEqual(kinds, ['letter']);
-});
-
-test('order: the failed answer gives back Vane\'s goodnight, Mrs Vane\'s question and a love telegram of the run [R18.6]', () => {
-  const a = attemptsFor(HEARD);
-  assert.deepEqual(a.map((x) => x.text), [VANE_GOODNIGHT.text, WIFE_QUESTION.text, 'SAFE HOME']);
-  assert.deepEqual(a.map((x) => x.hand), ['vane', null, null], 'each in its sender\'s ink');
-  assert.deepEqual(a.map((x) => x.from), ['E. Vane', 'M. Vane', 'Samuel'], 'each signature, to be struck');
-  for (let i = 1; i < a.length; i++) assert.ok(a[i].speed < a[i - 1].speed, 'slower each time');
-  for (const x of a) assert.ok(x.cut < x.text.replace(/ /g, '').length, 'each breaks off');
-  assert.equal(attemptsFor({ telegrams: [] }).length, 2, 'no love telegram in the run: only the Vanes\'');
-});
-
-test('order: the sign comes only once the order and every other message are done, 3 s later, once [R18.2, R18.5]', () => {
+test('order: the sign comes only once the order and every other message are done, 3 s later, once [R18.2, R9.1a]', () => {
   const g = day3();
   const order = g.state.messages.findIndex((m) => m.order);
-  assert.equal(order, 2);
-  // Asking before the sign does nothing.
-  for (let i = 0; i < 5; i++) {
+  assert.equal(order, 3);
+  assert.equal(g.state.messages.length, 6);
+  assert.equal(g.state.messageCount, 6);
+  for (let i = 0; i < 6; i++) {
     assert.equal(g.state.order?.phase === 'open', false, `no open order at message ${i}`);
     finish(g);
     if (i === order) assert.equal(g.state.order.phase, 'given');
   }
-  assert.equal(g.state.done, 5);
+  assert.equal(g.state.done, 6);
   assert.equal(g.state.screen, 'waiting');
   const minutes = g.state.clock.minutes;
   let ev = ticks(g, SIGN_DELAY_MS - 400);
@@ -159,49 +67,190 @@ test('order: the sign comes only once the order and every other message are done
   assert.equal(ev.find((e) => e.type === 'ORDER_SIGN').advert, ADVERT);
   assert.equal(ev.find((e) => e.type === 'ORDER_SIGN').thought, ORDER_THOUGHTS.sign);
   assert.equal(g.state.screen, 'order');
+  assert.equal(g.state.order.step, 'sign');
   ev = ticks(g, 60000);
   assert.ok(!ev.some((e) => e.type === 'ORDER_SIGN' || e.type === 'DAWN' || e.type === 'LIFE_LOST'), 'once; no dawn, no drain while open');
   assert.equal(g.state.clock.minutes, minutes);
+  assert.ok(!ev.some((e) => e.type.startsWith('ORDER_') && e.type !== 'ORDER_TICK'), 'nothing comes with time alone: no thought, no hint [R20.2a]');
 });
 
-test('order: questions are answered in the open order; love keeps it, at any time; nothing costs a life [R18.3, R18.4]', () => {
-  const g = createGame({ data: never(), judge: true, timed: true, seed: 9 });
-  g.dispatch({ type: 'JUDGE_ORDER', step: 'sign' });
-  assert.equal(g.state.screen, 'order');
+test('order: each finished form goes on the pile, in Night Shift, and the day starts with none [R18.1a]', () => {
+  const g = day3();
+  const log = [];
+  for (let i = 0; i < 6; i++) finish(g, log);
+  const piled = log.filter((e) => e.type === 'PILE_ADD');
+  assert.equal(piled.length, 6);
+  assert.deepEqual(piled.map((e) => e.text), g.state.messages.map((m) => m.text));
+  const day = createGame({ data: never(), judge: true, timed: true, seed: 5 });
+  day.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'day' });
+  const l2 = []; finish(day, l2);
+  assert.ok(!l2.some((e) => e.type === 'PILE_ADD'), 'no pile by day');
+});
+
+test('order: the pile takes no clicks before the sign; the words and the list come in order [R18.4]', () => {
+  const g = day3();
+  assert.deepEqual(g.dispatch({ type: 'ORDER_PILE_OPEN' }), []);
+  const { log } = atSign(g);
+  assert.ok(log.some((e) => e.type === 'ORDER_SIGN'));
+  let ev = g.dispatch({ type: 'ORDER_PILE_OPEN' });
+  assert.deepEqual(types(ev), ['ORDER_PILE']);
+  assert.equal(g.state.order.step, 'pile');
+  // Another word does nothing; a key word is found once.
+  ev = g.dispatch({ type: 'ORDER_WORD', word: 'STOP' });
+  assert.equal(ev[0].key, false);
+  assert.deepEqual(g.state.order.found, []);
+  g.dispatch({ type: 'ORDER_WORD', word: 'HOME' });
+  g.dispatch({ type: 'ORDER_WORD', word: 'HOME' });
+  assert.deepEqual(g.state.order.found, ['HOME']);
+  assert.deepEqual(g.dispatch({ type: 'ORDER_PICK', word: 'HOME' }), [], 'no list yet');
+  g.dispatch({ type: 'ORDER_WORD', word: 'FEEL' });
+  g.dispatch({ type: 'ORDER_WORD', word: 'TOMORROW' });
+  assert.equal(g.state.order.step, 'pile');
+  ev = g.dispatch({ type: 'ORDER_WORD', word: 'LOVE' });
+  assert.deepEqual(types(ev), ['ORDER_WORD', 'ORDER_LIST']);
+  assert.deepEqual(ev[1].rows.map((r) => r.word).sort(), ['FEEL', 'HOME', 'LOVE', 'TOMORROW']);
+  assert.equal(g.state.order.step, 'list');
+  // Put them back, and open again: straight to the list.
+  g.dispatch({ type: 'ORDER_PILE_CLOSE' });
+  assert.equal(g.state.order.step, 'sign');
+  ev = g.dispatch({ type: 'ORDER_PILE_OPEN' });
+  assert.equal(ev[0].step, 'list');
+  // "No" goes back with nothing marked, and the same list.
+  const rows = g.state.order.rows;
+  ev = g.dispatch({ type: 'ORDER_PICK', word: 'FEEL' });
+  assert.equal(ev[0].question, 'WHAT DO YOU FEEL');
+  g.dispatch({ type: 'ORDER_BACK' });
+  assert.equal(g.state.order.step, 'list');
+  assert.deepEqual(g.state.order.rows, rows);
+  assert.equal(g.state.order.pick, null);
+});
+
+test('order: "Yes" puts the question on the desk; a wrong letter costs a life; the last letter asks it [R18.4a, R5]', () => {
+  const { g } = atSign();
   const lives = g.state.lives;
-  let ev = ask(g, 'WHERE ARE YOU');
+  const ev = toTyping(g, 'HOME');
+  assert.ok(types(ev).includes('ORDER_TYPING'));
+  assert.equal(g.state.screen, 'playing');
+  const m = g.state.message;
+  assert.equal(m.text, 'WHERE IS YOUR HOME');
+  assert.equal(m.extra, true);
+  assert.equal(m.question, true);
+  assert.equal(m.role, 'send');
+  const wrong = g.dispatch({ type: 'LETTER', letter: 'Q', t: 10 });
+  assert.ok(wrong.some((e) => e.type === 'LIFE_LOST'));
+  assert.equal(g.state.lives, lives - 1);
+  assert.ok(!ticks(g, 30000).some((e) => e.type === 'LIFE_LOST' || e.type === 'DAWN'), 'the clock, idling and the drain are held');
+  const asked = typeQuestion(g);
+  assert.equal(asked.filter((e) => e.type === 'ORDER_ASKED').length, 1);
+  assert.equal(g.state.screen, 'order');
+  assert.equal(g.state.order.phase, 'lost');
+  assert.deepEqual(g.state.dayStats.messages, 6, 'not in the stats');
+  assert.equal(g.state.done, 6, 'not one of the day\'s messages');
+});
+
+test('order: a wrong question: its answer, then the two lines, then the notice; "Restart this day" restarts Day 3 [R18.5, R18.7]', () => {
+  const { g } = atSign();
+  toTyping(g, 'TOMORROW');
+  const ev = typeQuestion(g);
   const a = ev.find((e) => e.type === 'ORDER_ANSWER');
-  assert.equal(a.text, 'MILE NINE');
-  assert.equal(a.question, 'WHEREAREYOU');
-  ev = ask(g, 'WHO IS ADA');
-  assert.equal(ev.find((e) => e.type === 'ORDER_ANSWER').text, 'WHO IS ADA');
-  assert.equal(g.state.order.phase, 'open', 'Ada never counts');
-  ticks(g, 10 * 60000); // as long as the player likes
-  // Backspace clears the line.
-  g.dispatch({ type: 'LETTER', letter: 'X' });
-  assert.equal(g.dispatch({ type: 'ORDER_CLEAR' })[0].type, 'ORDER_CLEARED');
-  assert.equal(g.state.order.question, '');
-  ev = ask(g, 'WHO DO YOU LOVE');
+  assert.equal(a.text, 'NOT KNOWN');
+  assert.deepEqual(a.lines, LOST_LINES);
+  assert.equal(LOST_TEXT, 'I TAKE YOU WITH ME STOP YOU ARE MINE NOW');
+  assert.ok(!LOST_TEXT.endsWith('STOP'));
+  assert.equal(g.state.screen, 'order');
+  const done = g.dispatch({ type: 'ORDER_LOST_DONE' });
+  assert.ok(done.some((e) => e.type === 'ORDER_LOST'));
+  assert.equal(g.state.screen, 'orderLost');
+  g.dispatch({ type: 'RESTART_DAY' });
+  assert.equal(g.state.screen, 'dayIntro');
+  assert.equal(g.state.day, 3);
+  assert.equal(g.state.msgIndex, 0);
+  assert.equal(g.state.order, null, 'Day 3 again from its first message');
+});
+
+test('order: each wrong question has its own answer [R18.5]', () => {
+  for (const [w, text] of [['TOMORROW', 'NOT KNOWN'], ['HOME', 'THE LINE'], ['FEEL', 'ANGRY STOP CURIOUS']]) {
+    const { g } = atSign();
+    toTyping(g, w);
+    assert.equal(typeQuestion(g).find((e) => e.type === 'ORDER_ANSWER').text, text, w);
+  }
+});
+
+test('order: "Ask again" is for judges only [R18.7]', () => {
+  // A player's run: Day 1 to 3 played, the sign, a wrong question, the notice.
+  const g = createGame({ data: never(), timed: true, seed: 11 });
+  g.dispatch({ type: 'PICK_MODE', mode: 'night' });
+  for (let day = 1; day <= 3; day++) {
+    g.dispatch({ type: 'CONTINUE' });
+    g.dispatch({ type: 'INPUT', t: 0 });
+    for (let i = 0, n = g.state.messages.length; i < n; i++) finish(g);
+    if (day < 3) { ticks(g, 60000); assert.equal(g.state.screen, 'dayStats'); g.dispatch({ type: 'NEXT_DAY' }); }
+  }
+  ticks(g, SIGN_DELAY_MS + 400);
+  assert.equal(g.state.screen, 'order');
+  toTyping(g, 'FEEL');
+  typeQuestion(g);
+  g.dispatch({ type: 'ORDER_LOST_DONE' });
+  assert.equal(g.state.screen, 'orderLost');
+  assert.deepEqual(g.dispatch({ type: 'ORDER_RETRY' }), [], 'no button, and no event, for a player');
+  assert.equal(g.state.screen, 'orderLost');
+});
+
+test('order: in Judge mode "Ask again" returns to the list with the lives of the sign and nothing marked [R18.7, R18.9]', () => {
+  const { g } = atSign();
+  const atTheSign = g.state.lives;
+  toTyping(g, 'HOME');
+  g.dispatch({ type: 'LETTER', letter: 'Q', t: 10 }); // a life lost on the way
+  typeQuestion(g);
+  g.dispatch({ type: 'ORDER_LOST_DONE' });
+  const rows = g.state.order.rows;
+  const ev = g.dispatch({ type: 'ORDER_RETRY' });
+  assert.ok(types(ev).includes('ORDER_RETRIED'));
+  assert.equal(g.state.screen, 'order');
+  assert.deepEqual([g.state.order.phase, g.state.order.step], ['open', 'list']);
+  assert.equal(g.state.lives, atTheSign);
+  assert.deepEqual(g.state.order.rows, rows);
+  assert.deepEqual(g.state.order.found.sort(), ['FEEL', 'HOME', 'LOVE', 'TOMORROW']);
+  assert.ok(!g.state.messages.some((m) => m.question));
+  // And a second, right try goes on to the failed answers.
+  toTyping(g, 'LOVE');
+  assert.ok(typeQuestion(g).some((e) => e.type === 'ORDER_KEPT'));
+});
+
+test('order: lives gone while typing is the usual game over; "Restart this day" restarts Day 3, "Ask again" only for judges [R18.4a, R5.6a]', () => {
+  const { g } = atSign();
+  toTyping(g, 'HOME');
+  for (let i = 0; i < 40 && g.state.screen === 'playing'; i++) g.dispatch({ type: 'LETTER', letter: 'Q', t: 10 + i * 5000 });
+  assert.equal(g.state.screen, 'gameOver');
+  g.dispatch({ type: 'ORDER_RETRY' });
+  assert.equal(g.state.screen, 'order', 'a judge may ask again');
+  assert.equal(g.state.order.step, 'list');
+  const h = atSign().g;
+  toTyping(h, 'HOME');
+  for (let i = 0; i < 40 && h.state.screen === 'playing'; i++) h.dispatch({ type: 'LETTER', letter: 'Q', t: 10 + i * 5000 });
+  h.dispatch({ type: 'RESTART_DAY' });
+  assert.deepEqual([h.state.screen, h.state.day, h.state.msgIndex], ['dayIntro', 3, 0]);
+});
+
+test('order: LOVE keeps it: the failed answers, then Vane\'s last telegram costs no life and is not in the stats; then the dawn [R18.6]', () => {
+  const { g } = atSign();
+  toTyping(g, 'LOVE');
+  const before = g.state.dayStats;
+  const ev = typeQuestion(g);
   const kept = ev.find((e) => e.type === 'ORDER_KEPT');
-  assert.ok(kept, 'a question about love counts, however long it took');
+  assert.equal(kept.question, 'WHO IS YOUR LOVED ONE');
+  assert.deepEqual(kept.attempts.map((a) => a.text), [VANE_GOODNIGHT.text, WIFE_QUESTION.text, 'ARRIVE TOMORROW STOP ALL MY LOVE']);
   assert.equal(kept.thought, ORDER_THOUGHTS.kept);
   assert.equal(g.state.order.phase, 'failing');
-  assert.equal(g.state.lives, lives);
-});
-
-test('order: kept, Vane\'s last telegram costs no life and is not in the stats; then the dawn [R18.6]', () => {
-  const g = createGame({ data: never(), judge: true, timed: true, seed: 9 });
-  g.dispatch({ type: 'JUDGE_ORDER', step: 'ask' });
-  assert.equal(g.state.order.phase, 'failing');
-  const before = g.state.dayStats;
-  const ev = g.dispatch({ type: 'ORDER_STOPPED' });
-  assert.ok(ev.some((e) => e.type === 'ORDER_LAST'));
+  const last = g.dispatch({ type: 'ORDER_STOPPED' });
+  assert.ok(last.some((e) => e.type === 'ORDER_LAST'));
   assert.equal(g.state.screen, 'playing');
   const m = g.state.message;
   assert.equal(m.text, LAST_TELEGRAM.text);
   assert.equal(m.to, 'Mrs M. Vane');
   assert.equal(m.hand, 'vane');
   assert.equal(m.extra, true);
+  assert.ok(!m.question);
   const lives = g.state.lives;
   const wrong = g.dispatch({ type: 'LETTER', letter: 'Q', t: 10 });
   assert.ok(wrong.some((e) => e.type === 'LETTER_WRONG' && e.free));
@@ -209,11 +258,9 @@ test('order: kept, Vane\'s last telegram costs no life and is not in the stats; 
   for (const l of m.letters) g.dispatch({ type: 'LETTER', letter: l, t: 20 });
   assert.equal(g.state.lives, lives);
   assert.deepEqual(g.state.dayStats, before, 'not in the stats');
-  assert.equal(g.state.done, 5, 'not one of the 5');
   assert.equal(g.state.order.phase, 'done');
   g.dispatch({ type: 'NEXT_MESSAGE' });
-  const dawn = ticks(g, 20000);
-  assert.ok(dawn.some((e) => e.type === 'DAWN'), 'the clock runs on to the dawn');
+  assert.ok(ticks(g, 30000).some((e) => e.type === 'DAWN'), 'the clock runs on to the dawn');
   assert.equal(g.state.screen, 'dayStats');
 });
 
@@ -222,131 +269,73 @@ test('order: at most once a run, Day 3 only, never in Day Shift [R18.8]', () => 
     const g = createGame({ data: never(), judge: true, timed: true, seed: 3 });
     g.dispatch({ type: 'JUDGE_JUMP_DAY', day, mode: 'night' });
     assert.ok(!g.state.messages.some((m) => m.order), `no order on Day ${day}`);
+    assert.equal(g.state.messages.length, 5);
   }
   for (const day of [1, 2, 3]) {
     const g = createGame({ data: never(), judge: true, timed: true, seed: 3 });
     g.dispatch({ type: 'JUDGE_JUMP_DAY', day, mode: 'day' });
     assert.ok(!g.state.messages.some((m) => m.order || m.story), `no order by day, Day ${day}`);
+    assert.equal(g.state.messages.length, 5);
   }
   const g = createGame({ data: never(), judge: true, timed: true, seed: 3 });
-  g.dispatch({ type: 'JUDGE_ORDER', step: 'ask' });
+  g.dispatch({ type: 'JUDGE_ORDER', step: 'ask', word: 'LOVE' });
+  typeQuestion(g);
   g.dispatch({ type: 'ORDER_STOPPED' });
   assert.deepEqual(g.dispatch({ type: 'JUDGE_ORDER', step: 'sign' }), [], 'kept: no second sign');
 });
 
-test('order: Judge "receive it" puts the order on the desk as Day 3\'s 3rd message [R18.9, R18.1]', () => {
+test('order: Judge "receive it" puts the order on the desk as Day 3\'s 4th message, the earlier forms on the pile [R18.9, R18.1]', () => {
   const g = createGame({ data: never(), judge: true, timed: true, seed: 4 });
-  g.dispatch({ type: 'JUDGE_ORDER', step: 'receive' });
+  const ev = g.dispatch({ type: 'JUDGE_ORDER', step: 'receive' });
   assert.equal(g.state.screen, 'playing');
   assert.equal(g.state.message.order, true);
   assert.equal(g.state.message.hand, 'vane');
   assert.equal(g.state.message.role, 'receive');
-  assert.equal(g.state.msgIndex, 2);
+  assert.equal(g.state.msgIndex, 3);
+  assert.equal(ev.filter((e) => e.type === 'PILE_ADD').length, 3);
 });
 
-test('order: a question is asked only when sent, however long the pause; Space and Backspace part and clear it [R18.4]', () => {
-  const o = createOrder();
-  o.given();
-  o.open();
-  assert.deepEqual(o.send(HEARD), [], 'a blank line sends nothing');
-  o.letter('E');
-  // One letter and a long pause: still not asked (it used to be, after 2 s).
-  for (let i = 0; i < 60; i++) assert.deepEqual(o.tick(1000, { heard: HEARD }).filter((e) => e.type === 'answer'), []);
-  assert.equal(o.state.question, 'E');
-  o.clear();
-  for (const c of 'WHO') o.letter(c);
-  assert.equal(o.space(), true);
-  assert.equal(o.space(), false); // one space between words
-  for (const c of 'ARE') o.letter(c);
-  assert.equal(o.state.question, 'WHO ARE');
-  assert.equal(o.clear(), true);
-  assert.equal(o.state.question, '');
-  assert.equal(o.space(), false); // nothing to part
+test('order: Judge "sign", "list" and "ask" go straight there, with all six forms on the pile [R18.9]', () => {
+  const sign = createGame({ data: never(), judge: true, timed: true, seed: 4 });
+  const ev = sign.dispatch({ type: 'JUDGE_ORDER', step: 'sign' });
+  assert.equal(ev.filter((e) => e.type === 'PILE_ADD').length, 6);
+  assert.equal(sign.state.screen, 'order');
+  assert.equal(sign.state.order.step, 'sign');
+  const list = createGame({ data: never(), judge: true, timed: true, seed: 4 });
+  list.dispatch({ type: 'JUDGE_ORDER', step: 'list' });
+  assert.equal(list.state.order.step, 'list');
+  assert.equal(list.state.order.found.length, 4);
+  for (const w of Object.keys(QUESTION)) {
+    const g = createGame({ data: never(), judge: true, timed: true, seed: 4 });
+    g.dispatch({ type: 'JUDGE_ORDER', step: 'ask', word: w });
+    assert.equal(g.state.screen, 'playing');
+    assert.equal(g.state.message.text, QUESTION[w]);
+  }
 });
 
-
-test('order: a word never counts across a space unless it fits the words exactly [R18.4, R18.4a]', () => {
-  for (const q of ['WHERE IS IT ALL OVER', 'IDEA REST', 'BIG LOVE IS', 'SHIP LOVE']) assert.equal(isAboutLove(q), q === 'BIG LOVE IS' || q === 'SHIP LOVE', q);
-  assert.equal(answerFor('WHERE IS IT ALL OVER', HEARD).kind !== 'love', true);
-  assert.ok(isAboutLove('LO VE'), 'a stray space inside a word still reads');
-  assert.ok(isAboutLove('WHO DOYOULOVE'), 'run together inside one word');
-  assert.ok(isAboutLove('WHODO YOULOVE'));
-  assert.notEqual(answerFor('WHEN A MESSAGE COMES', HEARD).kind, 'name', 'NAME is not in WHEN A MESSAGE');
-  assert.notEqual(answerFor('WHAT DO YOU WRITE WITH INK', HEARD).kind, 'think');
-  assert.equal(answerFor('WHAT IS YOURNAME', HEARD).kind, 'name');
-  assert.equal(answerFor('WHO ARE YOU', HEARD).kind, 'name');
-  assert.equal(answerFor('WHOAREYOU', HEARD).kind, 'name');
-  assert.notEqual(answerFor('I WRITE TOMORROW', HEARD).kind, 'write', 'WRITE TO is not in WRITE TOMORROW');
-  assert.equal(answerFor('WHO DO YOU WRITETO', HEARD).kind, 'write');
-  assert.ok(hasAda('WHO ISADA'));
-  assert.ok(!hasAda('MADAM'));
-  assert.ok(!hasAda('READ A BOOK'));
-});
-
-test('order: keyed with the hand\'s own gaps, a question has no spaces but at word gaps [R18.4]', () => {
-  const hand = createHand();
-  assert.ok(!isWordGap(hand.letterGap, hand.letterGap), 'a letter gap is not a word gap');
-  assert.ok(!isWordGap(hand.letterGap * 1.5, hand.letterGap));
-  assert.ok(isWordGap(hand.letterGap * 2, hand.letterGap));
-  // Keying WHO IS ADA as the press reader would: each press, its release, then the letter after the
-  // hand's letter gap; between words a longer pause, which main.js turns into a space.
+test('order: the Judge\'s Skip on the question asks it, and on Vane\'s last telegram sends it, and the dawn comes [R18.6, R13]', () => {
   const g = createGame({ data: never(), judge: true, timed: true, seed: 9 });
-  g.dispatch({ type: 'JUDGE_ORDER', step: 'sign' });
-  const out = [];
-  const key = (q) => {
-    const words = q.split(' ');
-    words.forEach((w, wi) => {
-      if (wi > 0) { out.push(...ticks(g, hand.letterGap, 100)); g.dispatch({ type: 'ORDER_SPACE' }); }
-      for (const c of w) {
-        for (const sym of MORSE[c]) {
-          g.dispatch({ type: 'INPUT' }); // down
-          out.push(...ticks(g, sym === '.' ? hand.dot : hand.dash, 50));
-          g.dispatch({ type: 'INPUT' }); // up
-          out.push(...ticks(g, hand.unit, 50));
-        }
-        out.push(...ticks(g, hand.letterGap, 50));
-        g.dispatch({ type: 'LETTER', letter: c });
-      }
-    });
-  };
-  key('WHO IS ADA');
-  assert.ok(!out.some((e) => e.type === 'ORDER_ANSWER'), 'not asked before the last letter');
-  assert.equal(g.state.order.question, 'WHO IS ADA');
-  assert.ok(!ticks(g, 10000).some((e) => e.type === 'ORDER_ANSWER'), 'a pause never sends it');
-  const ev = g.dispatch({ type: 'ORDER_SEND' });
-  assert.equal(ev.find((e) => e.type === 'ORDER_ANSWER').kind, 'ada');
-  assert.deepEqual(g.dispatch({ type: 'ORDER_SEND' }).filter((e) => e.type === 'ORDER_ANSWER'), [], 'sent once; the line is blank again');
-  // A slow hand: the letter comes long after the release, and the question still waits for it.
-  const slow = createHand({ dot: 260, dash: 800 });
-  g.dispatch({ type: 'LETTER', letter: 'W' });
-  g.dispatch({ type: 'INPUT' });
-  ticks(g, 1500, 100); // a long dash, the key held
-  g.dispatch({ type: 'INPUT' });
-  const held = ticks(g, slow.letterGap, 100);
-  assert.ok(!held.some((e) => e.type === 'ORDER_ANSWER'), 'held open while a letter is on its way');
-});
-
-test('order: the Judge\'s Skip on Vane\'s last telegram sends it, and the dawn comes [R18.6, R13]', () => {
-  const g = createGame({ data: never(), judge: true, timed: true, seed: 9 });
-  g.dispatch({ type: 'JUDGE_ORDER', step: 'ask' });
+  g.dispatch({ type: 'JUDGE_ORDER', step: 'ask', word: 'LOVE' });
+  g.dispatch({ type: 'JUDGE_SKIP' });
+  assert.equal(g.state.order.phase, 'failing');
   g.dispatch({ type: 'ORDER_STOPPED' });
   assert.equal(g.state.message.extra, true);
   g.dispatch({ type: 'JUDGE_SKIP' });
   assert.equal(g.state.order.phase, 'done');
   g.dispatch({ type: 'NEXT_MESSAGE' });
-  assert.ok(ticks(g, 20000).some((e) => e.type === 'DAWN'));
+  assert.ok(ticks(g, 30000).some((e) => e.type === 'DAWN'));
 });
 
 test('order: switching to Day Shift drops the order and the night runs on [R18.8, design 13]', () => {
-  for (const at of ['open', 'last']) {
+  for (const at of ['open', 'typing', 'last']) {
     const g = createGame({ data: never(), judge: true, timed: true, seed: 9 });
-    g.dispatch({ type: 'JUDGE_ORDER', step: at === 'open' ? 'sign' : 'ask' });
-    if (at === 'last') g.dispatch({ type: 'ORDER_STOPPED' });
+    g.dispatch({ type: 'JUDGE_ORDER', step: at === 'open' ? 'sign' : 'ask', word: 'LOVE' });
+    if (at === 'last') { typeQuestion(g); g.dispatch({ type: 'ORDER_STOPPED' }); }
     g.dispatch({ type: 'JUDGE_SET_MODE', mode: 'day' });
     assert.equal(g.state.order, null, at);
     assert.notEqual(g.state.screen, 'order', at);
     assert.ok(!g.state.messages.some((m) => m.extra), at);
-    assert.ok(ticks(g, 20000).some((e) => e.type === 'DAWN'), `${at}: the clock runs again`);
+    assert.ok(ticks(g, 30000).some((e) => e.type === 'DAWN'), `${at}: the clock runs again`);
   }
 });
 
@@ -360,27 +349,29 @@ test('order: a restarted day is never heard twice [R18.4, R5.6a]', () => {
   g.dispatch({ type: 'RESTART_DAY' });
   assert.equal(g.state.carried.length, before - 2, 'the day starts again from what the nights before it carried');
   g.dispatch({ type: 'INPUT', t: 0 });
-  for (let i = 0; i < 5; i++) finish(g);
+  for (let i = 0; i < 6; i++) finish(g);
   const ids = g.state.carried;
   assert.equal(new Set(ids).size, ids.length, 'no telegram heard twice');
-  // A Judge jump back to Day 2 forgets Day 3 and Day 2 as well.
   g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' });
   assert.equal(g.state.carried.length, 0, 'jumped to, Day 1 was never played');
 });
 
-test('order: a question left unsent brings, once, the thought that it must be sent [R18.4]', () => {
-  const o = createOrder();
-  o.given();
-  o.open();
-  const hints = (ms) => o.tick(ms, { heard: HEARD }).filter((e) => e.type === 'hint' && e.kind === 'send');
-  assert.deepEqual(hints(SEND_HINT_MS * 2), [], 'not while the line is blank');
-  for (const c of 'WHERE') o.letter(c);
-  assert.deepEqual(hints(SEND_HINT_MS - 500), []);
-  o.letter('S'); // still writing: the wait starts again
-  assert.deepEqual(hints(SEND_HINT_MS - 500), []);
-  const h = hints(600);
-  assert.equal(h.length, 1);
-  assert.equal(h[0].text, ORDER_THOUGHTS.send);
-  o.letter('X');
-  assert.deepEqual(hints(SEND_HINT_MS * 3), [], 'only once');
+test('order: the question is the picked one, as a message to send [R18.4a]', () => {
+  for (const w of ORDER_WORDS) {
+    const m = questionMessage(w.word);
+    assert.equal(m.text, w.question);
+    assert.equal(m.role, 'send');
+    assert.ok(m.extra && m.question);
+    assert.ok(!/\bADA\b/.test(m.text));
+  }
+  assert.equal(questionMessage('NOPE'), undefined);
+});
+
+test('order: the list rows are the four questions, in the seeded order [R18.4b]', () => {
+  assert.deepEqual(listRows(7), listRows(7));
+  assert.equal(new Set(Array.from({ length: 40 }, (_, i) => listRows(i + 1)[3].word)).size > 1, true, 'the right row is not always last');
+  assert.ok(pressure(0) > 0 && pressure(1e9) === 1);
+  assert.equal(attemptsFor({}).length, 2);
+  const o = createOrder({ seed: 3 });
+  assert.deepEqual(o.state.rows, listRows(3));
 });

@@ -13,7 +13,7 @@ const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; re
 
 function playDay(g) {
   g.dispatch({ type: 'CONTINUE' });
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0, n = g.state.messages.length; i < n; i++) {
     const m = g.state.message;
     g.dispatch({ type: 'INPUT', t: i * 100000 });
     [...m.letters].forEach((l, j) => g.dispatch({ type: 'LETTER', letter: l, t: i * 100000 + (j + 1) * 1000 }));

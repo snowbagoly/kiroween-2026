@@ -43,6 +43,7 @@ test('messages: no long message among the last two of any day, for 1000 seeds [R
   for (let seed = 1; seed <= 1000; seed++) {
     for (const mode of ['night', 'day']) {
       for (const day of [1, 2, 3]) {
+        if (mode === 'night' && day === 3) continue; // the story's six are fixed [R20.5]
         const list = buildDay(day, mode, createRng(seed));
         assert.ok(list.slice(-2).every((m) => m.length !== 'long'), `${seed} ${mode} ${day}`);
       }

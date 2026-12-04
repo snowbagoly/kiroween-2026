@@ -17,7 +17,7 @@ const gatherTapeIn = (g) => { for (const [id, item] of TAPE_PIECES) { g.dispatch
 
 function playDay(g) {
   g.dispatch({ type: 'CONTINUE' });
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0, n = g.state.messages.length; i < n; i++) {
     const m = g.state.message;
     g.dispatch({ type: 'INPUT', t: i * 100000 });
     [...m.letters].forEach((l, j) => g.dispatch({ type: 'LETTER', letter: l, t: i * 100000 + (j + 1) * 1000 }));
@@ -85,12 +85,13 @@ test('morning 1: the desk, its things, the lock in the drawer and the notes insi
   assert.equal(thing('clock').closeUp.lines.at(-1), 'Wound Sun. 1 Nov.');
   assert.deepEqual(thing('drawer').closeUp.opened.lines, VANE_NOTES);
   // The notes are the thing's rules, and below them his last line [R20.9, design 21 "The rules"].
-  assert.equal(VANE_NOTES.length, 5);
+  assert.equal(VANE_NOTES.length, 6);
   assert.match(VANE_NOTES[0], /must answer every call/);
   assert.match(VANE_NOTES[1], /only give back what it has heard/);
   assert.match(VANE_NOTES[2], /only what comes down the wire/);
-  assert.match(VANE_NOTES[3], /a question it cannot answer, and it must let you go/);
-  assert.match(VANE_NOTES[4], /I have no questions left/);
+  assert.match(VANE_NOTES[3], /It feels something, I think/);
+  assert.match(VANE_NOTES[4], /a question it cannot answer, and it must let you go/);
+  assert.match(VANE_NOTES[5], /I have no questions left/);
   // The log finds the rules, the terms are offered on the 26th, and every question he asks, it answers.
   const log = thing('logbook').closeUp.lines.join(' ');
   for (const bit of ['It knew', '26 Oct. It offered terms', 'I have no questions left']) assert.ok(log.includes(bit), bit);

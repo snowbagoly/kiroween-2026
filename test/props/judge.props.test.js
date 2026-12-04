@@ -48,7 +48,7 @@ test('R13.5: a full Night Shift run in Judge mode saves nothing', () => {
   const d = defaultData();
   const g = createGame({ data: d, save: (x) => store.save(x), seed: 3, judge: true });
   g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3 });
-  for (let m = 0; m < 5; m++) {
+  for (let m = 0, n = g.state.messages.length; m < n; m++) {
     while (g.state.screen === 'playing') g.dispatch({ type: 'LETTER', letter: g.state.message.letters[g.state.pos] });
     g.dispatch({ type: 'NEXT_MESSAGE' });
   }

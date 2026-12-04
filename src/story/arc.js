@@ -14,6 +14,7 @@ export const VANE_NOTES = [
   'It must answer every call. It cannot keep silent.',
   'It can only give back what it has heard. It cannot make anything.',
   'It knows only what comes down the wire. Never what is kept off it.',
+  'It feels something, I think. Ignored, the tapping sounds angry. Answered, it sounds curious. Perhaps that is only my nerves.',
   'It keeps to its terms, to the letter. It cannot lie. Ask it a question it cannot answer, and it must let you go.',
   'It has heard every answer ever sent down this wire. I have no questions left.',
 ];

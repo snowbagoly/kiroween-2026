@@ -11,7 +11,7 @@ function sendMessage(g, t = 0) {
 
 function playDay(g) {
   g.dispatch({ type: 'CONTINUE' });
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0, n = g.state.messages.length; i < n; i++) {
     sendMessage(g, i * 100000);
     g.dispatch({ type: 'NEXT_MESSAGE' });
   }
@@ -75,7 +75,7 @@ test('game: a full Night Shift run ends on closing and saves best stats [R8.4]',
     g.dispatch({ type: 'NEXT_DAY' });
   }
   assert.equal(g.state.screen, 'closing');
-  assert.equal(g.saved.best.night.messages, 15);
+  assert.equal(g.saved.best.night.messages, 16); // 5 + 5 + 6 [R9.1a]
   assert.equal(g.saved.best.night.accuracy, 100);
   assert.equal(saves.length, 1);
   g.dispatch({ type: 'CONTINUE' });
