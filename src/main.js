@@ -62,7 +62,7 @@ const saveFromGame = (d) => {
   data = { ...data, best: d.best, settings: { ...data.settings, tutorial } };
   store.save(data);
 };
-const game = createGame({ data, save: saveFromGame, seed: Date.now() >>> 0, bus, judge, timed: true, mustHear: true, story: true, skipStory: () => data.settings.skipStory, tutorialSetting: () => data.settings.tutorial });
+const game = createGame({ data, save: saveFromGame, seed: Date.now() >>> 0, bus, judge, timed: true, mustHear: true, story: true, tutorialSetting: () => data.settings.tutorial });
 // The player's hand: learned from every press, saved after each letter (not in Judge mode) [R3.3, R3.3a].
 const hand = createHand(data.hand);
 const saveHand = () => { data = setHand(data, hand.saved); store.save(data); };
@@ -961,16 +961,13 @@ function leaveEpilogue() {
   e?.skip();
 }
 
-// The story is offered on the start card's office [R17.6]. "Always go straight to the desk" is saved.
+// The story is offered on the start card's office [R17.6].
 function renderStoryOffer() {
   if (!view.querySelector('.start-screen')) renderStart();
   view.querySelector('.story-offer')?.remove();
   view.insertAdjacentHTML('beforeend', '<div class="card-layer story-offer"></div>');
   const layer = view.querySelector('.story-offer');
-  showCard(layer, 'storyOffer', { mode: st().mode }, (action) => {
-    if (layer.querySelector('[name="always-skip"]')?.checked) { data = setSetting(data, 'skipStory', true); store.save(data); }
-    onAction(action);
-  });
+  showCard(layer, 'storyOffer', { mode: st().mode }, onAction);
 }
 
 // The lantern show, over everything; it leads into Day 1 (or the tutorial question) [R17].

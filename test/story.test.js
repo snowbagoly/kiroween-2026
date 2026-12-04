@@ -26,7 +26,7 @@ test('story: the whole show takes about 60 to 90 seconds [R17.5]', () => {
 const game = (opts = {}) => {
   const data = defaultData();
   data.settings.tutorial = opts.tutorial ?? 'ask';
-  return createGame({ data, story: true, judge: !!opts.judge, skipStory: () => !!opts.skip });
+  return createGame({ data, story: true, judge: !!opts.judge });
 };
 
 test('story: offered after a mode is picked, and leads into the tutorial question', () => {
@@ -47,10 +47,7 @@ test('story: "Go straight to the desk", Day Shift too, and the tutorial set to N
   assert.equal(g.state.screen, 'dayIntro');
 });
 
-test('story: never offered in Judge mode, or when always skipped [R17.6, R13.5]', () => {
-  const always = game({ skip: true });
-  always.dispatch({ type: 'PICK_MODE', mode: 'night' });
-  assert.equal(always.state.screen, 'tutorialDialog');
+test('story: never offered in Judge mode [R17.6, R13.5]', () => {
   const j = game({ judge: true });
   j.dispatch({ type: 'PICK_MODE', mode: 'night' });
   assert.notEqual(j.state.screen, 'storyOffer');

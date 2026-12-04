@@ -27,8 +27,8 @@ function playDay(g) {
 }
 
 // A Night Shift run with the story on, past the story offer, at the end of Day 1.
-function afterNightOne({ mode = 'night', skipStory = false, judge = false } = {}) {
-  const g = createGame({ data: never(), story: true, skipStory: () => skipStory, judge, seed: 5 });
+function afterNightOne({ mode = 'night', judge = false } = {}) {
+  const g = createGame({ data: never(), story: true, judge, seed: 5 });
   g.dispatch({ type: 'PICK_MODE', mode });
   if (g.state.screen === 'storyOffer') g.dispatch({ type: 'STORY_CHOICE', choice: 'skip' });
   playDay(g);
@@ -143,8 +143,8 @@ test('game: the cutscene played unsolved (`?morning=1&cutscene`) is marked skipp
   assert.equal(g.state.day, 2);
 });
 
-test('game: no morning in Day Shift, with the story always skipped, or in Judge mode [R20.1, R20.12, R13.5]', () => {
-  for (const opts of [{ mode: 'day' }, { skipStory: true }, { judge: true }]) {
+test('game: no morning in Day Shift or in Judge mode [R20.1, R20.12, R13.5]', () => {
+  for (const opts of [{ mode: 'day' }, { judge: true }]) {
     const g = afterNightOne(opts);
     assert.equal(g.state.screen, 'dayIntro', JSON.stringify(opts));
     assert.equal(g.state.day, 2);

@@ -52,8 +52,8 @@ export function runTotals(days, livesLeft = 0) {
 // [R9.7]. The game always plays timed; without it the messages simply follow each other.
 // `mustHear`: a received letter counts only once its signal has played (a HEARD event), so the player
 // cannot type ahead by guessing the word.
-// `story`: offer the story before a run [R17.6]; `skipStory()` says whether the player always skips it.
-export function createGame({ data = defaultData(), save = () => {}, seed = 1, bus = null, judge = false, timed = false, mustHear = false, story = false, skipStory = () => false, tutorialSetting = null } = {}) {
+// `story`: offer the story before a run [R17.6].
+export function createGame({ data = defaultData(), save = () => {}, seed = 1, bus = null, judge = false, timed = false, mustHear = false, story = false, tutorialSetting = null } = {}) {
   const rng = createRng(seed);
   // The time on the clock: 22:00 to 06:00 at night, 10:00 to 18:00 in Day Shift.
   const shiftTime = (minutes) => clockTime(minutes, startHourFor(s.mode));
@@ -110,8 +110,8 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     s.mode = mode;
     s.lives = createLives();
     emit('RUN_STARTED', { mode });
-    // The story first, unless it is always skipped; never in Judge mode [R17.6, R13.5].
-    if (story && !judge && !skipStory()) go('storyOffer');
+    // The story first; never in Judge mode [R17.6, R13.5].
+    if (story && !judge) go('storyOffer');
     else afterStory();
   }
 
@@ -298,9 +298,9 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     for (const kind of lost) if (drainLife(kind)) return;
   }
 
-  // The story between the nights: Night Shift only, never in Judge mode or with the story always
-  // skipped [R20.1, R20.12, R13.5]. A morning is played only once it is built (story/arc.js).
-  const storyOn = () => story && s.mode === 'night' && !judge && !skipStory();
+  // The story between the nights: Night Shift only, never in Judge mode [R20.1, R20.12, R13.5].
+  // A morning is played only once it is built (story/arc.js).
+  const storyOn = () => story && s.mode === 'night' && !judge;
 
   // The morning after night `n` [R20.6]. The next day's checkpoint is taken after it, so "Restart this
   // day" never plays it again [R20.13].

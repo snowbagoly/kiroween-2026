@@ -110,8 +110,7 @@ export function cardHtml(screen, info = {}) {
     // Before the first night (or the first day, in Day Shift): the story, or straight to the desk [R17.6, R19].
     case 'storyOffer':
       return `<h2>Before your first ${mode === 'day' ? 'day' : 'night'}</h2><p>A letter, written on the way to Station 7.</p>
-        <div class="card-buttons">${btn('story-read', 'Read the letter')}${btn('story-skip', 'Go straight to the desk')}</div>
-        <label class="always-skip"><input type="checkbox" name="always-skip"> Always go straight to the desk</label>`;
+        <div class="card-buttons">${btn('story-read', 'Read the letter')}${btn('story-skip', 'Go straight to the desk')}</div>`;
     case 'tutorialDialog':
       return `<h2>Start with the tutorial?</h2>
         <div class="card-buttons">${btn('tutorial-start', 'Start tutorial')}${btn('tutorial-notnow', 'Not now')}${btn('tutorial-never', 'Never')}</div>`;
