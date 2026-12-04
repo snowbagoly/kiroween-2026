@@ -92,7 +92,7 @@ test('epilogue: three slides with the end of the letter, as in design 21 [R20.11
   assert.deepEqual(EPILOGUE_SLIDES[0].art, { dawn: true });
   assert.deepEqual(EPILOGUE_SLIDES[1].art, { mended: true });
   const text = EPILOGUE_SLIDES.flatMap((s) => s.lines).join(' ');
-  for (const bit of ['quiet since that night', 'no one winds it now', 'linesman out to mile nine', 'On the fourteenth, Mrs Vane’s birthday', 'the whole line', 'a cross from the old crossarm', 'his photograph', 'printed at last', 'The first copy went to Mrs Vane', 'The second is for you, Ada']) assert.ok(text.includes(bit), bit);
+  for (const bit of ['quiet since that night', 'no one winds it now', 'linesman out to mend the line at mile nine', 'On the fourteenth, Mrs Vane’s birthday', 'all along the line', 'a cross from the wood of the broken pole', 'his photograph', 'printed at last', 'The first copy went to Mrs Vane', 'The second is for you, Ada']) assert.ok(text.includes(bit), bit);
   for (const s of EPILOGUE_SLIDES) {
     assert.ok(s.music, 'the nocturne under every slide [design 9]');
     assert.ok(s.lines.every((l) => l.length <= 120), 'each line fits the letter');

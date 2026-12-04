@@ -190,7 +190,7 @@ export function cardHtml(screen, info = {}) {
         : '';
       return noticeHtml({
         title: 'Your shifts are over',
-        strips: ['THREE NIGHTS AT STATION 7 SERVED', 'COMPANY THANKS OPERATOR STOP'],
+        strips: [`THREE ${mode === 'day' ? 'DAYS' : 'NIGHTS'} AT STATION 7 SERVED`, 'COMPANY THANKS OPERATOR STOP'],
         rows: statsRows(t),
         extra: best,
         buttons: btn('main-menu', 'Main menu'),

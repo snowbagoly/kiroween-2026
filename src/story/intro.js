@@ -41,23 +41,23 @@ export const STORY_SLIDES = [
   {
     scene: 'hall', music: true, wind: 0.15, rain: 0.4, drips: 1,
     sounds: [[300, 'billFlap', 4600], [400, 'cabPassing']], // the bill lifts every 4.6 s (story.css)
-    lines: ['Dearest Ada,', 'the Excelsior Rooms have closed for the winter, and their piano with them.'],
+    lines: ['Dearest Ada,', 'the Excelsior Rooms have closed for the winter, leaving me without a steady income.'],
   },
   {
     scene: 'room', music: true, indoors: true, wind: 0.15, rain: 0.3, drips: 0.6, ticking: 1,
     sounds: [[1800, 'distantClock'], [5000, 'cabBelow']],
-    lines: ['No hall in the city wants a pianist before spring.', 'I have counted what is left. It will not last me the month.'],
+    lines: ['No hall in the city wants a pianist before spring.', 'I have counted what I have left. It will not last me the month.'],
   },
   {
     scene: 'advert', music: true, indoors: true, wind: 0.15, rain: 0.1,
     // The pencil rings the advert at "I saw it" (story.css).
     sounds: [[300, 'paperRustle'], [2500, 'pencilScratch'], [3500, 'cartPassing'], [8500, 'newsboy']],
-    lines: ['Then in Tuesday’s paper I saw it.', 'Lodging, a wage, and they will teach me the key. My fingers know rhythm, if nothing else.'],
+    lines: ['Then in Tuesday’s paper I saw it.', 'Lodging, a wage, and they will teach me Morse code. I know rhythm from the piano. That will help.'],
   },
   {
     scene: 'train', music: true, indoors: true, wind: 0.1, rain: 0.5, train: 1,
     sounds: [[1500, 'whistle'], [6500, 'bridge']],
-    lines: ['The line runs out past the last town and across the marshes.', 'Only the guard stayed on, once an operator himself. He talked telegraphs all the way.'],
+    lines: ['The line runs out past the last town and across the marshes.', 'Only the guard stayed on, once an operator himself. He talked telegraphs all the way.', 'After his stories, I feel like I am an expert already.'],
   },
   // The shade at the window and the crow in story.css are timed to this slide's letter: if its lines
   // or WRITE_MS_PER_CHAR change, move their animation delays with them.
@@ -74,7 +74,7 @@ export const STORY_SLIDES = [
       'His coat is still on the hook, and there was a record on the phonograph.',
       'I set the needle down, Ada.',
       'I know this waltz. I wrote it.',
-      'I must stop, the sounder is—',
+      'I must start working now.',
     ],
     needleAt: 3,
   },
@@ -92,12 +92,12 @@ export const DAY_STORY_SLIDES = [
   {
     scene: 'room', music: true, indoors: true, wind: 0.05, ticking: 1,
     sounds: [[1800, 'distantClock'], [5000, 'cabBelow']],
-    lines: ['I have more money than I know what to do with,', 'and I confess I am a little bored.'],
+    lines: ['I have more money than I know what to do with,', 'and I must confess I am a little bored.'],
   },
   {
     scene: 'advert', music: true, indoors: true, wind: 0.05,
     sounds: [[300, 'paperRustle'], [2500, 'pencilScratch'], [3500, 'cartPassing'], [8500, 'newsboy']],
-    lines: ['Then in Tuesday’s paper I saw it.', 'A day operator wanted, and they will teach me the key.'],
+    lines: ['Then in Tuesday’s paper I saw it.', 'A day operator wanted, and they will teach me Morse code.'],
   },
   {
     scene: 'train', music: true, indoors: true, wind: 0.1, train: 1,

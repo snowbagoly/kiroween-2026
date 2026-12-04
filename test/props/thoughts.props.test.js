@@ -39,16 +39,16 @@ test('R12.2, R12.4a: on random messages, at most 2 a day, at most 20 words, and 
 const longMsg = { text: 'ARRIVING TUESDAY NOON TRAIN STOP MEET ME AT DEPOT', length: 'long', abbreviations: false };
 const crypticMsg = { text: 'RECD YRS OF TENTH INST', length: 'medium', abbreviations: true };
 
-test('R12.4a: a long message shows "Phew, that must be a rich guy!"', () => {
+test('R12.4a: a long message shows the money-to-spare reaction', () => {
   const t = createThoughts({ rng: () => 0.99 });
   const th = t.pick(longMsg, { day: 1, mode: 'night' });
-  assert.equal(th.text, 'Phew, that must be a rich guy!');
+  assert.equal(th.text, 'Someone has money to spare, paying by the word for all that.');
 });
 
 test('R12.4a: a cryptic message shows the savings reaction', () => {
   const t = createThoughts({ rng: () => 0.99 });
   const th = t.pick(crypticMsg, { day: 1, mode: 'night' });
-  assert.equal(th.text, 'I understand that you want to spare some money, but this message makes no sense anymore.');
+  assert.equal(th.text, 'Saving pennies, I see. But I can barely make sense of this one.');
 });
 
 test('R12.4a: a long cryptic message gets the cryptic reaction first', () => {
