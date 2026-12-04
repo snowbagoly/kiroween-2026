@@ -24,10 +24,10 @@ test('options: bad keys and values are ignored', () => {
 
 test('options: the menu has every control from R10.1a', () => {
   const html = optionsHtml();
-  for (const name of ['musicVol', 'sfxVol', 'mute', 'reduceFlashing', 'captions', 'showLivesNumber', 'tutorial']) {
+  for (const name of ['musicVol', 'sfxVol', 'mute', 'reduceFlashing', 'captions', 'showLivesNumber', 'tutorial', 'tutorialReceive']) {
     assert.ok(html.includes(`name="${name}"`), name);
   }
-  for (const text of ['Mute', 'Reduce flashing', 'Captions', 'Show lives as a number', 'Start with tutorial', 'Ask on start', 'Never', 'End game']) {
+  for (const text of ['Mute', 'Reduce flashing', 'Captions', 'Show lives as a number', 'Sending tutorial', 'Ask on start', 'Receiving tutorial', 'Ask on Day 2', 'Never', 'End game']) {
     assert.ok(html.includes(text), text);
   }
   assert.ok(html.includes('role="dialog"') && html.includes('aria-modal="true"'));

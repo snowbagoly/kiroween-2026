@@ -8,7 +8,7 @@ import { MORNINGS } from '../../src/story/arc.js';
 import { defaultData } from '../../src/core/settings.js';
 import { RUNS, seed, mode } from './arbitraries.js';
 
-const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
+const never = () => { const d = defaultData(); d.settings.tutorial = d.settings.tutorialReceive = 'never'; return d; };
 
 function playDay(g) {
   g.dispatch({ type: 'CONTINUE' });
@@ -23,15 +23,17 @@ function afterNightOne({ s, m, judge }) {
   const g = createGame({ data: never(), seed: s, story: true, judge });
   g.dispatch({ type: 'PICK_MODE', mode: m });
   if (g.state.screen === 'storyOffer') g.dispatch({ type: 'STORY_CHOICE', choice: 'skip' });
+  if (g.state.screen === 'tutorial') g.dispatch({ type: 'TUTORIAL_DONE' }); // Judge mode's tutorials [R13.5]
   playDay(g);
   g.dispatch({ type: 'NEXT_DAY' });
+  if (g.state.screen === 'tutorial') g.dispatch({ type: 'TUTORIAL_DONE' });
   return g;
 }
 
-test('R20.1, R20.12, R13.5: the morning comes only in Night Shift, outside Judge mode', () => {
+test('R20.1, R20.12, R13.5: the morning comes only in Night Shift, in Judge mode too', () => {
   fc.assert(fc.property(seed, mode, fc.boolean(), (s, m, judge) => {
     const g = afterNightOne({ s, m, judge });
-    const want = m === 'night' && !judge;
+    const want = m === 'night';
     assert.equal(g.state.screen, want ? 'morning' : 'dayIntro');
     if (!want) assert.equal(g.state.day, 2);
   }), RUNS);
@@ -48,7 +50,7 @@ test('R20.10: the tape\'s word riddle opens with ROOMS PIANIST, in any case and 
   const near = fc.constantFrom('ROOMS PIANIST', 'rooms pianist', 'Rooms Pianist', 'ROOMSPIANIST', 'ROOMS', 'PIANIST', 'WALTZ', 'ROOM SPIANIST');
   fc.assert(fc.property(fc.oneof(near, fc.string({ maxLength: 14 })), (value) => {
     const m = createMorning(MORNINGS[2]);
-    for (const [id, item] of [['lantern', 'tape1'], ['broken', 'tape2'], ['boots', 'tape3']]) { m.look(id); m.take(item); }
+    for (const [id, item] of [['lantern', 'tape1'], ['broken', 'tape2'], ['bootspage', 'tape3']]) { m.look(id); m.take(item); }
     assert.equal(m.answer(value), cleanAnswer(value) === 'ROOMSPIANIST' ? 'solved' : 'wrong');
   }), RUNS);
 });

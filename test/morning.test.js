@@ -9,10 +9,10 @@ import { createGame, FAULT_GRACE_MS } from '../src/core/game.js';
 import { HANDLING } from '../src/story/ambience.js';
 import { defaultData } from '../src/core/settings.js';
 
-const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
+const never = () => { const d = defaultData(); d.settings.tutorial = d.settings.tutorialReceive = 'never'; return d; };
 // Morning 2's torn tape, its three pieces found: in the reeds by the lantern, on the broken pole's wire,
-// by the boots [R20.10]. For the rules (look, take) and for the game (MORNING_LOOK, MORNING_TAKE).
-const TAPE_PIECES = [['lantern', 'tape1'], ['broken', 'tape2'], ['boots', 'tape3']];
+// under Vane's page under his boots [R20.10]. For the rules (look, take) and for the game (MORNING_LOOK, MORNING_TAKE).
+const TAPE_PIECES = [['lantern', 'tape1'], ['broken', 'tape2'], ['bootspage', 'tape3']];
 const gatherTape = (m) => { for (const [id, item] of TAPE_PIECES) { m.look(id); m.take(item); } return m; };
 const gatherTapeIn = (g) => { for (const [id, item] of TAPE_PIECES) { g.dispatch({ type: 'MORNING_LOOK', id }); g.dispatch({ type: 'MORNING_TAKE', item }); } };
 
@@ -27,10 +27,11 @@ function playDay(g) {
 }
 
 // A Night Shift run with the story on, past the story offer, at the end of Day 1.
-function afterNightOne({ mode = 'night', judge = false } = {}) {
-  const g = createGame({ data: never(), story: true, judge, seed: 5 });
+function afterNightOne({ mode = 'night', judge = false, data = never() } = {}) {
+  const g = createGame({ data, story: true, judge, seed: 5 });
   g.dispatch({ type: 'PICK_MODE', mode });
   if (g.state.screen === 'storyOffer') g.dispatch({ type: 'STORY_CHOICE', choice: 'skip' });
+  if (g.state.screen === 'tutorial') g.dispatch({ type: 'TUTORIAL_DONE' }); // Judge mode's first tutorial [R13.5]
   playDay(g);
   assert.equal(g.state.screen, 'dayStats');
   g.dispatch({ type: 'NEXT_DAY' });
@@ -79,6 +80,14 @@ test('morning 1: the desk, its things, the lock in the drawer and the notes insi
   assert.ok(thing('coat').closeUp.lines.some((l) => /birthday/.test(l) && /photograph/.test(l)));
   assert.deepEqual(thing('clock').closeUp.behind.back, ['M.,', 'her birthday,', '14. XI. 1901']);
   assert.equal(thing('clock').closeUp.behind.kind, 'photo');
+  // "Look behind the card" turns to it, and the photograph is put back behind the card.
+  assert.equal(thing('clock').closeUp.behind.look, 'Look behind the card');
+  assert.equal(thing('clock').closeUp.behind.action, 'Put it back');
+  // Each card is put away in its own way; the clock, the calendar and the lock go back to the room.
+  assert.equal(thing('logbook').closeUp.action, 'Close the log');
+  assert.equal(thing('coat').closeUp.action, 'Fold it away');
+  assert.equal(thing('record').closeUp.action, 'Put the record down');
+  for (const id of ['clock', 'calendar', 'drawer']) assert.equal(thing(id).closeUp.action, undefined, id);
   // Her name is never written on anything in the room, only "M." [R20.2].
   assert.ok(!JSON.stringify(d.things).includes('Maud'));
   assert.equal(thing('calendar').closeUp.crossedTo, 27);
@@ -144,12 +153,29 @@ test('game: the cutscene played unsolved (`?morning=1&cutscene`) is marked skipp
   assert.equal(g.state.day, 2);
 });
 
-test('game: no morning in Day Shift or in Judge mode [R20.1, R20.12, R13.5]', () => {
-  for (const opts of [{ mode: 'day' }, { judge: true }]) {
-    const g = afterNightOne(opts);
-    assert.equal(g.state.screen, 'dayIntro', JSON.stringify(opts));
-    assert.equal(g.state.day, 2);
-  }
+test('game: no morning in Day Shift [R20.1, R20.12]', () => {
+  const g = afterNightOne({ mode: 'day' });
+  assert.equal(g.state.screen, 'dayIntro');
+  assert.equal(g.state.day, 2);
+});
+
+test('judge: playing on from Night 1 goes into Morning 1, then Night 2\'s tutorial, then Night 2 [R13.5, R20.6]', () => {
+  const g = afterNightOne({ judge: true, data: defaultData() }); // both tutorials on
+  assert.equal(g.state.screen, 'morning');
+  assert.equal(g.state.morning.n, 1);
+  g.dispatch({ type: 'JUDGE_SKIP' }); // "Solve the riddle"
+  g.dispatch({ type: 'MORNING_CUTSCENE' });
+  g.dispatch({ type: 'MORNING_DONE' });
+  assert.deepEqual(g.state.tutorial, { kind: 'receive', day: 2 });
+  g.dispatch({ type: 'TUTORIAL_DONE' });
+  assert.equal(g.state.screen, 'dayIntro');
+  assert.equal(g.state.day, 2);
+  // With both set to "Never", straight on to Night 2's card.
+  const off = afterNightOne({ judge: true });
+  off.dispatch({ type: 'JUDGE_SKIP' });
+  off.dispatch({ type: 'MORNING_CUTSCENE' });
+  off.dispatch({ type: 'MORNING_DONE' });
+  assert.equal(off.state.screen, 'dayIntro');
 });
 
 test('game: Morning 2 comes after Night 2, and "Restart this day" never plays the morning again [R20.10, R20.13]', () => {
@@ -199,6 +225,9 @@ test('judge: "Morning 1" jumps there, and "Type it correctly" solves the riddle 
   assert.equal(g.state.morning.solved, true);
   g.dispatch({ type: 'MORNING_CUTSCENE' });
   g.dispatch({ type: 'MORNING_DONE' });
+  // Night 2's tutorial first, once a visit; "Skip the tutorial" goes on to the night [R13.5].
+  assert.equal(g.state.screen, 'tutorial');
+  g.dispatch({ type: 'JUDGE_SKIP' });
   assert.equal(g.state.screen, 'dayIntro');
   assert.equal(g.state.day, 2);
 });
@@ -425,10 +454,11 @@ test('morning 1: "Turn the key" only while the case is locked and the key in han
   assert.equal(open.behind, clock.closeUp.behind, 'the second look stays');
 });
 
-test('morning 1: the drawer\'s lock has "Go back" beside "Pull the drawer" [R20.8]', async () => {
+test('morning 1: the drawer\'s lock has "Back to the room" beside "Pull the drawer", as every card in the office [R20.8]', async () => {
   const { closeUpHtml } = await import('../src/office/morning.js');
   const html = closeUpHtml(MORNINGS[1].things.find((t) => t.id === 'drawer').closeUp);
-  assert.match(html, /class="cu-try">Pull the drawer<\/button><button type="button" class="cu-close">Go back<\/button>/);
+  assert.match(html, /class="cu-try">Pull the drawer<\/button><button type="button" class="cu-close">Back to the room<\/button>/);
+  assert.equal(MORNINGS[1].close, undefined, 'the office has no word of its own: the default, "Back to the room"');
 });
 
 test('mornings: no button skips the riddle [R20.8]', () => {
@@ -482,7 +512,7 @@ const m2thing = (id) => m2.things.find((t) => t.id === id);
 test('morning 2: the note in the window frame, then the marsh, its things in the order he left them [R20.10]', () => {
   assert.equal(m2.date, 'Friday, 6 November 1903');
   assert.equal(m2.scene, 'marsh');
-  // No way to walk off without the tape; a card closes with "Go back", as nothing out here is put back.
+  // No way to walk off without the tape; a card closes with "Go back", as there is no room out here.
   assert.equal(m2.skip, undefined);
   assert.equal(m2.close, 'Go back');
   assert.equal(m2.note.action, 'Follow him');
@@ -492,7 +522,9 @@ test('morning 2: the note in the window frame, then the marsh, its things in the
   // The page by the boots: where it comes from, and what Vane made of it. The hint for HOME, and no more [R20.10, R20.2a].
   const page = m2thing('bootspage').closeUp;
   assert.equal(page.lines.join(' '), '17 Oct. Asked where it comes from. Mile nine, it said. There is nothing at mile nine but a pole and some reeds. It never leaves the wire. I think this is its home.');
-  assert.ok(!page.gives, 'nothing to take');
+  // The last, wet scrap lies under the page, so the riddle cannot be solved without seeing the page.
+  assert.equal(page.gives.item, 'tape3');
+  assert.ok(!m2thing('boots').closeUp.gives, 'the boots have nothing to take');
   assert.ok(!/\bADA\b|\bTHE LINE IS HOME\b/i.test(page.lines.join(' ')), 'it does not say the answer');
   // It took his hand and left the watch: it never knew what the watch was for [R20.2a].
   assert.deepEqual(m2thing('watch').closeUp.lines, ['E. from M.', 'Ever yours.']);
@@ -552,6 +584,8 @@ test('morning 2: the torn tape can only be read once its three pieces are found,
   assert.equal(m.answer('ROOMS PIANIST'), 'missing');
   assert.equal(m.state.wrong, 0, 'not counted as a wrong try');
   m.look('boots');
+  assert.equal(m.take('tape3'), false, 'not from the boots: it is under his page');
+  m.look('bootspage');
   m.take('tape3');
   assert.equal(m.answer('ROOMS PIANIST'), 'solved');
   // The pieces, in order, make up its last answer, letter for letter; the wet one is by the water.
@@ -559,7 +593,7 @@ test('morning 2: the torn tape can only be read once its three pieces are found,
   const letters = (code) => code.split(/\s+/).filter((c) => c && c !== '/');
   assert.deepEqual(m2thing('testset').closeUp.pieces.flatMap((item) => letters(codeOf(item).code)), letters(m2thing('testset').closeUp.last));
   assert.equal(codeOf('tape3').wet, true);
-  assert.equal(m2thing('boots').closeUp.gives.item, 'tape3');
+  assert.equal(m2thing('bootspage').closeUp.gives.item, 'tape3');
   // The game: a try before the tape is whole gets the riddle's own thought, not a nudge.
   const g = createGame({ judge: true });
   g.dispatch({ type: 'JUDGE_MORNING', n: 2 });
@@ -578,7 +612,10 @@ test('morning 2: the scraps lie in the scene by their things, and the tape card 
   const lantern = closeUpHtml(m2thing('lantern').closeUp);
   assert.match(lantern, /class="cu-scrap"/);
   assert.equal((lantern.split('class="cu-scrap"')[1].match(/<rect /g) ?? []).length, 9, 'R O O: .-. --- ---');
-  assert.match(closeUpHtml(m2thing('boots').closeUp), /class="cu-scrap wet"/);
+  // On the page's card, under the page, the wet one.
+  const page = closeUpHtml(m2thing('bootspage').closeUp);
+  assert.match(page, /class="cu-page">[\s\S]*<\/div><div class="cu-scrap wet"/);
+  assert.doesNotMatch(page, /cu-key/, 'a scrap, not the clock key');
   assert.doesNotMatch(closeUpHtml({ ...m2thing('lantern').closeUp, gives: null }), /cu-scrap/);
   // The last answer with the first two pieces still out: 5 torn letters, 7 slots.
   const line = tapeLineHtml(m2thing('testset').closeUp.last, { slots: true, missing: [0, 1, 2, 3, 4, 5, 6] });
@@ -719,9 +756,10 @@ test('morning 2: the marsh grows uneasy: prints that stop at his boots, no birds
   assert.ok(html.indexOf('class="marsh-scrub"') < html.indexOf('class="marsh-willow"'));
   assert.ok((html.split('class="marsh-scrub"')[1].split('class="far-poles"')[0].match(/data-tree=/g) ?? []).length >= 8);
   assert.match(html, /class="far-town"/);
-  // The causeway's turf, the cart track's ruts, the clutter in the grass, bog cotton, mile post 8, and crows far off.
-  for (const cls of ['turf', 'ruts', 'clutter', 'bog-cotton', 'milepost-8', 'marsh-crows']) assert.match(html, new RegExp(`class="[^"]*${cls}`), cls);
-  assert.match(html.split('class="milepost-8"')[1].split('</g>')[0], />8<\/text>/);
+  // The causeway's turf, the cart track's ruts, the clutter in the grass, bog cotton, and crows far off;
+  // only the ninth pole has a mile post.
+  for (const cls of ['turf', 'ruts', 'clutter', 'bog-cotton', 'marsh-crows']) assert.match(html, new RegExp(`class="[^"]*${cls}`), cls);
+  assert.doesNotMatch(html, /milepost-8/);
   assert.match(html, /class="heron-fly"/);
   assert.equal(MORNINGS[2].lingerMs, 5500);
 });

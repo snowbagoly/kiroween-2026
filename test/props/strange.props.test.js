@@ -6,7 +6,7 @@ import { defaultData } from '../../src/core/settings.js';
 import { createHorrorDirector, intensityFor, STRANGE_BOOST } from '../../src/director/horror.js';
 import { RUNS, seed } from './arbitraries.js';
 
-const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
+const never = () => { const d = defaultData(); d.settings.tutorial = d.settings.tutorialReceive = 'never'; return d; };
 
 // Plays a whole run through the game rules and returns each day's messages as the player sees them.
 function playRun(s, mode) {
@@ -14,6 +14,7 @@ function playRun(s, mode) {
   g.dispatch({ type: 'PICK_MODE', mode });
   const days = [];
   for (let d = 1; d <= 3; d++) {
+    if (g.state.screen === 'tutorial') g.dispatch({ type: 'TUTORIAL_DONE' }); // Judge mode's tutorials [R13.5]
     g.dispatch({ type: 'CONTINUE' });
     const seen = [];
     for (let m = 0; m < 5; m++) {

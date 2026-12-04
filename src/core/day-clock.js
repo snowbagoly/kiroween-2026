@@ -12,6 +12,9 @@ export const DAY_REAL_MINUTES = { 1: 10, 2: 16, 3: 16 }; // receiving is slower,
 export const NIGHT_DAY3_REAL_MINUTES = 20;
 export const realMinutesFor = (day, mode = 'night') => (day === 3 && mode !== 'day' ? NIGHT_DAY3_REAL_MINUTES : DAY_REAL_MINUTES[day] ?? 5);
 export const IDLE_SPEED = 4; // nothing waiting on the desk [R9.7d]
+// The desk is never empty for longer: the next message is handed in at once, the clock jumping to its
+// time, so a quick operator is not kept waiting half the night [R9.7d].
+export const EMPTY_DESK_MS = 2000;
 export const DONE_SPEED = 6; // all done, running on to 06:00
 export const LAST_STRETCH_S = 15; // the run to 06:00 after the last message never takes longer
 export const MAX_TICK_MS = 1000; // a laptop waking from sleep does not jump the clock
@@ -49,6 +52,7 @@ export function createDayClock({ day = 1, arrivals = [0], realMinutes = DAY_REAL
   let started = false;
   let over = false;
   let lastSpeed = null;
+  let emptyMs = 0; // how long the desk has stood empty, in real ms
 
   const c = {
     get minutes() { return minutes; },
@@ -82,6 +86,12 @@ export function createDayClock({ day = 1, arrivals = [0], realMinutes = DAY_REAL
       if (allDone && lastSpeed === null) lastSpeed = Math.max(DONE_SPEED, (NIGHT_MINUTES - minutes) / (LAST_STRETCH_S * 1000 * perMs));
       const speed = allDone ? lastSpeed : inHand || waiting > 0 ? 1 : IDLE_SPEED;
       minutes = Math.min(NIGHT_MINUTES, minutes + ms * perMs * speed);
+      // An empty desk with work still to come: after EMPTY_DESK_MS the next message comes now.
+      emptyMs = !allDone && !inHand && waiting <= 0 && arrived < total ? emptyMs + ms : 0;
+      if (emptyMs >= EMPTY_DESK_MS) {
+        minutes = Math.max(minutes, arrivals[arrived]);
+        emptyMs = 0;
+      }
       if (hold && !allDone) minutes = Math.min(minutes, NIGHT_MINUTES - 1);
       while (arrived < total && arrivals[arrived] <= minutes) {
         events.push({ type: 'ARRIVED', index: arrived, at: arrivals[arrived] });

@@ -214,8 +214,9 @@ html.reduce-flashing .pw[data-key] { text-decoration: underline 2px; text-underl
 html.reduce-flashing .pile-sheet, html.reduce-flashing .ol-card, html.reduce-flashing .ol-confirm { animation: none; }
 
 /* The forms hang on the wall to the right of Vane's notes, near the middle of the room, where the dark
-   from the corners comes last; in the one-column layout they hang under the notes. */
-.office .codebook-spot > .pile { position: absolute; left: calc(100% + 205px); top: -110px; }
+   from the corners comes last, low enough to clear the Replay button above them; in the one-column
+   layout they hang under the notes. */
+.office .codebook-spot > .pile { position: absolute; left: calc(100% + 205px); top: -86px; }
 @media (max-width: 1050px) { .office .codebook-spot > .pile { position: relative; left: auto; top: auto; margin: 20px auto 0; } }
 /* A phone: beside the shrunk notes, under the codebook, large enough to tap. */
 @media (max-width: 600px) and (orientation: portrait) { .office .codebook-spot > .pile { position: absolute; left: -6px; top: 132px; margin: 0; width: 56px; height: 56px; } }

@@ -7,7 +7,7 @@ import { IDLE_GRACE_MS, IDLE_EVERY_MS } from '../src/core/idle.js';
 
 function receiving({ timed = false } = {}) {
   const data = defaultData();
-  data.settings.tutorial = 'never';
+  data.settings.tutorial = data.settings.tutorialReceive = 'never';
   const g = createGame({ data, seed: 5, judge: true, mustHear: true, timed });
   g.dispatch({ type: 'JUDGE_SET_MODE', mode: 'night' });
   g.dispatch({ type: 'JUDGE_SET_MESSAGE', text: 'COME HOME', role: 'receive' });
@@ -51,7 +51,7 @@ test('receive: a wrong letter after hearing still costs a life', () => {
 
 test('receive: listening is not idling in Night Shift', () => {
   const data = defaultData();
-  data.settings.tutorial = 'never';
+  data.settings.tutorial = data.settings.tutorialReceive = 'never';
   // Day 2 is receive only.
   const day2 = createGame({ data, seed: 5, judge: true, mustHear: true, timed: true });
   day2.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' });

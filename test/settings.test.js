@@ -30,7 +30,7 @@ test('settings: save then load round trip', () => {
   const store = createSettingsStore({ storage });
   const d = defaultData();
   d.settings.musicVol = 0.3; d.settings.mute = true; d.settings.tutorial = 'never';
-  d.best.night = { rank: 'Operator', accuracy: 0.9, wpm: 4 };
+  d.best.night = { accuracy: 0.9, wpm: 4 };
   assert.equal(store.save(d), true);
   assert.deepEqual(store.load(), d);
 });

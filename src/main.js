@@ -53,6 +53,9 @@ const phoneMode = () => window.matchMedia?.('(pointer: coarse), (max-width: 600p
 const judge = (query.get('judge') === '1' && !phoneMode()) || query.has('morning');
 const store = createSettingsStore({ saving: !judge }); // Judge mode never writes [R13.5]
 let data = store.load();
+// A judge starts with both tutorials on, whatever a player saved here; "Never" in Options turns one off
+// for the visit, never saved [R13.5].
+if (judge) data = { ...data, settings: { ...data.settings, tutorial: 'ask', tutorialReceive: 'ask' } };
 
 const bus = createBus();
 const audio = createAudioEngine({ music: data.settings.musicVol, sfx: data.settings.sfxVol, muted: data.settings.mute });
@@ -60,15 +63,16 @@ audio.attachUnlock(window);
 
 // The game saves what it owns (best stats, the unlock, the tutorial choice); the Options settings and
 // the learned hand are kept from main's copy, so neither side overwrites the other's changes.
-let lastGameTutorial = data.settings.tutorial;
+const TUTORIAL_KEYS = ['tutorial', 'tutorialReceive'];
+let lastGameTutorial = Object.fromEntries(TUTORIAL_KEYS.map((k) => [k, data.settings[k]]));
 const saveFromGame = (d) => {
-  // The tutorial choice is the game's only when it changed it (Never, or the tutorial done).
-  const tutorial = d.settings.tutorial !== lastGameTutorial ? d.settings.tutorial : data.settings.tutorial;
-  lastGameTutorial = d.settings.tutorial;
-  data = { ...data, best: d.best, settings: { ...data.settings, tutorial } };
+  // Each tutorial choice is the game's only when it changed it (Never, or that tutorial done).
+  const tutorials = Object.fromEntries(TUTORIAL_KEYS.map((k) => [k, d.settings[k] !== lastGameTutorial[k] ? d.settings[k] : data.settings[k]]));
+  lastGameTutorial = Object.fromEntries(TUTORIAL_KEYS.map((k) => [k, d.settings[k]]));
+  data = { ...data, best: d.best, settings: { ...data.settings, ...tutorials } };
   store.save(data);
 };
-const game = createGame({ data, save: saveFromGame, seed: Date.now() >>> 0, bus, judge, timed: true, mustHear: true, story: true, tutorialSetting: () => data.settings.tutorial });
+const game = createGame({ data, save: saveFromGame, seed: Date.now() >>> 0, bus, judge, timed: true, mustHear: true, story: true, tutorialSetting: (key) => data.settings[key] });
 // The player's hand: learned from every press, saved after each letter (not in Judge mode) [R3.3, R3.3a].
 const hand = createHand(data.hand);
 const saveHand = () => { data = setHand(data, hand.saved); store.save(data); };
@@ -377,7 +381,7 @@ function stopMeter(ms = null) {
 
 function drawSheet() {
   if (!desk || !tutor?.sheet) return;
-  showCard(desk.layer, 'tutorial', { sheet: tutor.sheet, index: tutor.index, total: 5, hint: tutorHint, touch: phoneMode() }, onAction);
+  showCard(desk.layer, 'tutorial', { sheet: tutor.sheet, index: tutor.index, total: tutor.total, hint: tutorHint, touch: phoneMode() }, onAction);
   placeMeterMarks();
   document.activeElement?.blur?.();
   updateReplay(); // the A to Z keys show on the typing sheet [R15.2]
@@ -391,14 +395,28 @@ function drawSheet() {
     setTimeout(() => desk?.gauge.set(max - 1), 300);
     setTimeout(() => desk?.gauge.set(max), 1200);
   }
-  if (tutor.sheet.id === 'receive') playTutorLetter(800);
+  if (listeningSheet()) playTutorLetter(800);
 }
 
-function playTutorLetter(delayMs) {
+// The receiving sheets play their letter (E, T, then A); the Replay sheet plays A, the last one.
+// `then(ms)` gets how long it sounds.
+const listening = () => tutor?.kind === 'receive';
+const listeningSheet = () => listening() && tutor.sheet?.kind === 'type';
+function playTutorLetter(delayMs, then = null) {
   clearTimeout(recv.timer);
   recv.timer = setTimeout(() => {
-    if (inTutorial() && tutor?.sheet?.id === 'receive' && !playingNow()) playReceived(HEARD_LETTER);
+    if (!inTutorial() || !listening() || playingNow()) return;
+    const h = playReceived(tutor.sheet?.letter ?? HEARD_LETTER);
+    then?.(h ? (h.end - audio.ctx.currentTime) * 1000 : 0);
   }, delayMs);
+}
+
+// "Replay" on a receiving sheet: its letter again; on the Replay sheet that is its check, and the
+// tutorial ends once A has sounded [R2.2].
+function tutorReplay() {
+  if (tutor?.sheet?.id !== 'replay') { playTutorLetter(0); return; }
+  if (playingNow()) return;
+  playTutorLetter(0, (ms) => setTimeout(() => { if (inTutorial()) tutorResult(tutor?.replay()); }, ms + 300));
 }
 
 // A sheet check finished. Pass: next sheet, or the tutorial ends. Fail: same sheet with a hint, no life lost.
@@ -408,7 +426,7 @@ function tutorResult(r) {
     tutorHint = tutor.sheet.hint;
     const hint = desk?.layer.querySelector('.sheet-hint');
     if (hint) hint.textContent = tutorHint;
-    if (tutor.sheet.id === 'receive') playTutorLetter(500);
+    if (listeningSheet()) playTutorLetter(500);
     return;
   }
   tutorHint = '';
@@ -489,7 +507,7 @@ const ACTIONS = {
 
 function onAction(action) {
   audio.unlock();
-  if (action === 'tutorial-replay') { playTutorLetter(0); return; }
+  if (action === 'tutorial-replay') { tutorReplay(); return; }
   const s = st().screen;
   // The closing screen leaves with CONTINUE; the game-over screen with MAIN_MENU.
   if (action === 'main-menu' && s === 'closing') game.dispatch({ type: 'CONTINUE' });
@@ -784,6 +802,7 @@ function buildDesk(s) {
   // on the desk from Day 1 [R20.15]. Day Shift has neither.
   office.notes = daylight ? null : mountVaneNotes(office.codebookSpot, { mode: s.mode });
   office.notes?.el.addEventListener('click', () => toggleCodebook(true, office.notes.el));
+  office.notes?.page.addEventListener('click', () => toggleCodebook(true, office.notes.page)); // the page from mile nine, on Night 3
   office.letter = mountLetter(office.office.querySelector('.centre'), { mode: s.mode });
   // The message is a telegram form on the desk, and each press goes onto the paper tape [R3.1, R3.4a].
   office.tape = mountTape(office.work);
@@ -827,12 +846,12 @@ function buildDesk(s) {
 
 function renderRun(s) {
   if (!desk || desk.mode !== s.mode) buildDesk(s);
-  office?.setDay(s.day);
-  office?.notes?.setDay(s.day);
-  desk.hud.textContent = hudLabel(s.mode, s.day) + (s.clock ? ` · ${s.clock.time}` : '');
-  if (judge) desk.hud.insertAdjacentHTML('afterbegin', '<span class="judge-badge">JUDGE</span> '); // [R13.2]
+  const day = s.tutorial?.day ?? s.day; // a tutorial, and its question, belong to the day after it [R2.1]
+  office?.setDay(day);
+  office?.notes?.setDay(day);
+  desk.hud.textContent = hudLabel(s.mode, day) + (s.clock && !s.tutorial ? ` · ${s.clock.time}` : '');
   if (s.screen === 'tutorial') {
-    tutor ??= createTutorial();
+    if (tutor?.kind !== s.tutorial?.kind) tutor = createTutorial(s.tutorial?.kind);
     reader.reset();
     drawSheet();
     updateReplay();
@@ -848,7 +867,7 @@ function renderRun(s) {
     dawnTimer = setTimeout(() => { if (st().screen === 'dayStats') renderRun(st()); }, dawnUntil - now());
     return;
   }
-  showCard(desk.layer, s.screen, { ...card, ...notice, day: s.day, mode: s.mode, office: !!office, judge, asking: s.order?.phase === 'open' }, onAction);
+  showCard(desk.layer, s.screen, { ...card, ...notice, day: s.day, mode: s.mode, office: !!office, judge, asking: s.order?.phase === 'open', tutorial: s.tutorial?.kind }, onAction);
   desk.layer.classList.remove('dead-line', 'noticed');
   // After a wrong question the notice comes up in the dark, the lamp out [R18.7].
   if (s.screen === 'orderLost') { office?.light?.reset(); director.stop(); recv.stop(); desk.layer.hidden = false; desk.layer.classList.add('dead-line', 'noticed'); }
@@ -868,7 +887,8 @@ function renderRun(s) {
 
 const night = createNightSound(audio, { music: data.settings.music }); // the office's sound and the record [R6.1, R6.2]
 const dayMusic = createDayMusic(audio);
-const NIGHT_SCREENS = ['dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'dayStats', 'gameOver'];
+// The tutorials have the room and the record too; the horror director runs only on a telegram [R2.6].
+const NIGHT_SCREENS = ['tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'dayStats', 'gameOver'];
 const director = createHorrorDirector({
   // Never while Space is down or a received letter is sounding [R6.5].
   isBusy: () => reader.pressing || playingNow(),
@@ -1324,7 +1344,7 @@ function orderDeps(form) {
     form,
     light: office.light,
     // The pools of light: the key, the codebook, Vane's notes and the letter to Ada [R18.3].
-    holes: () => [office?.office.querySelector('.station'), office?.codebookSpot.querySelector('.morse-chart'), office?.notes?.el, office?.letter?.el, office?.pile?.el],
+    holes: () => [office?.office.querySelector('.station'), office?.codebookSpot.querySelector('.morse-chart'), office?.notes?.el, office?.notes?.page, office?.letter?.el, office?.pile?.el],
     record: night.record,
     warp: (v) => night.setWarpFloor(Math.max(v, strainNow, dreadWarp)),
     letter: office.letter,
@@ -1479,7 +1499,7 @@ function playSent(letter, speed) {
   return h;
 }
 
-// "Watch it sent" / "Watch it received" [R13.3b]: plays each letter with the same sequencer as the game, then counts it.
+// "Send it for me" / "Receive it for me" [R13.3b]: plays each letter with the same sequencer as the game, then counts it.
 async function autoSolve(scope = 'message') {
   if (st().screen === 'morning') { game.dispatch({ type: 'JUDGE_SKIP' }); return; } // solves the riddle
   if (solving || st().screen !== 'playing') return;
@@ -1527,9 +1547,10 @@ function judgeView() {
   const s = st();
   const show = story ? 'story' : epilogue ? 'epilogue' : cutscene ? 'cutscene' : null;
   return {
-    screen: s.screen, mode: s.mode, day: s.day, morningN: s.morning?.n, role: s.message?.role, letterLeft: !!s.message?.letters[s.pos],
+    screen: s.screen, mode: s.mode, day: s.day, morningN: s.morning?.n, tutorialDay: s.tutorial?.day, role: s.message?.role, letterLeft: !!s.message?.letters[s.pos],
     solving, show, riddleOpen: !!s.morning && !s.morning.solved && !s.morning.cutscene,
     moreToCome: !!s.clock && s.msgIndex < s.messages.length,
+    dawnNext: !!s.clock && s.msgIndex >= s.messages.length && !s.order,
     pileReady: s.screen === 'order' && s.order?.phase === 'open' && s.order.step === 'sign' && !pointing,
     beforeSign: s.mode === 'night' && s.day === 3 && (!s.order || ['idle', 'given'].includes(s.order.phase)),
     forgiving: !!s.message?.extra && !s.message.question,
@@ -1547,7 +1568,7 @@ function judgeSkipToEnd() {
 }
 
 // "Ask the right question" [R13.3, R18.9]: from the sign, the forms or the list, the question the thing
-// cannot answer goes on the desk to be sent, with "Watch it sent" or "Finish" as any telegram.
+// cannot answer goes on the desk to be sent, with "Send it for me" or "Mark as done" as any telegram.
 function judgeRightQuestion() {
   audio.unlock();
   clearTimeout(formsTimer); // a phone's forms, still to come up by themselves, need not
@@ -1614,7 +1635,7 @@ function judgeCut() {
 }
 
 // "Skip" [R13.3c]: a slide show (the story, a cutscene, the epilogue) ends as with Esc, and the game
-// goes on from its end; on a telegram, "Finish" writes it out and stamps it; anywhere else, the next
+// goes on from its end; on a telegram, "Mark as done" writes it out and stamps it; anywhere else, the next
 // message (or a morning's riddle solved).
 function judgeSkip() {
   const show = story ?? epilogue ?? cutscene;
@@ -1625,7 +1646,7 @@ function judgeSkip() {
     game.dispatch({ type: 'JUDGE_FINISH' });
   } else game.dispatch({ type: 'JUDGE_SKIP' });
 }
-// "Finish" fills in the rest of the form, and the rest of the tape, before its stamp comes down.
+// "Mark as done" fills in the rest of the form, and the rest of the tape, before its stamp comes down.
 bus.on('JUDGE_FILLED', ({ from, next }) => {
   desk?.row.setPos(next);
   const letters = st().message?.letters ?? '';
@@ -1693,6 +1714,16 @@ if (judge) {
   }
 }
 
+// A mode picked, but nothing played yet (the story offer, or the first tutorial question): Esc goes back to
+// the start card, as there is no run to lose, instead of "Line Held" and its End game [R1.4].
+const beforeFirstDay = () => st().screen === 'storyOffer' || (st().screen === 'tutorialDialog' && !st().day);
+window.addEventListener('keydown', (e) => {
+  // `defaultPrevented`: this Esc closed Options, which listens first; that is all it does.
+  if (e.key !== 'Escape' || e.defaultPrevented || options?.isOpen || !beforeFirstDay()) return;
+  e.preventDefault();
+  game.dispatch({ type: 'END_GAME' });
+});
+
 options = mountOptions(document.body, {
   getData: () => data,
   setValue: (key, value) => {
@@ -1700,16 +1731,19 @@ options = mountOptions(document.body, {
     store.save(data);
     applySettings();
   },
-  inRun: () => st().screen !== 'start',
+  inRun: () => st().screen !== 'start' && !beforeFirstDay(), // no End game while there is nothing to end
   // Esc puts a morning's close-up away, or skips the story or a cutscene, without opening Options [R20.7, R17.5].
   // The order's cards take it too: it puts them back, or on a phone, where they stay, does nothing [R18.4].
-  escapeTaken: () => !!morningUi?.open || !!cutscene || !!story || !!epilogue || !!pileSheet || !!orderList || !!orderConfirm,
+  // Before the first day it goes back to the start card (beforeFirstDay). On the Judge welcome card it leaves
+  // Judge mode (judge.js), and does not open Options behind it [R13.6].
+  escapeTaken: () => !!morningUi?.open || !!cutscene || !!story || !!epilogue || !!pileSheet || !!orderList || !!orderConfirm || beforeFirstDay()
+    || !!document.querySelector('.judge-welcome'),
   handLine,
   onForgetHand: () => { hand.forget(); data = setHand(data, null); store.save(data); showHand(); return handLine(); },
   onEndGame: () => game.dispatch({ type: 'END_GAME' }),
   onOpenChange: (open) => {
     updateNight(); // the director holds its clock while Options is open
-    if (open) { reader.cancel(); reader.reset(); recv.stop(); } else if (inTutorial() && tutor?.sheet?.id === 'receive') playTutorLetter(400); else if (receiving()) playCurrent(NEXT_LETTER_PAUSE_MS);
+    if (open) { reader.cancel(); reader.reset(); recv.stop(); } else if (inTutorial() && listeningSheet()) playTutorLetter(400); else if (receiving()) playCurrent(NEXT_LETTER_PAUSE_MS);
     bus.emit(open ? 'PAUSE' : 'RESUME'); // game time pauses while open [design 11]
     audio.hold(open && st().screen !== 'start'); // Line Held: every sound stops where it is [R10.1b]
   },

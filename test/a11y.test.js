@@ -55,7 +55,6 @@ const pairs = (p) => {
     ['thought line', v('thought'), p === PALETTES.day ? 'rgba(70,40,15,.7)' : 'rgba(0,0,0,.45)', v('desk')],
     ['caption', '#ffffff', 'rgba(0,0,0,.8)', v('desk')],
     ['End game buttons', '#ffffff', '#8a1f1a'],
-    ['JUDGE badge', '#ffffff', '#8a1f1a'],
     ['Judge panel text', '#f2e6cc', 'rgba(20,14,10,.92)', v('bg')],
     ['Judge panel headings', '#c9b58a', 'rgba(20,14,10,.92)', v('bg')],
     ['Judge panel buttons', '#2a1d10', '#f2e6cc'],

@@ -1,8 +1,9 @@
-// Day statistics, words per minute and rank [design 7, R8.1, R8.2, R8.4].
+// Day statistics and words per minute [design 7, R8.1, R8.4].
 // Times are passed in (milliseconds), so tests can drive the clock.
 
-export const RANKS = ['Apprentice', 'Operator', 'Master'];
 export const LETTERS_PER_WORD = 5;
+// The pace Judge's "Mark as done" writes at in the numbers: a steady operator's [R13.3c].
+export const FINISH_WPM = 10;
 
 const finite = (n) => (Number.isFinite(n) ? n : 0);
 
@@ -18,23 +19,6 @@ export function wpmOf(lettersCorrect, activeMs) {
   const minutes = finite(activeMs) / 60000;
   if (minutes <= 0) return 0;
   return Math.max(0, finite(lettersCorrect) / LETTERS_PER_WORD / minutes);
-}
-
-// Below 70 Apprentice, 70 up to (not including) 95 Operator, 95 or more Master.
-export function accuracyRank(pct) {
-  return pct >= 95 ? 'Master' : pct >= 70 ? 'Operator' : 'Apprentice';
-}
-
-// Below 3 Apprentice, 3 up to (not including) 6 Operator, 6 or more Master.
-export function speedRank(wpm) {
-  return wpm >= 6 ? 'Master' : wpm >= 3 ? 'Operator' : 'Apprentice';
-}
-
-export const rankLevel = (rank) => RANKS.indexOf(rank);
-
-// The final rank is the lower of the two.
-export function finalRank(pct, wpm) {
-  return RANKS[Math.min(rankLevel(accuracyRank(pct)), rankLevel(speedRank(wpm)))];
 }
 
 export function createStats() {
@@ -67,6 +51,16 @@ export function createStats() {
       streak = 0;
     },
 
+    // Judge's "Mark as done": `n` letters written out at once count as right letters, with the time a steady
+    // operator would take for them, so the numbers read like a real night [R13.3c].
+    written(n) {
+      if (!(n > 0)) return;
+      lettersCorrect += n;
+      streak += n;
+      longestStreak = Math.max(longestStreak, streak);
+      activeMs += (n * 60000) / (FINISH_WPM * LETTERS_PER_WORD);
+    },
+
     // The last letter is done. Pauses between messages are not counted.
     messageDone() {
       if (msgStart !== null && lastLetterAt !== null) activeMs += Math.max(0, lastLetterAt - msgStart);
@@ -80,16 +74,15 @@ export function createStats() {
       const accuracy = accuracyOf(lettersCorrect, mistakes);
       const wpm = wpmOf(lettersCorrect, activeMs);
       return {
-        messages, lettersCorrect, mistakes, longestStreak, activeMs, livesLeft,
-        accuracy, wpm, rank: finalRank(accuracy, wpm),
+        messages, lettersCorrect, mistakes, longestStreak, activeMs, livesLeft, accuracy, wpm,
       };
     },
   };
 }
 
-// Best stats compare by rank first, then accuracy, then speed. Positive means `a` is better.
+// Best stats compare by accuracy first, then speed. Positive means `a` is better.
 export function compareStats(a, b) {
-  return (rankLevel(a.rank) - rankLevel(b.rank)) || (a.accuracy - b.accuracy) || (a.wpm - b.wpm);
+  return (a.accuracy - b.accuracy) || (a.wpm - b.wpm);
 }
 
 // Returns new saved data with the best stats for `mode` updated when `stats` beats it.

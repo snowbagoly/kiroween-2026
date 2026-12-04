@@ -197,11 +197,15 @@ export function tapeLineHtml(code, { pencil = '', slots = false, filled = false,
 export function closeUpHtml(closeUp) {
   const title = `<h2 class="cu-title">${cardText(closeUp.title ?? '')}</h2>`;
   const thought = closeUp.thought?.length ? `<div class="cu-thought">${cardLines(closeUp.thought)}</div>` : '';
-  const gift = closeUp.gives ? `<div class="cu-key">${svgOf(CLOCK_KEY, `role="img" aria-label="${cardText(closeUp.gives.label)}"`)}</div>` : '';
+  // What lies on it to take: a scrap of the torn tape (`gives` with its `code`), or the clock key.
+  const g = closeUp.gives;
+  const scrap = g?.code ? `<div class="cu-scrap${g.wet ? ' wet' : ''}" role="img" aria-label="${cardText(g.label)}">${tapeLineHtml(g.code, { wet: g.wet ? [...Array(40).keys()] : [] })}</div>` : '';
+  const gift = g && !g.code ? `<div class="cu-key">${svgOf(CLOCK_KEY, `role="img" aria-label="${cardText(g.label)}"`)}</div>` : '';
   switch (closeUp.kind) {
+    // A page; on the one under his boots the last scrap of the tape lies under it [R20.10].
     case 'page': return closeUp.chaos
-      ? `${title}<div class="cu-page chaos">${shakyLines(closeUp.lines)}${gift}</div>${thought}`
-      : `${title}<div class="cu-page">${cardLines(closeUp.lines)}${gift}</div>${thought}`;
+      ? `${title}<div class="cu-page chaos">${shakyLines(closeUp.lines)}${gift}</div>${scrap}${thought}`
+      : `${title}<div class="cu-page">${cardLines(closeUp.lines)}${gift}</div>${scrap}${thought}`;
     case 'letter': return `${title}<div class="cu-letter">${cardLines(closeUp.lines)}</div>${thought}`;
     case 'label': return `${title}<div class="cu-record"><div class="cu-label">${cardLines(closeUp.lines)}</div></div>${thought}`;
     case 'calendar': return `${title}<div class="cu-calendar">${svgOf(drawCalendar(closeUp), 'aria-hidden="true"')}</div>${thought}`;
@@ -228,8 +232,6 @@ export function closeUpHtml(closeUp) {
     // A scrap of the torn tape lying by it (`gives` with its `code`) shows until it is taken.
     case 'find': {
       const pic = MARSH_FINDS[closeUp.picture];
-      const g = closeUp.gives;
-      const scrap = g?.code ? `<div class="cu-scrap${g.wet ? ' wet' : ''}" role="img" aria-label="${cardText(g.label)}">${tapeLineHtml(g.code, { wet: g.wet ? [...Array(40).keys()] : [] })}</div>` : '';
       return `${title}<div class="cu-find" data-picture="${closeUp.picture}">
         ${pic ? `<div class="cu-picture">${svgOf(pic(`cu-${closeUp.picture}`), 'aria-hidden="true" overflow="visible"')}</div>` : ''}
         <div class="cu-find-text">${closeUp.lines?.length ? `<div class="cu-engraving">${cardLines(closeUp.lines)}</div>` : ''}${thought}${scrap}</div></div>`;
@@ -252,7 +254,7 @@ export function closeUpHtml(closeUp) {
       ${[0, 1, 2, 3].map((i) => `<div class="wheel" role="spinbutton" tabindex="0" aria-label="Wheel ${i + 1}" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" data-wheel="${i}">
         <span class="wheel-up" aria-hidden="true">▲</span><b>0</b><span class="wheel-down" aria-hidden="true">▼</span></div>`).join('')}
       </div>${thought}<p class="cu-help">${phoneLike() ? 'Tap the top or bottom of a wheel to turn it.' : 'Click a wheel, or use the arrow keys or type the numbers.'}</p>
-      <p class="cu-buttons"><button type="button" class="cu-try">Pull the drawer</button><button type="button" class="cu-close">Go back</button></p>`;
+      <p class="cu-buttons"><button type="button" class="cu-try">Pull the drawer</button><button type="button" class="cu-close">Back to the room</button></p>`;
     default: return `${title}${thought}`;
   }
 }
@@ -452,11 +454,13 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
     openCu = cu;
     unlightAll(); // the card covers the room
     // The card's own button (`action`: "Pin it up by the codebook", "Take the tape", "Follow him"), else
-    // the morning's own word (`close`: "Go back" on the marsh), else "Put it back"; the tape, still to
-    // read, has "Copy it out" to try it [R20.8, R20.10].
-    const tryWord = cu.kind === 'tape' && !cu.filled ? '<button type="button" class="cu-try">Copy it out</button>' : '';
+    // the morning's own word (`close`: "Go back" on the marsh), else "Back to the room"; the tape, still to
+    // read, has "Copy it out" to try it, once all its pieces are found: before that there is nothing whole
+    // to copy, so there is no button. It waits, greyed out, till every letter is written (wireWord)
+    // [R20.8, R20.10].
+    const tryWord = cu.kind === 'tape' && !cu.filled && !cu.missing?.length ? '<button type="button" class="cu-try" disabled>Copy it out</button>' : '';
     card.innerHTML = `${closeUpHtml(cu).replace('class="cu-title"', 'class="cu-title" id="cu-title"')}
-      ${cu.kind === 'lock' ? '' : `<p class="cu-buttons">${tryWord}${cu.behind ? `<button type="button" class="cu-behind">${cardText(cu.behind.action)}</button>` : ''}${cu.gives ? `<button type="button" class="cu-take">${cardText(cu.gives.action)}</button>` : ''}${cu.unlock ? `<button type="button" class="cu-unlock">${cardText(cu.unlock.action)}</button>` : ''}${cu.listen ? `<button type="button" class="cu-listen">${cardText(cu.listen.action)}</button>` : ''}<button type="button" class="cu-close">${cardText(cu.action ?? data.close ?? 'Put it back')}</button></p>`}`;
+      ${cu.kind === 'lock' ? '' : `<p class="cu-buttons">${tryWord}${cu.behind ? `<button type="button" class="cu-behind">${cardText(cu.behind.look)}</button>` : ''}${cu.gives ? `<button type="button" class="cu-take">${cardText(cu.gives.action)}</button>` : ''}${cu.unlock ? `<button type="button" class="cu-unlock">${cardText(cu.unlock.action)}</button>` : ''}${cu.listen ? `<button type="button" class="cu-listen">${cardText(cu.listen.action)}</button>` : ''}<button type="button" class="cu-close">${cardText(cu.action ?? data.close ?? 'Back to the room')}</button></p>`}`;
     card.dataset.kind = cu.kind;
     layer.hidden = false;
     if (sound) onSound(sound);
@@ -483,7 +487,8 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
   }
 
   function closeCard() {
-    if (!open) return;
+    // Not while a key is turning: the player might not see that the door is about to open [R20.9].
+    if (!open || unlocking) return;
     const t = open;
     open = null;
     openCu = null;
@@ -534,27 +539,33 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
   // letters go in. The words are tried apart, so "ROOMS" alone can be told from the whole answer.
   function wireWord() {
     const slots = [...card.querySelectorAll('.slot')];
+    const tryBtn = card.querySelector('.cu-try'); // none while pieces are still out on the marsh
     const value = () => [...card.querySelectorAll('.tape-word')]
       .map((w) => [...w.querySelectorAll('.slot')].map((x) => x.value).join('')).filter(Boolean).join(' ');
-    const tryIt = () => onAnswer(value());
+    // "Copy it out" (and Enter) only once every letter is written under the tape.
+    const full = () => !!tryBtn && slots.every((x) => x.value);
+    const update = () => { if (tryBtn) tryBtn.disabled = !full(); };
+    const tryIt = () => { if (full()) onAnswer(value()); };
     const put = (slot, i, letter) => {
       slot.value = letter.toUpperCase();
       onPencil();
-      (slots[i + 1] ?? card.querySelector('.cu-try')).focus();
+      update();
+      (slots[i + 1] ?? (full() ? tryBtn : slot)).focus();
     };
     slots.forEach((slot, i) => {
       slot.addEventListener('keydown', (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
-        if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); put(slot, i, e.key); } else if (e.key === 'Backspace' && !slot.value) { e.preventDefault(); if (slots[i - 1]) { slots[i - 1].value = ''; slots[i - 1].focus(); } } else if (e.key === 'ArrowLeft') { e.preventDefault(); slots[i - 1]?.focus(); } else if (e.key === 'ArrowRight') { e.preventDefault(); slots[i + 1]?.focus(); } else if (e.key === 'Enter') { e.preventDefault(); tryIt(); } else if (e.key.length === 1) e.preventDefault();
+        if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); put(slot, i, e.key); } else if (e.key === 'Backspace' && !slot.value) { e.preventDefault(); if (slots[i - 1]) { slots[i - 1].value = ''; slots[i - 1].focus(); update(); } } else if (e.key === 'Backspace') { e.preventDefault(); slot.value = ''; update(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); slots[i - 1]?.focus(); } else if (e.key === 'ArrowRight') { e.preventDefault(); slots[i + 1]?.focus(); } else if (e.key === 'Enter') { e.preventDefault(); tryIt(); } else if (e.key.length === 1) e.preventDefault();
       });
       // A phone's keyboard may only send input events: keep the last letter typed.
       slot.addEventListener('input', () => {
         const letter = slot.value.replace(/[^a-z]/gi, '').slice(-1);
         slot.value = '';
-        if (letter) put(slot, i, letter);
+        if (letter) put(slot, i, letter); else update();
       });
     });
-    card.querySelector('.cu-try').addEventListener('click', tryIt);
+    tryBtn?.addEventListener('click', tryIt);
+    update();
   }
 
   // While a close-up is open: Esc puts it back [R20.7], and Tab stays inside it, as aria-modal promises,
@@ -615,10 +626,15 @@ export function mountMorning(parent, data, { onLook = () => {}, onTake = () => {
       const t = data.things.find((x) => x.id === id);
       if (!t || open !== t) return;
       card.classList.add('unlocking');
-      // Turned, "Turn the key" is gone at once and the keyhole takes no more clicks; "Put it back" stays.
+      // Turned, "Turn the key" is gone at once and the keyhole takes no more clicks. Till the door is
+      // open the card stays up: "Back to the room" waits, and neither Esc nor a click outside puts it back
+      // (closeCard), so the player sees what the key opens.
       card.querySelector('.cu-unlock')?.remove();
       card.querySelector('.keyhole')?.classList.remove('usable');
-      card.querySelector('.cu-close')?.focus();
+      const close = card.querySelector('.cu-close');
+      if (close) close.disabled = true;
+      card.tabIndex = -1;
+      card.focus(); // the focus stays on the card, not lost with the button
       onKeyTurn();
       const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       unlocking = setTimeout(() => {

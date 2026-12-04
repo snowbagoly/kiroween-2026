@@ -10,7 +10,7 @@ import { ORDER_WORDS } from '../src/core/message-pool.js';
 
 // The order on Day 3, the end of the story [T44, T61, T62, R18, design 19].
 
-const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
+const never = () => { const d = defaultData(); d.settings.tutorial = d.settings.tutorialReceive = 'never'; return d; };
 const QUESTION = Object.fromEntries(ORDER_WORDS.map((w) => [w.word, w.question]));
 
 // A timed Night Shift game on Day 3, its first message on the desk.

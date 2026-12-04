@@ -17,7 +17,7 @@ function playDay(g) {
   }
 }
 
-const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
+const never = () => { const d = defaultData(); d.settings.tutorial = d.settings.tutorialReceive = 'never'; return d; };
 
 test('game: starts on the start screen', () => {
   const g = createGame();

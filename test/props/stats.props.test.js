@@ -1,13 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
-import { accuracyOf, wpmOf, accuracyRank, speedRank, finalRank, rankLevel, createStats } from '../../src/core/stats.js';
+import { accuracyOf, wpmOf, createStats } from '../../src/core/stats.js';
 import { RUNS } from './arbitraries.js';
 
 const count = fc.integer({ min: 0, max: 10000 });
 const ms = fc.integer({ min: 0, max: 60 * 60 * 1000 });
-const pct = fc.double({ min: 0, max: 100, noNaN: true });
-const wpm = fc.double({ min: 0, max: 60, noNaN: true });
 
 test('R8.1: accuracy is always 0 to 100 and nothing is ever NaN', () => {
   fc.assert(fc.property(count, count, ms, (ok, bad, t) => {
@@ -35,23 +33,5 @@ test('R8.1: a random day of play gives a clean summary', () => {
     assert.ok(r.accuracy >= 0 && r.accuracy <= 100);
     assert.ok(r.longestStreak <= r.lettersCorrect);
     assert.ok(r.activeMs <= t);
-  }), RUNS);
-});
-
-test('R8.2: the final rank is never above either part', () => {
-  fc.assert(fc.property(pct, wpm, (p, w) => {
-    const r = rankLevel(finalRank(p, w));
-    assert.ok(r <= rankLevel(accuracyRank(p)));
-    assert.ok(r <= rankLevel(speedRank(w)));
-  }), RUNS);
-});
-
-test('R8.2: the rank never drops when accuracy or speed rises', () => {
-  fc.assert(fc.property(pct, pct, wpm, wpm, (p1, p2, w1, w2) => {
-    const [lowP, highP] = p1 <= p2 ? [p1, p2] : [p2, p1];
-    const [lowW, highW] = w1 <= w2 ? [w1, w2] : [w2, w1];
-    assert.ok(rankLevel(finalRank(highP, highW)) >= rankLevel(finalRank(lowP, lowW)));
-    assert.ok(rankLevel(finalRank(highP, lowW)) >= rankLevel(finalRank(lowP, lowW)));
-    assert.ok(rankLevel(finalRank(lowP, highW)) >= rankLevel(finalRank(lowP, lowW)));
   }), RUNS);
 });

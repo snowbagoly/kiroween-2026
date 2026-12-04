@@ -5,9 +5,10 @@ import { createGame } from '../../src/core/game.js';
 import { defaultData } from '../../src/core/settings.js';
 import { RUNS, seed } from './arbitraries.js';
 
-const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
+const never = () => { const d = defaultData(); d.settings.tutorial = d.settings.tutorialReceive = 'never'; return d; };
 
 function playDayRight(g) {
+  if (g.state.screen === 'tutorial') g.dispatch({ type: 'TUTORIAL_DONE' }); // Judge mode's tutorials [R13.5]
   g.dispatch({ type: 'CONTINUE' });
   for (let m = 0; m < 5; m++) {
     for (const l of g.state.message.letters) g.dispatch({ type: 'LETTER', letter: l });

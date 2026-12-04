@@ -18,7 +18,8 @@ export function defaultData() {
       reduceFlashing: false,
       captions: false,
       showLivesNumber: false,
-      tutorial: 'ask',
+      tutorial: 'ask', // the sending tutorial, before Day 1 [R2.1]
+      tutorialReceive: 'ask', // the receiving tutorial, before Day 2
     },
     hand: null, // the learned hand { dot, dash }, or null for a new player [R3.3a]
     best: { night: null, day: null },
@@ -38,13 +39,15 @@ export function cleanData(raw) {
   d.settings.sfxVol = vol(s.sfxVol, d.settings.sfxVol);
   for (const k of ['mute', 'music', 'reduceFlashing', 'captions', 'showLivesNumber']) d.settings[k] = bool(s[k], d.settings[k]);
   if (TUTORIAL_CHOICES.includes(s.tutorial)) d.settings.tutorial = s.tutorial;
+  // A save from before the receiving tutorial: a player who said "Never" is not asked again [R2.1].
+  d.settings.tutorialReceive = TUTORIAL_CHOICES.includes(s.tutorialReceive) ? s.tutorialReceive : d.settings.tutorial;
   const b = isObj(raw.best) ? raw.best : {};
   for (const m of BEST_MODES) d.best[m] = isObj(b[m]) ? b[m] : null;
   d.hand = validHand(raw.hand); // a broken hand is a new player's
   return d;
 }
 
-export const SETTING_KEYS = ['musicVol', 'sfxVol', 'mute', 'music', 'reduceFlashing', 'captions', 'showLivesNumber', 'tutorial'];
+export const SETTING_KEYS = ['musicVol', 'sfxVol', 'mute', 'music', 'reduceFlashing', 'captions', 'showLivesNumber', 'tutorial', 'tutorialReceive'];
 
 // Returns new data with one setting changed. Bad values fall back to the old value.
 export function setSetting(data, key, value) {

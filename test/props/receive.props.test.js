@@ -5,7 +5,7 @@ import { createGame, FAULT_GRACE_MS } from '../../src/core/game.js';
 import { defaultData } from '../../src/core/settings.js';
 import { RUNS, seed } from './arbitraries.js';
 
-const never = () => { const d = defaultData(); d.settings.tutorial = 'never'; return d; };
+const never = () => { const d = defaultData(); d.settings.tutorial = d.settings.tutorialReceive = 'never'; return d; };
 
 // Plays Day 1 right, so the run is on Day 2 (receiving only).
 function toDay2(g) {

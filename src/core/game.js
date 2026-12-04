@@ -3,7 +3,7 @@
 // No browser calls here. The run lives in memory only, so a page reload drops it [R5.6b].
 import { buildDay, messagesPerDay, lettersOf, lengthClass } from './messages.js';
 import { createLives } from './lives.js';
-import { createStats, accuracyOf, wpmOf, finalRank, updateBest } from './stats.js';
+import { createStats, accuracyOf, wpmOf, updateBest } from './stats.js';
 import { createRng } from './rng.js';
 import { defaultData } from './settings.js';
 import { createDayClock, arrivalTimes, clockTime, startHourFor, NIGHT_MINUTES, realMinutesFor } from './day-clock.js';
@@ -25,11 +25,14 @@ export const LAST_DAY = 3;
 const RUN_SCREENS = ['storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'orderLost', 'dayStats', 'morning', 'epilogue', 'gameOver'];
 // The screens that get TICK events. In `order` they run the order, not the clock.
 export const CLOCK_SCREENS = ['playing', 'messageDone', 'waiting', 'order'];
+// The tutorial before a day, and its setting: sending before Day 1, receiving before Day 2 [R2.1].
+export const TUTORIAL_DAYS = { 1: 'send', 2: 'receive' };
+export const TUTORIAL_SETTINGS = { send: 'tutorial', receive: 'tutorialReceive' };
 
 // Sample numbers for Judge jumps (the dawn, the nights before a morning or the epilogue): a good, believable day [R13.3f].
 export const SAMPLE_STATS = Object.freeze({
   messages: 5, lettersCorrect: 96, mistakes: 3, longestStreak: 41, activeMs: 4 * 60000, livesLeft: 8,
-  accuracy: (96 / 99) * 100, wpm: 96 / 5 / 4, rank: 'Operator',
+  accuracy: (96 / 99) * 100, wpm: 96 / 5 / 4,
 });
 
 // Adds up the day summaries of a run for the closing screen and best stats.
@@ -43,7 +46,7 @@ export function runTotals(days, livesLeft = 0) {
   return {
     messages: sum('messages'), lettersCorrect, mistakes, activeMs, livesLeft,
     longestStreak: days.reduce((n, d) => Math.max(n, d.longestStreak), 0),
-    accuracy, wpm, rank: finalRank(accuracy, wpm),
+    accuracy, wpm,
   };
 }
 
@@ -67,6 +70,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     order: null, // the order on Day 3 (director/order.js), once it is written down [R18]
     orderLives: null, // the lives the player had when the sign came, for Judge's "Ask again" [R18.7]
     carried: [], // what the line carried this run, `{ id, text, from, role, day }`, for the order's answers [R18.4]
+    lesson: null, // the tutorial asked about or open, `{ kind, day }`: `day` follows it [R2.1]
   };
 
   const out = [];
@@ -74,12 +78,12 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   // Leaving the morning screen, by any way (its end, End game, a Judge jump), leaves the morning behind.
   const go = (screen) => { s.screen = screen; if (screen !== 'morning') s.morning = null; emit('SCREEN', { screen }); };
   const setSaved = (next) => { if (next !== saved) { saved = next; save(saved); } };
-  const setTutorial = (value) => setSaved({ ...saved, settings: { ...saved.settings, tutorial: value } });
+  const setTutorial = (kind, value) => setSaved({ ...saved, settings: { ...saved.settings, [TUTORIAL_SETTINGS[kind]]: value } });
 
   const message = () => s.messages[s.msgIndex] ?? null;
 
   function clearRun() {
-    Object.assign(s, { mode: null, day: 0, messages: [], msgIndex: 0, pos: 0, msgMistakes: 0, lives: null, stats: null, days: [], checkpoint: null, morning: null, order: null, carried: [] });
+    Object.assign(s, { mode: null, day: 0, messages: [], msgIndex: 0, pos: 0, msgMistakes: 0, lives: null, stats: null, days: [], checkpoint: null, morning: null, order: null, carried: [], lesson: null });
   }
 
   // Day start is the checkpoint [R5.6a]: earlier days are copied; this day starts fresh.
@@ -97,6 +101,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     s.msgMistakes = 0;
     s.graceUntil = -Infinity;
     s.order = null;
+    s.lesson = null;
     s.carried = s.carried.filter((t) => t.day < s.day); // a jump or a restart never hears a day twice
     s.lives.reset();
     s.stats = createStats();
@@ -117,12 +122,30 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     else afterStory();
   }
 
-  function afterStory() {
+  const afterStory = () => toDay(1);
+
+  // Day 1 and Day 2 may start with their tutorial [R2.1]: the dialog, while its setting asks. In Judge
+  // mode it never asks: it plays every time the judge comes to its day, unless they set it to "Never" in
+  // Options [R13.5]. `jump`: a Judge chapter, which lands on the first message, not the day's card; after
+  // a tutorial the card comes all the same (afterLesson).
+  function toDay(day, jump = false) {
+    const kind = TUTORIAL_DAYS[day];
     // The Options menu can change the setting during the session, so read it fresh [R2.1, R2.1d].
-    const setting = tutorialSetting ? tutorialSetting() : saved.settings.tutorial;
-    const ask = setting === 'ask' && !judge;
-    if (ask) go('tutorialDialog');
-    else startDay(1);
+    const key = TUTORIAL_SETTINGS[kind];
+    const on = kind && (tutorialSetting ? tutorialSetting(key) : saved.settings[key]) !== 'never';
+    if (on) {
+      s.lesson = { kind, day };
+      go(judge ? 'tutorial' : 'tutorialDialog');
+      return;
+    }
+    startDay(day);
+    if (jump) startMessage();
+  }
+
+  // The tutorial is over (or not taken): on to its day's card, as in normal play, even after a Judge
+  // chapter, so the day's card still says what the night asks [R9.8, R13.5].
+  function afterLesson() {
+    startDay(s.lesson.day);
   }
 
   function endRunToStart() {
@@ -341,11 +364,10 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     for (const kind of lost) if (drainLife(kind)) return;
   }
 
-  // The story between the nights: Night Shift only, never in Judge mode [R20.1, R20.12, R13.5].
-  // A morning is played only once it is built (story/arc.js).
-  const storyOn = () => story && s.mode === 'night' && !judge;
-  // The epilogue is the one part of the story Judge mode keeps: a judge sees how it ends [R13.5, R20.11].
-  const epilogueOn = () => story && s.mode === 'night';
+  // The story between the nights and after the last: Night Shift only [R20.1, R20.12, R20.11]. Judge
+  // mode keeps it too, so a judge who plays on from a night goes into its morning, and from Night 3 into
+  // the epilogue [R13.5]. A morning is played only once it is built (story/arc.js).
+  const storyOn = () => story && s.mode === 'night';
 
   // The morning after night `n` [R20.6]. The next day's checkpoint is taken after it, so "Restart this
   // day" never plays it again [R20.13].
@@ -358,14 +380,14 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   function nextDay() {
     if (s.day < LAST_DAY) {
       if (storyOn() && morningAfter(s.day)) startMorning(s.day);
-      else startDay(s.day + 1);
+      else toDay(s.day + 1);
       return;
     }
     const totals = runTotals(s.days, s.lives.lives);
     setSaved(updateBest(saved, s.mode, totals));
     emit('RUN_FINISHED', { mode: s.mode, totals, best: saved.best[s.mode] });
     // Night Shift ends the story with the epilogue, then the closing notice [R20.11, R8.3].
-    go(epilogueOn() ? 'epilogue' : 'closing');
+    go(storyOn() ? 'epilogue' : 'closing');
   }
 
   // ---- Kiroween Judge mode [design 13, R13.3] ----------------------------
@@ -424,6 +446,8 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       }
       const day = Math.min(LAST_DAY, Math.max(1, Math.round(Number(e.day) || 1)));
       s.days = s.days.filter((d) => d.day < day);
+      // `teach`: the panel's chapters, where Night 1 and Night 2 start with their tutorial once a visit [R13.5].
+      if (e.teach) { toDay(day, true); return; }
       startDay(day);
       startMessage();
     },
@@ -462,6 +486,11 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       startMessage();
     },
     JUDGE_SKIP() {
+      // "Skip the tutorial": on to its night [R13.5].
+      if (s.screen === 'tutorial') { afterLesson(); return; }
+      // A desk tool starts the night as a first press does, or a night worked only with the panel would
+      // never run on to the dawn [R9.7a].
+      if (['playing', 'messageDone', 'waiting'].includes(s.screen)) s.clock?.start();
       // In a morning, "Type it correctly" and "Skip" solve the riddle [R13.3a, R20].
       if (s.screen === 'morning') { if (s.morning.rules.solve()) emit('MORNING_SOLVED', { n: s.morning.n, judge: true }); return; }
       // Vane's last telegram is sent, not skipped past: the order must end for the dawn to come [R18.6].
@@ -473,14 +502,24 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         if (s.screen === 'messageDone') nextMessage();
       } else if (s.screen === 'messageDone') nextMessage();
       else if (s.screen === 'waiting' && s.clock && s.msgIndex < s.messages.length) for (const ev of s.clock.bring(s.msgIndex)) arrived(ev);
+      // "Skip to dawn": the work is done, so the clock goes to 06:00 and the dawn comes now, with the
+      // night's own numbers. Not on Night 3, where the order comes instead [R13.3c, R9.9].
+      else if (s.screen === 'waiting' && s.clock && s.done >= workCount() && !s.order) {
+        s.clock.toDawn();
+        emit('CLOCK', { minutes: NIGHT_MINUTES, time: shiftTime(NIGHT_MINUTES), progress: 1, waiting: 0 });
+        emit('DAWN', { at: shiftTime(NIGHT_MINUTES) });
+        endDay();
+      }
     },
-    // "Finish" [R13.3c]: the message in hand is written out in full and stamped, as if keyed or typed to
+    // "Mark as done" [R13.3c]: the message in hand is written out in full and stamped, as if keyed or typed to
     // the end, and stays on the desk for its stamp; the next one comes by itself, as in play. It counts as
     // done, in the stats, on the pile and for the order's sign [R18.9].
     JUDGE_FINISH() {
       if (s.screen !== 'playing' || !message()) return;
+      s.clock?.start(); // as JUDGE_SKIP [R9.7a]
       const from = s.pos;
       s.pos = message().letters.length;
+      if (!message().extra) s.stats.written(s.pos - from); // in the numbers, as typed [R13.3c]
       emit('JUDGE_FILLED', { from, next: s.pos });
       finishMessage();
     },
@@ -606,13 +645,13 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     tutorialDialog: {
       TUTORIAL_CHOICE(e) {
         if (e.choice === 'start') go('tutorial');
-        else if (e.choice === 'notnow') startDay(1);
-        else if (e.choice === 'never') { setTutorial('never'); startDay(1); }
+        else if (e.choice === 'notnow') afterLesson();
+        else if (e.choice === 'never') { setTutorial(s.lesson.kind, 'never'); afterLesson(); }
       },
     },
     tutorial: {
-      // Finished or "Put the sheets away" [R2.1d].
-      TUTORIAL_DONE() { setTutorial('never'); startDay(1); },
+      // Finished or "Put the sheets away": only this tutorial's setting [R2.1d]. Judge mode keeps no setting.
+      TUTORIAL_DONE() { if (!judge) setTutorial(s.lesson.kind, 'never'); afterLesson(); },
     },
     dayIntro: {
       CONTINUE() {
@@ -679,7 +718,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         if (!s.morning.rules.state.cutscene) return;
         const { n } = s.morning;
         s.morning = null;
-        startDay(n + 1);
+        toDay(n + 1);
       },
     },
     gameOver: { RESTART_DAY: restartDay, MAIN_MENU: endRunToStart, ORDER_RETRY: retryOrder },
@@ -721,6 +760,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         morning: s.morning ? { n: s.morning.n, ...s.morning.rules.state } : null,
         order: s.order ? s.order.state : null,
         carried: s.carried.map((t) => t.id), // what the order has heard this run, by id [R18.4]
+        tutorial: s.lesson ? { kind: s.lesson.kind, day: s.lesson.day } : null, // the tutorial asked about or open [R2.1]
       };
     },
     get saved() { return saved; },

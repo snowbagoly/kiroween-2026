@@ -42,7 +42,9 @@ export const MORNINGS = {
       {
         id: 'logbook', sound: 'book', label: "Vane's logbook, open on the desk", art: '.logbook', area: { x: 774, y: 562, w: 140, h: 44 },
         closeUp: {
-          kind: 'page', title: 'Station 7. Log.', chaos: true, // his hand loses its hold, entry by entry
+          // Each card is put away in its own way (`action`); the things on the wall and the desk's
+          // instruments, with no word of their own, go "Back to the room" [R20.8].
+          kind: 'page', title: 'Station 7. Log.', chaos: true, action: 'Close the log', // his hand loses its hold, entry by entry
           lines: [
             // He finds its rules one by one, each by a test (14 Oct: it must answer; 20 Oct: it gives back
             // what it hears; 25 Oct: it knows only the wire; 26 Oct, later: it cannot lie), and loses its
@@ -67,7 +69,7 @@ export const MORNINGS = {
       {
         id: 'coat', sound: 'cloth', label: 'Mr Vane’s coat on the hook', art: '.coat', area: { x: 1366, y: 222, w: 134, h: 480 },
         closeUp: {
-          kind: 'letter', title: 'A letter in the coat pocket, never sent',
+          kind: 'letter', title: 'A letter in the coat pocket, never sent', action: 'Fold it away',
           lines: ['Dearest M.,', 'do not come out here. If a wire comes in my name, do not believe it.', 'I am sorry to miss your birthday. Keep the photograph safe.', 'E.'],
           thought: ['The wool still smells of Mr Vane’s pipe. He wrote to Mrs Vane rather than wire it, and then never posted it.', 'Mrs Vane’s birthday, and a photograph to keep safe. I wonder where Mr Vane kept his own.'],
         },
@@ -77,7 +79,7 @@ export const MORNINGS = {
         // The whole phonograph: the horn's bell, its neck, the cabinet with the record, and the table.
         area: [{ x: 380, y: 344, w: 160, h: 146 }, { x: 500, y: 420, w: 100, h: 120 }, { x: 460, y: 540, w: 182, h: 100 }, { x: 470, y: 640, w: 160, h: 126 }],
         closeUp: {
-          kind: 'label', title: 'The label, in Mr Vane’s handwriting', lines: ['Our waltz.', 'E. & M. Vane', 'Excelsior Rooms,', 'June 1899'],
+          kind: 'label', title: 'The label, in Mr Vane’s handwriting', action: 'Put the record down', lines: ['Our waltz.', 'E. & M. Vane', 'Excelsior Rooms,', 'June 1899'],
           thought: ['Our waltz, Mr Vane wrote. But it is mine. I wrote it, and I played it at the Rooms all that summer.', 'Then again, I suppose it was theirs too, every Saturday night.'],
         },
       },
@@ -110,9 +112,10 @@ export const MORNINGS = {
           },
           // Turned, the key sticks a little: no one has turned it in weeks. Then who winds the clock?
           unlock: { action: 'Turn the key', thought: 'It turns stiffly, as if no one has turned it in weeks.' },
-          // A second look: behind the winding card, the photograph the letter speaks of [R20.9].
+          // A second look: behind the winding card, the photograph the letter speaks of [R20.9]. `look`
+          // is the button that turns to it; taken out from behind the card, it is put back.
           behind: {
-            action: 'Look behind the card', kind: 'photo', title: 'Behind the card, a photograph',
+            look: 'Look behind the card', action: 'Put it back', kind: 'photo', title: 'Behind the card, a photograph',
             back: ['M.,', 'her birthday,', '14. XI. 1901'],
             thought: ['Mrs Vane’s birthday, two years ago. A cake with the candles lit, and she is laughing at whoever held the camera.', 'On the back, in Mr Vane’s hand: the fourteenth, and XI. The eleventh month.'],
           },
@@ -200,7 +203,7 @@ export const MORNINGS = {
     date: 'Friday, 6 November 1903',
     scene: 'marsh',
     label: 'The morning: mile nine, on the marsh',
-    // Out on the marsh nothing is picked up and put back: a card closes with "Go back" [R20.10].
+    // Out on the marsh there is no room to go back to: a card closes with "Go back" [R20.10].
     close: 'Go back',
     hint: 'Look around. Tab and Enter work too.',
     // The tape read and taken, the scene stays a moment: the wind drops, and the heron lifts off.
@@ -241,21 +244,23 @@ export const MORNINGS = {
         },
       },
       {
-        id: 'boots', sound: 'boots', label: 'A pair of boots at the edge of the dyke', art: '.marsh-boots', area: { x: 940, y: 742, w: 160, h: 90 },
+        id: 'boots', sound: 'boots', label: 'A pair of boots at the edge of the dyke', art: '.marsh-boots', area: { x: 940, y: 742, w: 95, h: 90 },
         closeUp: {
           kind: 'find', picture: 'boots', title: 'At the edge of the dyke',
           thought: ['Mr Vane’s boots, side by side, as if he had only stepped out of them.', 'The water is brown and still. I do not look at it for long.'],
-          gives: { item: 'tape3', code: '.- -. .. ... -', wet: true, action: 'Take the scrap', label: 'A wet piece of the paper tape', thought: 'The last of it, at the water’s edge, wet through. The ink has run, but I can read it.' },
         },
       },
       {
-        // A page torn from his log, beside the boots: where it comes from, and what he made of it. The hint
-        // for HOME in the order; Vane's own guess, and it points at no question [R20.10, R20.2a].
-        id: 'bootspage', sound: 'paper', label: 'A page torn from a logbook, under a stone beside the boots', art: '.marsh-page', area: { x: 1108, y: 780, w: 88, h: 62 },
+        // A page torn from his log, lying flat with its end under his boots: where it comes from, and what
+        // he made of it. The hint for HOME in the order; Vane's own guess, and it points at no question
+        // [R20.10, R20.2a]. The last, wet scrap of the tape is under the page, so the riddle cannot be
+        // solved without lifting it and seeing it.
+        id: 'bootspage', sound: 'paper', label: 'A page torn from a logbook, under his boots', art: '.marsh-page', area: { x: 1035, y: 786, w: 64, h: 40 },
         closeUp: {
           kind: 'page', title: 'A page by the boots',
           lines: ['17 Oct. Asked where it comes from. Mile nine, it said.', 'There is nothing at mile nine but a pole and some reeds. It never leaves the wire. I think this is its home.'],
           thought: ['He wrote that almost kindly. That was only the 17th.'],
+          gives: { item: 'tape3', code: '.- -. .. ... -', wet: true, action: 'Take the scrap', label: 'A wet piece of the paper tape', thought: 'The last of it, under his page, wet through. The ink has run, but I can read it.' },
         },
       },
       {
@@ -271,7 +276,8 @@ export const MORNINGS = {
       {
         id: 'testset', sound: 'testset', label: 'A linesman’s test set at the foot of the pole', art: '.marsh-testset', area: { x: 640, y: 676, w: 140, h: 92 },
         closeUp: {
-          kind: 'tape', title: 'A linesman’s test set, at the ninth pole',
+          // Its tape is in the operator's hands: it is put back on the test set, not walked away from.
+          kind: 'tape', title: 'A linesman’s test set, at the ninth pole', action: 'Put it back',
           // The tape, row by row as it came off the inker: Vane's questions in his own shaky hand, its
           // answers dead even. He pencilled the letters over the first of it.
           rows: [

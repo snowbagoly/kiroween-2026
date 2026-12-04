@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { VANE_NOTES, MORNINGS } from '../src/story/arc.js';
-import { notesShown, vaneNotesHtml } from '../src/office/vane-notes.js';
+import { notesShown, vaneNotesHtml, bootsPageShown, bootsPageHtml, BOOTS_PAGE } from '../src/office/vane-notes.js';
 import { letterShown, letterHtml, LETTER_HEAD } from '../src/office/letter.js';
 
 // What the story leaves in the office, and the tests behind Vane's rules [T52, R20.9, R20.12, R20.15].
@@ -22,6 +22,17 @@ test('notes: on the wall only from Day 2 in Night Shift, played or skipped, and 
   assert.equal(notesShown('night', 2), true);
   assert.equal(notesShown('night', 3), true);
   for (const day of [1, 2, 3]) assert.equal(notesShown('day', day), false, `Day Shift day ${day}`);
+});
+
+test('the page from mile nine: pinned up on Night 3 only, its own two lines, the clue for HOME [R20.10, R20.12]', () => {
+  assert.equal(bootsPageShown('night', 2), false);
+  assert.equal(bootsPageShown('night', 3), true);
+  for (const day of [1, 2, 3]) assert.equal(bootsPageShown('day', day), false, `Day Shift day ${day}`);
+  // The same page as on the marsh, read there before the riddle could be solved.
+  assert.deepEqual(BOOTS_PAGE, MORNINGS[2].things.find((t) => t.id === 'bootspage').closeUp.lines);
+  const html = bootsPageHtml();
+  assert.match(html, /I think this is its home\./);
+  assert.match(html, / hidden>/, 'hidden until its day');
 });
 
 test('notes: his rules, the hedged line about feeling, "It cannot lie." in the terms, and the shakier last line [R20.9, R20.2]', () => {
