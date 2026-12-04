@@ -43,8 +43,11 @@ import { mountEffects } from './ui/effects-fx.js';
 import { mountJudge, SOLVE_SPEED, DEEP_NIGHT } from './judge/judge.js';
 
 const query = new URLSearchParams(window.location.search);
+// A phone or tablet, or an upright phone-sized window: the tutorial talks about taps [R15], and Judge
+// mode is left out, since its panel takes too much room [R15.8].
+const phoneMode = () => window.matchMedia?.('(pointer: coarse), (max-width: 600px)').matches ?? false;
 // read once at boot [design 13]; `?morning=N` opens a morning straight away, as a Judge page
-const judge = query.get('judge') === '1' || query.has('morning');
+const judge = (query.get('judge') === '1' && !phoneMode()) || query.has('morning');
 const store = createSettingsStore({ saving: !judge }); // Judge mode never writes [R13.5]
 let data = store.load();
 
@@ -180,8 +183,6 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// A phone or tablet, or an upright phone-sized window: the tutorial talks about taps [R15].
-const phoneMode = () => window.matchMedia?.('(pointer: coarse), (max-width: 600px)').matches ?? false;
 // On a touch screen a long press never starts a text selection, wherever it lands [R15.4].
 document.addEventListener('selectstart', (e) => {
   if (window.matchMedia?.('(pointer: coarse)').matches && !e.target.closest?.('input, textarea')) e.preventDefault();
@@ -752,6 +753,7 @@ function renderStart() {
   document.documentElement.dataset.mode = 'night';
   mountStart(view, {
     onPick: (mode) => { audio.unlock(); game.dispatch({ type: 'PICK_MODE', mode }); },
+    judge: !phoneMode(), // no Judge button on a phone [R15.8]
     onJudge: () => { window.location.search = '?judge=1'; },
     // The empty office behind the card, at one minute to ten [R1.1].
     backdrop: (el) => { startOffice = mountOffice(el, { max: 10, minutes: 21 * 60 + 59 }); },
