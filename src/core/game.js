@@ -1,27 +1,28 @@
 // Game rules: one state object and one function, dispatch(event) [design 3, design 4].
 // Input events change the state; output events go to the bus for UI, audio and the director.
 // No browser calls here. The run lives in memory only, so a page reload drops it [R5.6b].
-import { buildDay, MESSAGES_PER_DAY, lettersOf, lengthClass } from './messages.js';
+import { buildDay, messagesPerDay, lettersOf, lengthClass } from './messages.js';
 import { createLives } from './lives.js';
 import { createStats, accuracyOf, wpmOf, finalRank, updateBest } from './stats.js';
 import { createRng } from './rng.js';
 import { defaultData } from './settings.js';
-import { createDayClock, arrivalTimes, clockTime, startHourFor, NIGHT_MINUTES } from './day-clock.js';
+import { createDayClock, arrivalTimes, clockTime, startHourFor, NIGHT_MINUTES, realMinutesFor } from './day-clock.js';
 import { createLifeDrain, drainsLives } from './idle.js';
 import { createMorning } from './morning.js';
 import { morningAfter } from '../story/arc.js';
-import { createOrder, LAST_TELEGRAM, LOVE_ASK } from '../director/order.js';
+import { createOrder, LAST_TELEGRAM, ORDER_THOUGHTS, questionMessage } from '../director/order.js';
 
 // `waiting`: the desk is empty, the next telegram has not been handed in yet, or the day's work is done
 // and the clock runs on to 06:00 [R9.7].
 // After a mistake that costs a life, faults in a row within this time are free [R5.4a, design 7].
 export const FAULT_GRACE_MS = 3000;
 
-// `order`: the open order on Day 3, after the sign; the clock is held [R18.3].
-export const SCREENS = ['start', 'storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'dayStats', 'morning', 'epilogue', 'gameOver', 'closing'];
+// `order`: the open order on Day 3, after the sign; the clock is held [R18.3]. `orderLost`: the notice after a
+// wrong question [R18.7].
+export const SCREENS = ['start', 'storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'orderLost', 'dayStats', 'morning', 'epilogue', 'gameOver', 'closing'];
 export const MODES = ['night', 'day'];
 export const LAST_DAY = 3;
-const RUN_SCREENS = ['storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'dayStats', 'morning', 'epilogue', 'gameOver'];
+const RUN_SCREENS = ['storyOffer', 'story', 'tutorialDialog', 'tutorial', 'dayIntro', 'playing', 'messageDone', 'waiting', 'order', 'orderLost', 'dayStats', 'morning', 'epilogue', 'gameOver'];
 // The screens that get TICK events. In `order` they run the order, not the clock.
 export const CLOCK_SCREENS = ['playing', 'messageDone', 'waiting', 'order'];
 
@@ -64,6 +65,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     lives: null, stats: null, days: [], checkpoint: null, judge, clock: null, drain: null, done: 0, arrivals: [],
     morning: null, // { n, rules } between two nights [R20.6]
     order: null, // the order on Day 3 (director/order.js), once it is written down [R18]
+    orderLives: null, // the lives the player had when the sign came, for Judge's "Ask again" [R18.7]
     carried: [], // what the line carried this run, `{ id, text, from, role, day }`, for the order's answers [R18.4]
   };
 
@@ -99,7 +101,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     s.lives.reset();
     s.stats = createStats();
     s.done = 0;
-    s.clock = timed ? createDayClock({ day: s.day, arrivals: s.arrivals }) : null;
+    s.clock = timed ? createDayClock({ day: s.day, arrivals: s.arrivals, realMinutes: realMinutesFor(s.day, s.mode) }) : null;
     s.drain = timed ? createLifeDrain() : null;
     emit('DAY_STARTED', { day: s.day, lives: s.lives.lives, max: s.lives.max });
     go('dayIntro');
@@ -137,7 +139,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     const t = Number(e.t) || 0;
     const expected = m.letters[s.pos];
     if (e.letter.toUpperCase() === expected) {
-      if (!m.extra) s.stats.letterOk(t); // Vane's last telegram is not in the stats [R18.6]
+      if (!m.extra) s.stats.letterOk(t); // Vane's last telegram and the question are not in the stats [R18.6, R18.4a]
       s.graceUntil = -Infinity; // a right letter ends a run of faults
       s.pos += 1; // move on first, so listeners see the new position
       emit('LETTER_OK', { index: s.pos - 1, next: s.pos, letter: expected });
@@ -148,10 +150,12 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     // life, and with no right letter between, a fault still shows (and a received letter plays again),
     // but costs nothing and is not counted again. After that the next fault costs, and starts a new grace.
     if (t < s.graceUntil) { emit('LETTER_WRONG', { index: s.pos, expected, got: e.letter, free: true }); return; }
-    // Vane's last telegram: a wrong letter is struck through, but costs no life [R18.6].
-    if (m.extra) { emit('LETTER_WRONG', { index: s.pos, expected, got: e.letter, free: true }); return; }
+    // Vane's last telegram: a wrong letter is simply not taken, with no mark, no fault and no life lost:
+    // the night is over [R18.6]. The order's question is another matter: a wrong letter costs a life,
+    // and is not in the stats [R18.4a].
+    if (m.extra && !m.question) { emit('LETTER_IGNORED', { index: s.pos }); return; }
     s.graceUntil = t + FAULT_GRACE_MS;
-    s.stats.mistake(t);
+    if (!m.question) s.stats.mistake(t);
     s.msgMistakes += 1;
     const { lives, dead } = s.lives.loseLife();
     emit('LETTER_WRONG', { index: s.pos, expected, got: e.letter });
@@ -175,6 +179,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
 
   function finishMessage() {
     const m = message();
+    if (m?.question) { askQuestion(); return; }
     if (m?.extra) {
       // Vane's last telegram is sent: not one of the 5, no stats, no lives [R18.6]. The dawn follows.
       s.order?.sent();
@@ -189,9 +194,11 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     const { lives, refilled } = s.lives.messageDone(s.msgMistakes === 0);
     emit('MESSAGE_DONE', { index: s.msgIndex, mistakes: s.msgMistakes });
     if (refilled) emit('LIFE_REFILLED', { lives, max: s.lives.max });
+    // The finished form goes on the pile on the desk, every night [R18.1a].
+    if (s.mode === 'night') emit('PILE_ADD', { id: m.id, text: m.text, role: m.role, to: m.to, from: m.from });
     // The order is written down: its sign comes once the day's work is done [R18.1, R18.2].
     if (m.order && s.mode === 'night' && !s.order) {
-      s.order = createOrder();
+      s.order = createOrder({ seed: Math.floor(rng() * 2 ** 31) });
       s.order.given();
       emit('ORDER_GIVEN', { index: s.msgIndex });
     }
@@ -246,20 +253,56 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   // Vane's last telegram is sent [R18.3, R18.6].
   const orderHolds = () => {
     const p = s.order?.phase;
-    return p === 'open' || p === 'failing' || p === 'last' || (p === 'given' && s.done >= workCount());
+    return p === 'open' || p === 'asked' || p === 'failing' || p === 'lost' || p === 'last' || (p === 'given' && s.done >= workCount());
   };
 
-  // What the order says, as output events.
+  // What the order says, as output events [design 19].
   function emitOrder(ev) {
-    if (ev.type === 'sign') { emit('ORDER_SIGN', { advert: ev.advert, thought: ev.thought }); go('order'); }
-    else if (ev.type === 'answer') emit('ORDER_ANSWER', { question: ev.question, kind: ev.kind, text: ev.text, thought: ev.thought, answered: ev.answered, pressure: s.order.state.pressure });
-    else if (ev.type === 'hint') emit('ORDER_HINT', { kind: ev.kind, text: ev.text });
-    else if (ev.type === 'kept') emit('ORDER_KEPT', { question: ev.question, attempts: ev.attempts, thought: ev.thought });
+    if (ev.type === 'sign') { s.orderLives = s.lives.lives; emit('ORDER_SIGN', { advert: ev.advert, thought: ev.thought }); go('order'); }
+    else if (ev.type === 'pile') emit('ORDER_PILE', { open: ev.open, step: ev.step, found: ev.found, rows: ev.rows ?? null });
+    else if (ev.type === 'word') emit('ORDER_WORD', { word: ev.word, key: ev.key, found: ev.found });
+    else if (ev.type === 'list') emit('ORDER_LIST', { rows: ev.rows });
+    else if (ev.type === 'pick') emit('ORDER_PICK', { word: ev.word, question: ev.question });
+    else if (ev.type === 'back') emit('ORDER_BACK', { rows: ev.rows });
+    else if (ev.type === 'typing') toTyping(ev);
+    else if (ev.type === 'asked') emit('ORDER_ASKED', { word: ev.word, question: ev.question });
+    else if (ev.type === 'kept') emit('ORDER_KEPT', { question: ev.question, attempts: ev.attempts, thought: ev.thought, relief: ORDER_THOUGHTS.free });
+    else if (ev.type === 'lost') emit('ORDER_ANSWER', { word: ev.word, question: ev.question, text: ev.answer, lines: ev.lines });
+    else if (ev.type === 'retry') emit('ORDER_RETRIED', { rows: ev.rows, found: ev.found });
   }
 
   function orderTick(ms) {
-    for (const ev of s.order.tick(ms, { allDone: s.done >= workCount(), heard: heard() })) emitOrder(ev);
+    for (const ev of s.order.tick(ms, { allDone: s.done >= workCount() })) emitOrder(ev);
     if (s.order.phase === 'open') emit('ORDER_TICK', { openMs: s.order.state.openMs, pressure: s.order.state.pressure });
+  }
+
+  // "Yes": the question is the message in hand, typed through the usual send path [R18.4a, design 19].
+  function toTyping(ev) {
+    const q = questionMessage(ev.word);
+    const m = { ...q, letters: lettersOf(q.text), length: lengthClass(q.text) };
+    s.messages = [...s.messages.filter((x) => !x.question), m];
+    s.msgIndex = s.messages.length - 1;
+    emit('ORDER_TYPING', { word: ev.word, question: ev.question });
+    startMessage();
+  }
+
+  // The last letter of the question is typed: it is sent, and the thing answers [R18.5].
+  function askQuestion() {
+    if (!s.order) return;
+    for (const ev of s.order.asked(heard())) emitOrder(ev);
+    go('order');
+  }
+
+  // Judge mode only: "Ask again" goes back to the list, the lives as they were at the sign [R18.7].
+  function retryOrder() {
+    if (!judge || !s.order || !['lost', 'open'].includes(s.order.phase)) return;
+    s.messages = s.messages.filter((m) => !m.question);
+    s.msgIndex = s.messages.length - 1;
+    s.pos = 0;
+    s.msgMistakes = 0;
+    if (s.orderLives !== null) emit('LIVES_SET', { lives: s.lives.set(s.orderLives), max: s.lives.max });
+    for (const ev of s.order.retry()) emitOrder(ev);
+    go('order');
   }
 
   // It has given back all it heard and stopped dead: Vane's last telegram is handed in [R18.6].
@@ -301,6 +344,8 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   // The story between the nights: Night Shift only, never in Judge mode [R20.1, R20.12, R13.5].
   // A morning is played only once it is built (story/arc.js).
   const storyOn = () => story && s.mode === 'night' && !judge;
+  // The epilogue is the one part of the story Judge mode keeps: a judge sees how it ends [R13.5, R20.11].
+  const epilogueOn = () => story && s.mode === 'night';
 
   // The morning after night `n` [R20.6]. The next day's checkpoint is taken after it, so "Restart this
   // day" never plays it again [R20.13].
@@ -320,7 +365,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     setSaved(updateBest(saved, s.mode, totals));
     emit('RUN_FINISHED', { mode: s.mode, totals, best: saved.best[s.mode] });
     // Night Shift ends the story with the epilogue, then the closing notice [R20.11, R8.3].
-    go(storyOn() ? 'epilogue' : 'closing');
+    go(epilogueOn() ? 'epilogue' : 'closing');
   }
 
   // ---- Kiroween Judge mode [design 13, R13.3] ----------------------------
@@ -343,6 +388,15 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     s.graceUntil = -Infinity;
     emit('MESSAGE_STARTED', { index: s.msgIndex, message: message() });
     go('playing');
+  }
+
+  function restartDay() {
+    if (!s.checkpoint) return;
+    s.days = s.checkpoint.days.map((d) => ({ ...d }));
+    s.messages = s.checkpoint.messages;
+    s.arrivals = s.checkpoint.arrivals ?? s.arrivals;
+    emit('DAY_RESTARTED', { day: s.day });
+    beginDay();
   }
 
   const inRun = () => s.mode !== null && RUN_SCREENS.concat('closing').includes(s.screen);
@@ -412,8 +466,23 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       if (s.screen === 'morning') { if (s.morning.rules.solve()) emit('MORNING_SOLVED', { n: s.morning.n, judge: true }); return; }
       // Vane's last telegram is sent, not skipped past: the order must end for the dawn to come [R18.6].
       if (s.screen === 'playing' && message()?.extra) finishMessage();
-      else if (s.screen === 'playing' || s.screen === 'messageDone') nextMessage();
+      else if (s.screen === 'playing') {
+        // A skipped message counts as done, in the stats, on the pile and for the order's sign [R13.3c, R18.9].
+        s.pos = message().letters.length;
+        finishMessage();
+        if (s.screen === 'messageDone') nextMessage();
+      } else if (s.screen === 'messageDone') nextMessage();
       else if (s.screen === 'waiting' && s.clock && s.msgIndex < s.messages.length) for (const ev of s.clock.bring(s.msgIndex)) arrived(ev);
+    },
+    // "Finish" [R13.3c]: the message in hand is written out in full and stamped, as if keyed or typed to
+    // the end, and stays on the desk for its stamp; the next one comes by itself, as in play. It counts as
+    // done, in the stats, on the pile and for the order's sign [R18.9].
+    JUDGE_FINISH() {
+      if (s.screen !== 'playing' || !message()) return;
+      const from = s.pos;
+      s.pos = message().letters.length;
+      emit('JUDGE_FILLED', { from, next: s.pos });
+      finishMessage();
     },
     JUDGE_LIVES(e) {
       if (!s.lives || s.screen === 'morning' || s.screen === 'epilogue') return; // no lives in a morning or the epilogue [R20.6, R20.11]
@@ -449,8 +518,9 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
       emit('DAY_ENDED', { day: s.day, stats, sample: true });
       go('dayStats');
     },
-    // The order in one click [R18.9]: `receive` puts it on the desk (Day 3's 3rd message), `sign` opens it
-    // at once with the day's work done, `ask` asks it about love.
+    // The order in one click [R18.9]: `receive` starts Day 3 on its first message, `sign` opens it
+    // at once with the day's work done and the six forms on the pile, `list` finds all four words, `ask`
+    // picks the question of `word` (LOVE if none) and puts it on the desk to be typed.
     JUDGE_ORDER(e) {
       const toDay3 = () => {
         ensureRun('night');
@@ -458,31 +528,42 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         s.days = s.days.filter((d) => d.day < 3);
         startDay(3);
       };
-      // The messages before `i` count as done and carried.
+      // The messages before `i` count as done and carried, and lie on the pile.
       const doneTo = (i) => {
         s.clock?.start();
         if (i > 0) s.clock?.bring(Math.min(i, s.clock ? s.messages.length - 1 : i));
-        for (let k = s.done; k < i; k++) carry(s.messages[k]);
+        for (let k = s.done; k < i; k++) {
+          const m = s.messages[k];
+          carry(m);
+          emit('PILE_ADD', { id: m.id, text: m.text, role: m.role, to: m.to, from: m.from });
+        }
         s.done = i;
         s.msgIndex = i;
       };
+      // Day 3 from its first message: nothing is skipped behind the judge's back. "Skip" counts a message as
+      // done and puts its form on the pile, so the pile only holds what the judge went through [R18.9].
       if (e.step === 'receive') {
         toDay3();
-        doneTo(Math.max(0, s.messages.findIndex((m) => m.order)));
         startMessage();
         return;
       }
-      if (e.step !== 'sign' && e.step !== 'ask') return;
+      if (!['sign', 'list', 'ask'].includes(e.step)) return;
       if (s.order?.phase !== 'open') {
-        if (s.order && s.order.phase !== 'given') return; // already kept: once a run [R18.8]
+        if (s.order && s.order.phase !== 'given') return; // already kept or lost: once a run [R18.8]
         if (!(s.mode === 'night' && s.day === 3 && s.messages.some((m) => m.order))) toDay3();
         doneTo(workCount());
         emit('DESK_EMPTY', { allDone: true });
-        s.order ??= createOrder();
+        s.order ??= createOrder({ seed: Math.floor(rng() * 2 ** 31) });
         s.order.given();
         for (const ev of s.order.open()) emitOrder(ev);
       }
-      if (e.step === 'ask') for (const ev of s.order.askNow(LOVE_ASK, heard())) emitOrder(ev);
+      if (e.step === 'sign' || s.order.step === 'typing') return;
+      if (s.screen !== 'order') go('order');
+      for (const ev of s.order.findAll()) emitOrder(ev);
+      if (e.step === 'ask') {
+        for (const ev of s.order.choose(String(e.word ?? 'LOVE').toUpperCase())) emitOrder(ev);
+        for (const ev of s.order.confirm()) emitOrder(ev);
+      }
     },
     // A morning in one click [R13.3a, R20]: the nights before it count as played, with sample numbers.
     JUDGE_MORNING(e) {
@@ -541,7 +622,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     },
     playing: {
       INPUT(e) {
-        s.stats.input(Number(e.t) || 0);
+        if (!message()?.question) s.stats.input(Number(e.t) || 0); // the order's question is not in the stats [R18.4a]
         s.clock?.start(); // the first press or typed letter starts the clock [R9.7a]
         s.drain?.input();
       },
@@ -552,17 +633,27 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     },
     messageDone: { NEXT_MESSAGE: nextMessage, TICK: tick },
     waiting: { TICK: tick },
-    // The open order [R18.3, R18.4]: letters go onto the question line, never to a message; a 2 s pause
-    // ends a question (in TICK); Backspace clears the line. Nothing here costs a life.
+    // The open order [R18.3, R18.4]: the pile, the words, the list, "Ask it ...?" Nothing here costs a life,
+    // and nothing is typed until "Yes" puts the question on the desk (the `playing` screen).
     order: {
       TICK: tick,
-      LETTER(e) { if (s.order.letter(e.letter)) emit('ORDER_LETTER', { question: s.order.state.question }); },
-      // The question is asked only when it is sent [R18.4].
-      ORDER_SEND() { for (const ev of s.order.send(heard())) emitOrder(ev); },
-      ORDER_SPACE() { if (s.order.space()) emit('ORDER_LETTER', { question: s.order.state.question }); },
-      ORDER_CLEAR() { if (s.order.clear()) emit('ORDER_CLEARED'); },
-      // The scene has played its failed answer to the end [R18.6].
+      ORDER_PILE_OPEN() { for (const ev of s.order.openPile()) emitOrder(ev); },
+      ORDER_PILE_CLOSE() { for (const ev of s.order.closePile()) emitOrder(ev); },
+      ORDER_WORD(e) { for (const ev of s.order.word(e.word)) emitOrder(ev); },
+      ORDER_PICK(e) { for (const ev of s.order.choose(e.word)) emitOrder(ev); },
+      ORDER_BACK() { for (const ev of s.order.back()) emitOrder(ev); },
+      ORDER_CONFIRM() { for (const ev of s.order.confirm()) emitOrder(ev); },
+      // It could not answer, and the room has come back: the operator is free. The needle swings back
+      // to full and the night lets go, before Vane's last telegram [R18.6].
+      ORDER_RELIEF() {
+        if (s.order.phase !== 'failing') return;
+        emit('LIVES_SET', { lives: s.lives.set(s.lives.max), max: s.lives.max });
+        emit('ORDER_RELIEF');
+      },
+      // The scene has played the failed answer to the end [R18.6].
       ORDER_STOPPED() { if (s.order.stopped()) lastTelegram(); },
+      // The scene has played the wrong question's end: the notice comes [R18.7].
+      ORDER_LOST_DONE() { if (s.order.phase === 'lost') { emit('ORDER_LOST'); go('orderLost'); } },
     },
     dayStats: { NEXT_DAY: nextDay },
     // Looking around, the riddle, then the cutscene; at its end, the next night [R20.7, R20.8].
@@ -591,17 +682,9 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         startDay(n + 1);
       },
     },
-    gameOver: {
-      RESTART_DAY() {
-        if (!s.checkpoint) return;
-        s.days = s.checkpoint.days.map((d) => ({ ...d }));
-        s.messages = s.checkpoint.messages;
-        s.arrivals = s.checkpoint.arrivals ?? s.arrivals;
-        emit('DAY_RESTARTED', { day: s.day });
-        beginDay();
-      },
-      MAIN_MENU: endRunToStart,
-    },
+    gameOver: { RESTART_DAY: restartDay, MAIN_MENU: endRunToStart, ORDER_RETRY: retryOrder },
+    // The company notice after a wrong question: the day again, or the start; and in Judge mode "Ask again" [R18.7].
+    orderLost: { RESTART_DAY: restartDay, MAIN_MENU: endRunToStart, ORDER_RETRY: retryOrder },
     // The epilogue's lantern slides; at their end, or on Esc, the closing notice [R20.11].
     epilogue: { STORY_DONE() { go('closing'); } },
     closing: { CONTINUE: endRunToStart },
@@ -628,7 +711,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
     get state() {
       return {
         screen: s.screen, mode: s.mode, day: s.day, msgIndex: s.msgIndex, pos: s.pos,
-        message: message(), messages: s.messages, messageCount: MESSAGES_PER_DAY,
+        message: message(), messages: s.messages, messageCount: messagesPerDay(s.day, s.mode),
         lives: s.lives?.lives ?? null, maxLives: s.lives?.max ?? null,
         dayStats: s.stats?.summary(s.lives?.lives ?? 0) ?? null,
         days: s.days.map((d) => ({ ...d })), judge, infinite: !!s.infinite,

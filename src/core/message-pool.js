@@ -110,17 +110,34 @@ export const STORY = {
       ...MINE, thought: 'That is the telegram I sent last night. In my hand. It sends just as I do.',
     }),
   },
-  // Day 3: always in this order, the 4th an ordinary telegram from the pool, then the sign [R20.5].
+  // Day 3: six, always in this order, then the sign [R20.5, R9.1a]. The doctor's and the sweetheart's are
+  // ordinary telegrams to send; between them they hold the four words of the order [R18.4a].
   3: [
     m('s3-wife', 3, 'receive', 'HIS GOODNIGHT CAME TONIGHT STOP IS HE THERE', 'Night Operator, Station 7', 'Mrs M. Vane', STORY_ODD),
+    m('s3-home', 3, 'send', 'MOTHER WILL FEEL BETTER AT HOME', 'Miss R. Marsh, Kingsport', 'Dr Hollis', { story: true }),
     m('s3-who', 3, 'receive', 'WHO DO YOU WRITE TO', 'Night Operator, Station 7', 'Station 7', {
       ...MINE, thought: 'It knows every telegram on this line, and still it has to ask. Has it ever had anyone?',
     }),
     // The order: the thing's own terms, told by Vane [R18.1]. T44 gives it the sign and the open order.
     m('s3-order', 3, 'receive', 'ASK IT WHAT IT CANNOT ANSWER', 'Night Operator, Station 7', 'VN', { ...VANE, order: true }),
-    null, // an ordinary telegram to send
+    m('s3-love', 3, 'send', 'ARRIVE TOMORROW STOP ALL MY LOVE', 'Miss E. Lark, Fenton', 'J. Finch', { story: true }),
     m('s3-still', 3, 'send', 'I AM STILL HERE', 'Mr E. Vane, Station 7', 'Station 7', {
       ...MINE, thought: 'That is my writing. I never wrote this.',
     }),
   ],
 };
+
+// The four words of the order on Day 3, the question each suggests and what the thing answers [R18.4a,
+// R18.5, design 19]. LOVE has no answer: it is the one question the thing cannot answer, and it fails.
+export const ORDER_WORDS = Object.freeze([
+  Object.freeze({ word: 'TOMORROW', question: 'WHAT COMES TOMORROW', answer: 'NOT KNOWN' }),
+  Object.freeze({ word: 'HOME', question: 'WHERE IS YOUR HOME', answer: 'THE LINE' }),
+  Object.freeze({ word: 'FEEL', question: 'WHAT DO YOU FEEL', answer: 'ANGRY STOP CURIOUS' }),
+  Object.freeze({ word: 'LOVE', question: 'WHO IS YOUR LOVED ONE', answer: null }),
+]);
+export const ORDER_RIGHT_WORD = 'LOVE';
+// The key words found in some texts, whole words only, in the order of ORDER_WORDS.
+export function keyWordsIn(texts) {
+  const words = new Set((Array.isArray(texts) ? texts : [texts]).flatMap((x) => String(x ?? '').toUpperCase().split(/[^A-Z]+/)).filter(Boolean));
+  return ORDER_WORDS.map((w) => w.word).filter((w) => words.has(w));
+}

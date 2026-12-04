@@ -8,6 +8,9 @@
 
 export const MAX_VOICES = 8;
 const RAMP = 0.02; // seconds, so volume changes do not click
+export const MUFFLE_OPEN_HZ = 22000;
+export const MUFFLE_HZ = 600; // heard through a door: the forms or the list are open [R18.3]
+export const MUFFLE_DUCK = 0.35; // about 9 dB down
 
 const clamp01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
 
@@ -25,6 +28,8 @@ export function createAudioEngine({
   let musicBus = null;
   let sfxBus = null;
   let master = null;
+  let muffler = null;
+  let muffled = false;
 
   function setGain(node, value) {
     if (!node || !ctx) return;
@@ -42,7 +47,14 @@ export function createAudioEngine({
     master.gain.value = state.muted ? 0 : 1;
     musicBus.connect(comp);
     sfxBus.connect(comp);
-    comp.connect(master);
+    // A low-pass before the master, wide open until the game asks for it [design 19, R18.3].
+    muffler = ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
+    if (muffler) {
+      muffler.type = 'lowpass';
+      muffler.frequency.value = MUFFLE_OPEN_HZ;
+      comp.connect(muffler);
+      muffler.connect(master);
+    } else comp.connect(master);
     master.connect(ctx.destination);
   }
 
@@ -72,6 +84,14 @@ export function createAudioEngine({
       return () => { for (const n of names) target.removeEventListener(n, fn); };
     },
 
+    // Everything heard through a door, or back as it was [R18.3]. A no-op until the context exists.
+    muffle(on) {
+      muffled = !!on;
+      if (!ctx || !muffler) return;
+      muffler.frequency.setTargetAtTime(muffled ? MUFFLE_HZ : MUFFLE_OPEN_HZ, ctx.currentTime, 0.12);
+      master.gain.setTargetAtTime(state.muted ? 0 : muffled ? MUFFLE_DUCK : 1, ctx.currentTime, 0.12);
+    },
+    get muffled() { return muffled; },
     get ready() { return ctx !== null; },
     get ctx() { return ctx; },
     get musicBus() { return musicBus; },
@@ -81,7 +101,7 @@ export function createAudioEngine({
 
     setMusicVolume(v) { state.music = clamp01(v); setGain(musicBus, state.music); },
     setSfxVolume(v) { state.sfx = clamp01(v); setGain(sfxBus, state.sfx); },
-    setMuted(m) { state.muted = !!m; setGain(master, state.muted ? 0 : 1); },
+    setMuted(m) { state.muted = !!m; setGain(master, state.muted ? 0 : muffled ? MUFFLE_DUCK : 1); },
     get settings() { return { ...state }; },
 
     // Adds one effect voice. `make(ctx, out)` builds nodes into `out` and returns

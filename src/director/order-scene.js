@@ -1,17 +1,23 @@
-// The open order, seen and heard [design 19, R18.2 to R18.6]. It only listens: core/game.js runs the
+// The open order, seen and heard [design 19, R18.2 to R18.7]. It only listens: core/game.js runs the
 // order (director/order.js), and main.js hands this scene the events and what it needs to play them.
-// No clock to beat: the pressure (0 to 1, from the order) drives it all, and then holds.
+// No clock to beat: the pressure (0 to 1, from the order) drives it all, and then holds. The pile, the
+// forms and the list (office/pile.js, office/order-list.js) are main.js's; the scene only muffles the
+// room while they are open, steps the card aside while the question is typed, and plays what the thing
+// writes once it is asked: zoomed in on the card, with the player's hands off the key.
 //
 // `deps`: { engine, spot (the desk's form spot), form (the telegram form, faded out while it is open),
 //   light (office/light.js), holes() (what stays lit), record (the phonograph), warp(v) (the record's
 //   warp floor), letter (the letter to
 //   Ada), tap(letter, { hand, speed, level }) -> { end } | null (plays a letter on the sounder, end on the
-//   audio clock), nowS() (the audio clock), playerHand() ({ dot, dash, gap } in seconds), letterGapMs(),
+//   audio clock), nowS() (the audio clock), lineHand() ({ dot, dash, gap } in seconds: what it keys "in
+//   the player's hand" is in their ink, at the line's speed), letterGapMs(),
 //   busy() (the player is keying or typing), paused() (Options open, or the tab hidden), thought(text),
-//   caption(name), calm() ("Reduce flashing"), music() (the Music setting), onStopped() }
+//   caption(name), calm() ("Reduce flashing"), still() (reduced motion), muffle(on), music() (the Music
+//   setting), onStopped(), onLost(), onSignRead() (ASK NOW has been tapped out), onRelief() (it could not
+//   answer: the operator is free) }
 import { heartbeat } from '../audio/fault-sound.js';
 import { VANE_HAND } from '../audio/sequencer.js';
-import { ADVERT } from './order.js';
+import { ADVERT, ORDER_DEMAND, LOST_SILENCE_MS, LOST_PAUSE_MS } from './order.js';
 import { mountOrderCard } from '../office/order-card.js';
 
 export const ORDER_HEART_BPM = { from: 50, to: 115, race: 130 }; // design 19
@@ -20,9 +26,15 @@ export const ORDER_DIM_STEPS = 5; // the room darkens in steps towards 85 % [des
 export const ORDER_DIM_MAX = 0.85;
 export const ORDER_WALTZ = { speed: 0.8, cents: 50 }; // a quarter tone flat
 export const SMOKE_MS = 6000;
+export const ZOOM_MS = 2400; // the room eases onto the card, and back [R18.5]
+export const ZOOM_DIM = 0.94; // the rest falls into the dark while zoomed
 // The loves it gives back are tapped this much faster than their own speed (each still slower than the
 // last), so the failing takes about half a minute, not a whole one.
 export const ATTEMPT_PACE = 1.5;
+export const DEMAND_PAUSE_MS = 2500; // after ASK NOW, before the advertisement starts [R18.2]
+// Everything the thing keys in the order goes this much faster than the line's speed: the player only
+// listens and reads here, and at 10 words a minute the scene dragged. Each tap's own speed is on top.
+export const ORDER_TAP_SPEED = 2;
 // How dark the room is at a pressure: in steps, never quite black.
 export const orderDim = (p) => (Math.floor(Math.min(1, Math.max(0, p)) * ORDER_DIM_STEPS) / ORDER_DIM_STEPS) * ORDER_DIM_MAX;
 // The advertisement's letters, and which ones end a word.
@@ -33,12 +45,17 @@ export function createOrderScene(deps) {
   let card = null;
   let running = false;
   let p = 0; // the pressure
-  let answered = 0;
+  let zoomed = false;
+  let zoomRaf = 0;
   let advIdx = 0;
   let advTimer = null;
   let heartTimer = null;
   let raceUntil = 0;
   let talking = false; // it is answering, or failing: the advert waits
+  let hushed = false; // the question is on the desk: the advert is silent until it is asked [R18.4a]
+  let keeping = false; // it is failing to answer the right question, up to Vane's last telegram [R18.6]
+  let relief = ''; // the operator's thought once it is over, for a Judge skip as much as for the end
+  let released = false; // it is over: the order's dark lets go of the room [R18.6]
   let timers = [];
   let stutterTimer = null;
   let captioned = false;
@@ -54,19 +71,28 @@ export function createOrderScene(deps) {
   const whenFree = async () => { while (running && deps.paused()) await wait(300); };
   const tapMs = (h, fallback = 500) => (h ? Math.max(0, (h.end - deps.nowS()) * 1000) : fallback);
 
-  // The sounder taps the advertisement in the player's own hand, louder and faster with the pressure,
-  // from the top again each time it ends; it waits while the player keys or types, or while it answers.
+  // The sign opens with its demand, tapped once in the player's own hand. Then the sign has been read
+  // (`onSignRead`: the forms on the wall catch the light), and a moment later the advertisement begins.
+  async function demandStep() {
+    const my = epoch;
+    const alive = () => running && epoch === my && !talking;
+    await tapOut(ORDER_DEMAND, { write: (t) => card?.demand(t) }, { hand: deps.lineHand(), speed: 1, alive });
+    if (!alive()) return;
+    deps.onSignRead?.();
+    advTimer = setTimeout(advertStep, DEMAND_PAUSE_MS);
+  }
+
+  // The sounder taps the advertisement in the player's own hand, once, louder and faster with the
+  // pressure; it waits while the player keys or types, or while it answers.
   function advertStep() {
     advTimer = null;
-    if (!running || talking) return;
+    if (!running || talking || hushed) return;
     if (deps.paused() || deps.busy()) { advTimer = setTimeout(advertStep, 300); return; }
-    if (advIdx >= ADVERT_LETTERS.length) {
-      advIdx = 0;
-      advTimer = setTimeout(() => { card?.advert(0); advertStep(); }, 1800);
-      return;
-    }
-    const speed = 1 + 0.7 * p;
-    const h = deps.tap(ADVERT_LETTERS[advIdx], { hand: deps.playerHand(), speed, level: 0.16 + 0.2 * p });
+    // Once, all the way through; then it stays written on the card and the sounder falls quiet, the
+    // heartbeat and the waltz keeping the pressure [R18.3].
+    if (advIdx >= ADVERT_LETTERS.length) return;
+    const speed = (1 + 0.7 * p) * ORDER_TAP_SPEED;
+    const h = deps.tap(ADVERT_LETTERS[advIdx], { hand: deps.lineHand(), speed, level: 0.16 + 0.2 * p });
     const ms = tapMs(h);
     const i = advIdx;
     advIdx += 1;
@@ -95,10 +121,48 @@ export function createOrderScene(deps) {
     stutterTimer = setTimeout(stutterStep, 9000 + Math.random() * 9000 - p * 4000);
   }
 
-  function dim() { deps.light.dimAround(orderDim(p), [...deps.holes(), card?.el]); }
+  function dim() {
+    if (released) { deps.light.dimAround(0, []); return; }
+    if (zoomed && card) deps.light.dimAround(ZOOM_DIM, [card.el]); // only the card stays lit [R18.5]
+    else deps.light.dimAround(orderDim(p), [...deps.holes(), card?.el]);
+  }
+  // The room eases onto the card: its pool of light follows it all the way [R18.5]. With reduced motion, a cut.
+  function followCard(ms) {
+    cancelAnimationFrame(zoomRaf);
+    const end = performance.now() + ms + 150;
+    const frame = () => { dim(); if (running && performance.now() < end) zoomRaf = requestAnimationFrame(frame); };
+    frame();
+  }
+  function zoomIn() {
+    if (!card || zoomed) return;
+    const el = card.el;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) { zoomed = true; dim(); return; }
+    const s = Math.min(2.1, (window.innerWidth * 0.8) / r.width, (window.innerHeight * 0.7) / r.height);
+    const dx = window.innerWidth / 2 - (r.left + r.width / 2);
+    const dy = window.innerHeight * 0.46 - (r.top + r.height / 2);
+    const ms = deps.still() ? 0 : ZOOM_MS;
+    el.style.animation = 'none';
+    el.style.zIndex = '40';
+    el.style.transition = ms ? `transform ${ms}ms ease-in-out` : 'none';
+    el.style.transform = `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px) scale(${s.toFixed(3)})`;
+    zoomed = true;
+    followCard(ms);
+  }
+  function zoomOut() {
+    if (!card || !zoomed) return;
+    const el = card.el;
+    const ms = deps.still() ? 0 : ZOOM_MS;
+    el.style.transition = ms ? `transform ${ms}ms ease-in-out` : 'none';
+    el.style.transform = '';
+    zoomed = false;
+    followCard(ms);
+    later(ms + 100, () => { el.style.zIndex = ''; });
+  }
 
   // Taps `text` on the sounder letter by letter, writing it onto `line` as it goes. `upTo` letters only.
-  async function tapOut(text, line, { hand, speed, upTo = Infinity, alive = () => running }) {
+  async function tapOut(text, line, { hand, speed: own, upTo = Infinity, alive = () => running }) {
+    const speed = own * ORDER_TAP_SPEED;
     let shown = '';
     let n = 0;
     for (const c of text) {
@@ -116,25 +180,6 @@ export function createOrderScene(deps) {
     }
   }
 
-  async function playAnswer({ question, text, thought, ada }, my) {
-    const alive = () => running && !failing && epoch === my && !!card;
-    if (!alive()) return;
-    talking = true;
-    clearTimeout(advTimer);
-    raceUntil = performance.now() + ORDER_RACE_MS;
-    // The heart skips a beat, then races [design 19].
-    clearTimeout(heartTimer);
-    heartTimer = setTimeout(heartStep, 60000 / ORDER_HEART_BPM.from);
-    const line = card.line({ hand: 'operator', question });
-    await tapOut(text, line, { hand: deps.playerHand(), speed: 1.5, alive });
-    if (!alive()) return;
-    if (thought) deps.thought(thought);
-    if (ada) deps.caption('heartbeat');
-    talking = false;
-    clearTimeout(advTimer);
-    advTimer = setTimeout(advertStep, 900);
-  }
-
   const api = {
     get running() { return running; },
     // The sign: the form fades out, the card takes its place, and it all begins [R18.2, R18.3].
@@ -142,8 +187,11 @@ export function createOrderScene(deps) {
       api.stop();
       running = true;
       p = 0;
-      answered = 0;
+      zoomed = false;
       advIdx = 0;
+      hushed = false;
+      keeping = false;
+      released = false;
       captioned = false;
       failing = false;
       window.addEventListener('resize', onMove);
@@ -156,7 +204,7 @@ export function createOrderScene(deps) {
       deps.record?.slowDown(ORDER_WALTZ.speed, ORDER_WALTZ.cents);
       deps.warp(0.4);
       later(2500, () => deps.caption('waltz'));
-      later(600, advertStep);
+      later(600, demandStep);
       later(1200, heartStep);
       stutterTimer = setTimeout(stutterStep, 8000);
       requestAnimationFrame(dim);
@@ -170,40 +218,79 @@ export function createOrderScene(deps) {
       deps.warp(0.4 + 0.6 * p);
       if (stepped) dim();
     },
-    question(text) { card?.question(text); },
-    // It answers at once, quickly and in the player's own hand, then goes back to the advert [R18.4].
-    // A second question asked while it still taps the first waits its turn.
-    answer(a) {
-      if (!running || failing) return queue;
-      card?.question(''); // asked: the line is free for the next question
-      answered += 1;
-      deps.light.watched(true);
-      deps.light.nearer(Math.min(1, answered / 6)); // the figure, a step nearer with each answer [R18.4a]
-      const my = epoch;
-      queue = queue.then(() => playAnswer(a, my));
-      return queue;
+    // The forms or the list are open: everything heard through a door [R18.3].
+    muffle(on) { if (running) deps.muffle?.(!!on); },
+    // The question is on the desk, to be typed: the card steps aside, the form shows it, and the advert
+    // falls silent so the player hears only their own hand; the heartbeat and the waltz go on [R18.4a].
+    typing(on) {
+      if (!running || !card) return;
+      hushed = !!on;
+      if (hushed) clearTimeout(advTimer);
+      else if (!advTimer && !talking) advertStep();
+      card.hide(!!on);
+      if (on) deps.form?.classList.remove('order-away');
+      else deps.form?.classList.add('order-away');
     },
-    // A thought that helps; with the letter's, "Dearest Ada," catches the light [R18.3].
-    hint({ kind, text }) {
-      if (!running) return;
-      if (kind === 'letter') deps.letter?.light(true);
-      deps.thought(text);
+    // The last letter is typed: the form goes, the card comes back with the question on its line, and the
+    // room zooms onto it, the player's hands off the key [R18.5].
+    asked({ question }) {
+      if (!running || !card) return;
+      deps.muffle?.(false);
+      deps.form?.classList.add('order-away');
+      card.hide(false);
+      card.question(question);
+      card.clearAnswers();
+      card.failing(); // the advertisement folds away to leave room for what it writes
+      zoomIn();
+    },
+    // Any question but love has an answer, and then it keeps its terms: its answer, a silence, the two
+    // lines, the lamp out and the figure in [R18.5, R18.7].
+    async lost({ text, lines }) {
+      if (!running || !card || failing) return;
+      failing = true;
+      epoch += 1;
+      const my = epoch;
+      const alive = () => running && epoch === my && !!card;
+      talking = true;
+      clearTimeout(advTimer);
+      raceUntil = performance.now() + ORDER_RACE_MS;
+      const answer = card.line({ hand: 'operator' });
+      await wait(900);
+      await tapOut(text, answer, { hand: deps.lineHand(), speed: 1.5, alive });
+      if (!alive()) return;
+      // Silence: the sounder, the heart and the waltz stop [R18.7].
+      clearTimeout(heartTimer);
+      deps.record?.cut();
+      await wait(LOST_SILENCE_MS);
+      for (const [i, l] of lines.entries()) {
+        if (!alive()) return;
+        const ln = card.line({ hand: 'operator' });
+        await tapOut(i < lines.length - 1 ? `${l} STOP` : l, ln, { hand: deps.lineHand(), speed: 1.2, alive });
+        await wait(LOST_PAUSE_MS);
+      }
+      if (!alive()) return;
+      deps.caption('heartbeat');
+      // The sounder races, the lamp goes out, and someone stands in the room [R18.7].
+      for (let k = 0; k < 14 && alive(); k++) { deps.tap('E', { speed: 1.8, level: 0.3 }); await wait(140); }
+      if (!alive()) return;
+      deps.light.snap();
+      deps.light.lightsOut(() => { running = false; cancelAnimationFrame(zoomRaf); card?.remove(); card = null; deps.light.dimAround(0, []); deps.onLost(); });
     },
     // A question about love: it tries the loves it has heard, each slower and breaking off sooner, each
     // signature struck; then it stops dead, and everything with it [R18.6].
-    async kept({ question, attempts, thought }) {
+    async kept({ attempts, thought, relief: free }) {
       if (!running || !card || failing) return;
       failing = true;
+      keeping = true;
+      relief = free;
       epoch += 1; // an answer still tapping stops where it is
       const my = epoch;
       const alive = () => running && epoch === my;
       talking = true;
       clearTimeout(advTimer);
-      card.question('');
       card.failing();
       raceUntil = performance.now() + ORDER_RACE_MS;
       card.clearAnswers();
-      card.line({ hand: 'operator', question }).write('');
       for (const a of attempts) {
         await wait(700);
         const line = card.line({ hand: a.hand });
@@ -225,15 +312,50 @@ export function createOrderScene(deps) {
       deps.letter?.light(false);
       // The heart slows and stops; the light comes back.
       for (const ms of [1100, 1500, 2000]) { await wait(ms); heartbeat(deps.engine, { level: 0.25 }); }
+      zoomOut();
       deps.light.dimAround(0, []);
       deps.thought(thought);
       await wait(4500);
       if (!alive()) return;
       deps.warp(0);
       deps.record?.setOn(deps.music());
+      // It is over: the needle swings back to full, the dread lifts, the room's dark lets go, the waltz
+      // plays true, and the operator breathes. Only then the bell, and Vane's last telegram [R18.6].
+      released = true;
+      dim();
+      deps.onRelief?.();
+      await wait(600);
+      deps.thought(relief);
+      await wait(5500);
+      if (!alive()) return;
+      keeping = false;
       running = false;
       deps.onStopped();
     },
+    // Judge "Skip to the last telegram" [R13.3k]: the failing breaks off where it is, the room comes back
+    // and the night lets go as after it (the needle full, the dread gone, the waltz true), the operator
+    // thinks it is over, and then Vane's last telegram comes.
+    skipToEnd() {
+      if (!running || !keeping) return;
+      epoch += 1; // whatever it is still tapping, or waiting for, stops here
+      const my = epoch;
+      keeping = false;
+      clearTimeout(heartTimer);
+      clearTimeout(stutterTimer);
+      deps.record?.slowDown(1, 0);
+      deps.record?.setOn(deps.music());
+      deps.warp(0);
+      deps.light.watched(false);
+      deps.light.nearer(0);
+      deps.letter?.light(false);
+      released = true;
+      zoomOut();
+      dim();
+      deps.onRelief?.();
+      later(600, () => deps.thought(relief));
+      later(5000, () => { if (epoch !== my) return; running = false; deps.onStopped(); });
+    },
+    get keeping() { return keeping; },
     // Vane's last telegram on the desk: the card goes, the form comes back, and pipe smoke rises off it
     // past the lamp [R18.6]. With reduced motion (CSS), a faint haze instead.
     last({ thought } = {}) {
@@ -250,6 +372,8 @@ export function createOrderScene(deps) {
       running = false;
       talking = false;
       failing = false;
+      keeping = false;
+      released = false;
       epoch += 1;
       queue = Promise.resolve();
       window.removeEventListener('resize', onMove);
@@ -257,8 +381,11 @@ export function createOrderScene(deps) {
       clearTimeout(advTimer);
       clearTimeout(heartTimer);
       clearTimeout(stutterTimer);
+      cancelAnimationFrame(zoomRaf);
       timers.forEach(clearTimeout);
       timers = [];
+      zoomed = false;
+      deps.muffle?.(false);
       card?.remove();
       card = null;
       deps.form?.classList.remove('order-away');

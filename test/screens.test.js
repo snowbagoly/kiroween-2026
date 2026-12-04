@@ -100,3 +100,16 @@ test('screens: the story offer says first day in Day Shift, first night otherwis
   assert.match(cardHtml('storyOffer', { mode: 'day' }), /Before your first day/);
   assert.match(cardHtml('storyOffer', {}), /Before your first night/);
 });
+
+test('screens: the notice after a wrong question is Head Office\'s question; "Ask again" is for judges [R18.7, R6.3a]', () => {
+  const html = cardHtml('orderLost', { day: 3, mode: 'night' });
+  assert.match(html, /WHY HAVE YOU NOT REPORTED/);
+  assert.match(html, /Night Operator, Station 7/);
+  assert.match(html, /Head Office/);
+  assert.deepEqual(buttons(html), ['Restart this day', 'Back to the start']);
+  assert.deepEqual(buttons(cardHtml('orderLost', { day: 3, judge: true })), ['Restart this day', 'Ask again', 'Back to the start']);
+  // The game over offers "Ask again" only to a judge who was typing the question.
+  assert.deepEqual(buttons(cardHtml('gameOver', { day: 3, mode: 'night', judge: true, asking: true })), ['Restart this day', 'Ask again', 'Main menu']);
+  assert.deepEqual(buttons(cardHtml('gameOver', { day: 3, mode: 'night', judge: false, asking: true })), ['Restart this day', 'Main menu']);
+  assert.deepEqual(buttons(cardHtml('gameOver', { day: 3, mode: 'night', judge: true, asking: false })), ['Restart this day', 'Main menu']);
+});

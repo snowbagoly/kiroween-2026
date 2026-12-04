@@ -3,8 +3,8 @@
 import { POOL, STORY } from './message-pool.js';
 import { shuffle, randomInt } from './rng.js';
 
-// The story's telegrams, Night Shift only [R20.4, R20.5]. Day 3's has a null where its ordinary one goes.
-const STORY_LIST = [...STORY[2].vane, STORY[2].wife, STORY[2].echo, ...STORY[3].filter(Boolean)];
+// The story's telegrams, Night Shift only [R20.4, R20.5].
+const STORY_LIST = [...STORY[2].vane, STORY[2].wife, STORY[2].echo, ...STORY[3]];
 export const MESSAGES = [...POOL, ...STORY_LIST];
 export { STORY };
 export const ORDER_ID = 's3-order'; // VN's order on Day 3 [R18.1]
@@ -14,6 +14,8 @@ export const VANE_ID = 'd1-16';
 export const SHORT_MAX = 10; // letters
 export const LONG_MIN = 20; // letters
 export const MESSAGES_PER_DAY = 5;
+// Day 3 in Night Shift has a sixth message, the doctor's, for the words of the order [R9.1a, R20.5].
+export const messagesPerDay = (day, mode) => (day === 3 && mode !== 'day' ? 6 : MESSAGES_PER_DAY);
 // Day 1 is the first night: every telegram fits two lines on the form [R9.2a]. Measured in Chrome,
 // a line of the form holds 17 characters or more.
 export const FORM_LINE_CHARS = 17;
@@ -53,12 +55,14 @@ export function checkDay(list, day, mode) {
   const lens = list.map((m) => m.letters.length);
   const strange = list.filter((m) => m.strange).length;
   const rule = strangeRule(day, mode);
-  if (list.length !== MESSAGES_PER_DAY) broken.push('count');
-  if (!list.some((m) => m.length === 'short')) broken.push('short');
-  if (!list.some((m) => m.length === 'long')) broken.push('long');
-  if (isMonotonic(lens)) broken.push('sorted');
+  if (list.length !== messagesPerDay(day, mode)) broken.push('count');
+  // Day 3 in Night Shift is the story's six, fixed: the mix of short and long does not apply [R20.5].
+  const fixed = day === 3 && mode !== 'day';
+  if (!fixed && !list.some((m) => m.length === 'short')) broken.push('short');
+  if (!fixed && !list.some((m) => m.length === 'long')) broken.push('long');
+  if (!fixed && isMonotonic(lens)) broken.push('sorted');
   // The day gets easier toward 06:00: no long message among the last two [R9.2].
-  if (list.slice(-2).some((m) => m.length === 'long')) broken.push('late-long');
+  if (!fixed && list.slice(-2).some((m) => m.length === 'long')) broken.push('late-long');
   // A story told in parts keeps its order: a later part only after the one before it [R12.5].
   for (const [i, m] of list.entries()) {
     if (m.thread?.part > 1 && !list.slice(0, i).some((x) => x.thread?.id === m.thread.id && x.thread.part === m.thread.part - 1)) broken.push('thread-order');
@@ -73,20 +77,20 @@ export function checkDay(list, day, mode) {
   if (day === 2 && list.some((m) => m.role !== 'receive')) broken.push('roles');
   if (day === 3) {
     const send = list.filter((m) => m.role === 'send').length;
-    if (send < 2 || MESSAGES_PER_DAY - send < 2) broken.push('roles');
+    if (send < 2 || list.length - send < 2) broken.push('roles');
   }
   // The story [R20.1, R20.4, R20.5]: none of it by day; Day 2 has a VN message, Mrs Vane's and the
-  // echo; Day 3 is its five in a fixed order, the 4th an ordinary telegram to send.
+  // echo; Day 3 is its six in a fixed order [R20.5].
   const has = (m) => list.some((x) => x.id === m.id);
   if (mode === 'day' && list.some((m) => m.story)) broken.push('story');
   if (mode !== 'day' && day === 2 && !(STORY[2].vane.some(has) && has(STORY[2].wife) && has(STORY[2].echo))) broken.push('story');
-  if (mode !== 'day' && day === 3 && STORY[3].some((x, i) => (x ? list[i]?.id !== x.id : list[i]?.strange || list[i]?.role !== 'send'))) broken.push('story');
+  if (mode !== 'day' && day === 3 && STORY[3].some((x, i) => list[i]?.id !== x.id)) broken.push('story');
   return broken;
 }
 
 const withInfo = (m, role) => ({ ...m, role, letters: lettersOf(m.text), length: lengthClass(m.text) });
 
-// Picks 5 messages for a day. `mode` is 'night' or 'day'. `rng` comes from createRng(seed).
+// Picks 5 messages for a day (6 on Day 3 in Night Shift, which are fixed). `mode` is 'night' or 'day'. `rng` comes from createRng(seed).
 export function buildDay(day, mode, rng) {
   const pool = POOL.filter((m) => m.day === day);
   const normal = pool.filter((m) => !m.strange);
@@ -94,11 +98,9 @@ export function buildDay(day, mode, rng) {
   const rule = strangeRule(day, mode);
   const night = mode !== 'day';
   for (let i = 0; i < MAX_TRIES; i++) {
-    // Day 3 of the story: its five in order, with one ordinary telegram to send as the 4th [R20.5].
+    // Day 3 of the story: its six, fixed, in order [R20.5]. Nothing is picked.
     if (night && day === 3) {
-      const ordinary = normal.filter((m) => !m.thread);
-      const pick = ordinary[randomInt(rng, ordinary.length)];
-      const list = STORY[3].map((x) => (x ? withInfo(x, x.kind) : withInfo(pick, 'send')));
+      const list = STORY[3].map((x) => withInfo(x, x.kind));
       if (checkDay(list, day, mode).length === 0) return list;
       continue;
     }

@@ -202,3 +202,14 @@ test('clock: Day Shift works 10:00 to 18:00, the night 22:00 to 06:00 [R7.2]', (
   assert.equal(clockTime(480, startHourFor('day')), '18:00');
   assert.equal(clockTime(480), '06:00');
 });
+
+test('day length: Day 3 in Night Shift has 20 real minutes and six arrivals, the rest keep theirs [R9.7b, R9.1a]', async () => {
+  const { realMinutesFor, DAY_REAL_MINUTES } = await import('../src/core/day-clock.js');
+  const { messagesPerDay } = await import('../src/core/messages.js');
+  assert.equal(realMinutesFor(3, 'night'), 20);
+  assert.equal(realMinutesFor(3, 'day'), DAY_REAL_MINUTES[3]);
+  assert.equal(realMinutesFor(1, 'night'), 10);
+  assert.equal(realMinutesFor(2, 'night'), 16);
+  assert.deepEqual([1, 2, 3].map((d) => messagesPerDay(d, 'night')), [5, 5, 6]);
+  assert.deepEqual([1, 2, 3].map((d) => messagesPerDay(d, 'day')), [5, 5, 5]);
+});

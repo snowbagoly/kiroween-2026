@@ -14,6 +14,7 @@ export const VANE_NOTES = [
   'It must answer every call. It cannot keep silent.',
   'It can only give back what it has heard. It cannot make anything.',
   'It knows only what comes down the wire. Never what is kept off it.',
+  'It feels something, I think. Ignored, the tapping sounds angry. Answered, it sounds curious. Perhaps that is only my nerves.',
   'It keeps to its terms, to the letter. It cannot lie. Ask it a question it cannot answer, and it must let you go.',
   'It has heard every answer ever sent down this wire. I have no questions left.',
 ];
@@ -245,6 +246,16 @@ export const MORNINGS = {
           kind: 'find', picture: 'boots', title: 'At the edge of the dyke',
           thought: ['Mr Vane’s boots, side by side, as if he had only stepped out of them.', 'The water is brown and still. I do not look at it for long.'],
           gives: { item: 'tape3', code: '.- -. .. ... -', wet: true, action: 'Take the scrap', label: 'A wet piece of the paper tape', thought: 'The last of it, at the water’s edge, wet through. The ink has run, but I can read it.' },
+        },
+      },
+      {
+        // A page torn from his log, beside the boots: where it comes from, and what he made of it. The hint
+        // for HOME in the order; Vane's own guess, and it points at no question [R20.10, R20.2a].
+        id: 'bootspage', sound: 'paper', label: 'A page torn from a logbook, under a stone beside the boots', art: '.marsh-page', area: { x: 1108, y: 780, w: 88, h: 62 },
+        closeUp: {
+          kind: 'page', title: 'A page by the boots',
+          lines: ['17 Oct. Asked where it comes from. Mile nine, it said.', 'There is nothing at mile nine but a pole and some reeds. It never leaves the wire. I think this is its home.'],
+          thought: ['He wrote that almost kindly. That was only the 17th.'],
         },
       },
       {

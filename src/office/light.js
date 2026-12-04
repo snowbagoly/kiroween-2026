@@ -89,13 +89,16 @@ export function mountLight(stage, office, { calm = () => false, rng = Math.rando
     nearer(step) { windowEl?.style.setProperty('--near', Math.min(1, Math.max(0, step)).toFixed(2)); },
 
     // The open order: the room darkens to `level` (0 to 1), leaving a pool of light round each of `els`
-    // (the key, the codebook, Vane's notes, the letter to Ada, the order's card) [R18.3, design 19].
+    // (the key, the codebook, Vane's notes, the letter to Ada, the pile, the order's card) [R18.3, design 19].
+    // The dark from the corners keeps the same pools, so at one life the pile in the corner still shows.
     dimAround(level, els = []) {
       const holes = els.filter(Boolean).map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0)
         .map((b) => `radial-gradient(ellipse ${(b.width * 0.8).toFixed(0)}px ${(b.height * 0.8).toFixed(0)}px at ${(b.left + b.width / 2).toFixed(0)}px ${(b.top + b.height / 2).toFixed(0)}px, transparent 62%, #000 100%)`);
       const mask = holes.length ? holes.join(', ') : 'none';
-      orderDark.style.maskImage = mask;
-      orderDark.style.webkitMaskImage = mask;
+      for (const el of [orderDark, closingEl]) {
+        el.style.maskImage = mask;
+        el.style.webkitMaskImage = mask;
+      }
       orderDark.style.opacity = Math.min(1, Math.max(0, level)).toFixed(3);
     },
 

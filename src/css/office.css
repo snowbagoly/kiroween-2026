@@ -392,24 +392,24 @@
   font: 700 22px/1.1 "Caveat", cursive; color: var(--ink-vane);
 }
 .office .oc-sig { font-size: 18px; letter-spacing: .08em; }
-.office .oc-form { font: 500 20px/1.25 "Caveat", cursive; color: var(--ink-letter); }
+/* One height from the sign to the last answer, so the card does not grow and shrink as the advertisement
+   folds away and the answers are written: room for its tallest state, the sign. */
+.office .oc-form { min-height: 190px; font: 500 20px/1.25 "Caveat", cursive; color: var(--ink-letter); }
+/* The sign's demand, ASK NOW: larger and heavier than the advertisement under it [R18.2]. */
+.office .oc-demand { margin: 0 0 4px; min-height: 1.2em; font-size: 28px; font-weight: 700; letter-spacing: .08em; }
+.office .order-card.failing .oc-demand { display: none; }
 .office .oc-advert { margin: 0 0 8px; min-height: 2.5em; letter-spacing: .04em; }
 .office .oc-word { white-space: nowrap; }
 .office .oc-l { opacity: 0; transition: opacity .25s; }
 .office .oc-l.on { opacity: 1; }
 .office .order-card.failing .oc-advert { display: none; }
+.office .order-card[hidden] { display: none; }
 .office .oc-ask { display: flex; align-items: baseline; gap: 8px; margin: 0; }
 .office .oc-label { flex: none; font: 13px/1 "IM Fell English SC", serif; color: #3a2f22; }
 .office .oc-question {
   flex: 1; min-height: 1.25em; border-bottom: 1px solid rgb(42 47 110 / .55);
   font-size: 22px; letter-spacing: .06em; overflow-wrap: anywhere;
 }
-.office .oc-send {
-  flex: none; align-self: center; padding: 4px 10px; border: 0; border-radius: 2px; cursor: pointer;
-  font: 14px/1.1 "IM Fell English SC", serif; letter-spacing: .06em; color: #f1e7cf; background: #3a2f22;
-}
-.office .oc-send:disabled { opacity: .35; cursor: default; }
-.office .oc-send:focus-visible { outline: 2px solid #c9a35a; outline-offset: 2px; }
 .office .oc-answers { min-height: 3.6em; margin-top: 6px; }
 .office .oc-line { margin: 4px 0 0; font-size: 21px; line-height: 1.15; letter-spacing: .05em; overflow-wrap: anywhere; }
 .office .oc-line.hand-vane { color: var(--ink-vane); font-weight: 700; }
@@ -777,6 +777,7 @@ html.reduce-flashing .light-layers .order-dark { transition-duration: 4s; } /* e
   background: radial-gradient(ellipse 46% 50% at 50% 50%, transparent 20%, rgb(0 0 0 / .97) 100%);
   opacity: 0;
   transition: opacity 2.5s ease-in-out;
+  -webkit-mask-composite: source-in; mask-composite: intersect; /* the order's pools of light, as .order-dark */
 }
 .light-layers .cold { background: #12203a; mix-blend-mode: color; opacity: 0; transition: opacity 1.2s ease-in-out; }
 .light-layers.blue-flame .cold { opacity: .38; }

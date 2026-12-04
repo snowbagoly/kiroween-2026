@@ -29,7 +29,7 @@ export const ROSTER = [
 
 // The start screen [R1.1, R1.1a]: the company's printed card over the empty office, with the game's
 // name, Station 7, the night duty roster (tonight marked in pencil) and the ways in.
-export function startScreenHtml() {
+export function startScreenHtml({ judge = true } = {}) {
   const modes = MODE_BUTTONS.map((b) => `<button type="button" class="mode-btn" data-pick="${b.mode}">
       <span class="mode-name">${ICONS[b.mode]}${b.label}</span><span class="mode-line">${b.line}</span></button>`).join('');
   const roster = ROSTER.map((r, i) => `<tr${i === 0 ? ' class="tonight"' : ''}><td>Night ${r.day}</td><td>${r.date}</td><td>22:00 to 06:00</td><td class="pencil">${i === 0 ? 'tonight' : ''}</td></tr>`).join('');
@@ -41,20 +41,21 @@ export function startScreenHtml() {
       <p class="subtitle">Station 7 · Lower Marsh Relay</p>
       <table class="roster"><caption>Night duty roster</caption><tbody>${roster}</tbody></table>
       <div class="mode-list">${modes}</div>
-      <button type="button" class="judge-btn">Kiroween Judge</button>
+      ${judge ? '<button type="button" class="judge-btn">Kiroween Judge</button>' : ''}
     </div>
   </section>`;
 }
 
 // Draws the start screen into `root`. `onPick(mode)` runs on a mode button, `onJudge()` on the Judge
-// button. `backdrop(el)` may paint the empty office into the element behind the card.
-export function mountStart(root, { onPick = () => {}, onJudge = () => {}, backdrop = null } = {}) {
-  root.innerHTML = startScreenHtml();
+// button, which is left out when `judge` is false (phones, R15.8). `backdrop(el)` may paint the empty
+// office into the element behind the card.
+export function mountStart(root, { onPick = () => {}, onJudge = () => {}, backdrop = null, judge = true } = {}) {
+  root.innerHTML = startScreenHtml({ judge });
   backdrop?.(root.querySelector('.start-office'));
   for (const btn of root.querySelectorAll('.mode-btn')) {
     btn.addEventListener('click', () => onPick(btn.dataset.pick));
   }
-  root.querySelector('.judge-btn').addEventListener('click', () => onJudge());
+  root.querySelector('.judge-btn')?.addEventListener('click', () => onJudge());
   root.querySelector('.mode-btn')?.focus();
 }
 
@@ -90,17 +91,17 @@ const btn = (action, label) => `<button type="button" data-action="${action}">${
 
 // A notice from the company [R8.1, R5.5]: a telegram form with the message pasted on in strips of
 // printed tape, the figures written in by hand, and the buttons printed on the form.
-export function noticeHtml({ title, strips = [], rank = null, rows = [], extra = '', buttons = '' }) {
+export function noticeHtml({ title, strips = [], rank = null, rows = [], extra = '', buttons = '', to = 'Operator, Station 7', from = 'District Superintendent' }) {
   return `<header class="tg-head"><span class="tg-co">Marsh &amp; Western Telegraph Co.</span><span class="tg-title">Telegram</span></header>
     <h2 class="notice-title">${title}</h2>
-    <dl class="tg-fields"><dt>To</dt><dd>Operator, Station 7</dd><dt>From</dt><dd>District Superintendent</dd></dl>
+    <dl class="tg-fields"><dt>To</dt><dd>${to}</dd><dt>From</dt><dd>${from}</dd></dl>
     <div class="notice-body">${strips.map((t) => `<span class="tape-strip">${t}</span>`).join('')}</div>
     ${rows.length ? `<dl class="notice-stats">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}${rank ? `<dt>Rank</dt><dd>${rank}</dd>` : ''}</dl>` : ''}
     ${extra}
     <div class="card-buttons notice-buttons">${buttons}</div>`;
 }
 
-export const NOTICE_SCREENS = ['dayStats', 'gameOver', 'closing'];
+export const NOTICE_SCREENS = ['dayStats', 'gameOver', 'orderLost', 'closing'];
 
 // One card for each screen that sits over the desk. Returns '' for screens with no card.
 // `info` carries what the card needs: day, mode, role, stats, totals, best, unlocked.
@@ -166,9 +167,19 @@ export function cardHtml(screen, info = {}) {
         title: day ? 'A rest is ordered' : info.reason === 'time' ? 'Out of time' : 'The line went dead',
         strips,
         rows,
-        buttons: `${btn('restart-day', 'Restart this day')}${btn('main-menu', 'Main menu')}`,
+        // A judge who ran out of lives while typing the question may ask again [R18.7].
+        buttons: `${btn('restart-day', 'Restart this day')}${info.judge && info.asking ? btn('order-retry', 'Ask again') : ''}${btn('main-menu', 'Main menu')}`,
       });
     }
+    // After a wrong question: Head Office asks what it asked Mr Vane on Day 1 [R18.7, R6.3a]. Judges may ask again.
+    case 'orderLost':
+      return noticeHtml({
+        title: 'No report from Station 7',
+        to: 'Night Operator, Station 7',
+        from: 'Head Office',
+        strips: ['WHY HAVE YOU NOT REPORTED'],
+        buttons: `${btn('restart-day', 'Restart this day')}${info.judge ? btn('order-retry', 'Ask again') : ''}${btn('main-menu', 'Back to the start')}`,
+      });
     case 'closing': {
       const t = info.totals;
       // The best run, written on the same form in the same hand.

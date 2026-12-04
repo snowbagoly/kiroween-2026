@@ -24,12 +24,13 @@ test('notes: on the wall only from Day 2 in Night Shift, played or skipped, and 
   for (const day of [1, 2, 3]) assert.equal(notesShown('day', day), false, `Day Shift day ${day}`);
 });
 
-test('notes: his four rules, "It cannot lie." in the fourth, and the shakier last line [R20.9, R20.2]', () => {
-  assert.equal(VANE_NOTES.length, 5);
-  assert.match(VANE_NOTES[3], /to the letter\. It cannot lie\. Ask it a question it cannot answer/);
+test('notes: his rules, the hedged line about feeling, "It cannot lie." in the terms, and the shakier last line [R20.9, R20.2]', () => {
+  assert.equal(VANE_NOTES.length, 6);
+  assert.match(VANE_NOTES[3], /^It feels something, I think\. Ignored, the tapping sounds angry\. Answered, it sounds curious\. Perhaps that is only my nerves\.$/);
+  assert.match(VANE_NOTES[4], /to the letter\. It cannot lie\. Ask it a question it cannot answer/);
   const html = vaneNotesHtml();
   for (const line of VANE_NOTES) assert.ok(html.includes(line), line);
-  assert.equal((html.match(/<li>/g) ?? []).length, 4, 'four rules');
+  assert.equal((html.match(/<li>/g) ?? []).length, 5, 'five lines above the last');
   assert.match(html, /class="vn-last">It has heard every answer ever sent down this wire\. I have no questions left\.</);
   assert.match(html, /aria-label="Vane's notes/);
   assert.match(html, /\shidden>/, 'hidden until the day says it hangs');

@@ -30,6 +30,12 @@ test('hold: Line Held suspends the sound, and a click does not wake it until the
   assert.equal(ctx.state, 'running');
 });
 
+test('start card: the Kiroween Judge button is there, and left out on a phone [R13.1, R15.8]', () => {
+  assert.match(startScreenHtml(), /class="judge-btn"/);
+  assert.doesNotMatch(startScreenHtml({ judge: false }), /judge-btn|Kiroween Judge/);
+  assert.match(startScreenHtml({ judge: false }), /data-pick="night"/); // the modes stay
+});
+
 test('start card: the company, the name, Station 7 and three nights on the roster, tonight in pencil', () => {
   const html = startScreenHtml();
   assert.equal(ROSTER.length, 3);
