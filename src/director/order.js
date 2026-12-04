@@ -29,11 +29,11 @@ export const LOST_PAUSE_MS = 1500; // between its two lines [R18.7]
 // forms on the nail catch the light, only says where to look, not which word.
 export const ORDER_THOUGHTS = {
   sign: 'That is my hand on the sounder. Not Vane’s. Mine. It is calling in its terms.',
-  forms: 'It has heard every word on that nail. Has it understood every one?',
+  forms: 'It has heard every word on those forms. Has it understood every one?',
   kept: 'Every one of them was someone else’s. It has no one, and it does not even know it.',
   // It could not answer: the operator is free, and the night lets go [R18.6].
   free: 'It cannot answer. It is over. For the first time in three nights, I can breathe.',
-  last: 'The bell, and no one at the counter. Only Mr Vane’s pipe smoke, and his goodbye to his wife. I will send it for him.',
+  last: 'A message from Mr Vane to his wife. Was that here before? I will send it for him.',
 };
 
 // The love it has heard, which it gives back when asked who it loves, and fails [R18.6].

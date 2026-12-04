@@ -87,19 +87,19 @@ export const logbookScene = (p, { open = true } = {}) => {
           ${entry(L, 2, '10 Oct.', '01.40', ['Sig. Box 4, flood warning passed on.'])}
           ${entry(L, 3, '11 Oct.', '03.15', ['Head Office. Nothing to report.'])}
           ${entry(L, 4, '12 Oct.', '23.05', ['Line noisy past mile eight.'])}
-          ${entry(L, 5, '14 Oct.', '02.50', ['Mile nine answered my call.', 'There is no station at mile nine.'])}
+          ${entry(L, 5, '14 Oct.', '02.50', ['Something answered my call.', 'There is no station out there.'])}
           ${entry(L, 7, '17 Oct.', '00.10', ['Called again. It answered again.'])}
           ${entry(L, 8, '19 Oct.', '03.00', ['Linesman says the wire is sound.'])}
-          ${entry(L, 9, '20 Oct.', '02.20', ['It sends back what I send.', 'Late, and in my own hand.'], { wild: 0.5 })}
+          ${entry(L, 9, '20 Oct.', '02.20', ['Something sends back what I send.', 'Late, and in my own hand.'], { wild: 0.5 })}
         </g>
 
         <!-- The right page: the hand grows ragged, then stops. -->
         <g ${HAND} fill="${INK}">
-          ${entry(R + 12, 1, '22 Oct.', '09.10', ['Head Office asks why I wired', 'them at three. I was asleep.'], { size: 26, wild: 0.7 })}
+          ${entry(R + 12, 1, '22 Oct.', '09.10', ['Head Office asks why I wired', 'them at three. I sent nothing.'], { size: 26, wild: 0.7 })}
           ${entry(R + 12, 3, '24 Oct.', '01.00', ['Played our waltz to keep my', 'nerve. The sounder tapped along', 'in three-four time.'], { size: 26, wild: 1 })}
-          ${entry(R + 12, 6, '26 Oct.', '02.40', ['It offered terms. A question it', 'cannot answer, and I go free.', 'If not, it keeps my hand.'], { size: 26, wild: 1.3 })}
+          ${entry(R + 12, 6, '26 Oct.', '02.40', ['Terms offered. A question it', 'cannot answer, and I go free.', 'If not, it keeps my hand.'], { size: 26, wild: 1.3 })}
           ${entry(R + 12, 9, '', '03.30', ['The price of wheat? It knew.', 'Tomorrow? NOT KNOWN.'], { size: 26, wild: 1.6 })}
-          ${entry(R + 12, 11, '27 Oct.', '03.00', ['It has heard every answer sent.', 'Locked my notes away. The key', 'is the one day I never forget.'], { size: 25, wild: 2, weight: 700 })}
+          ${entry(R + 12, 11, '27 Oct.', '03.00', ['The thing knows every answer.', 'Locked my notes away. The key', 'is the one day I never forget.'], { size: 25, wild: 2, weight: 700 })}
           <!-- A blot where the pen rested, at the end of the last line. -->
           <ellipse cx="${R + 460}" cy="${TOP + 13 * RULE - 30}" rx="9" ry="6" fill="${INK}" opacity=".8"/>
         </g>

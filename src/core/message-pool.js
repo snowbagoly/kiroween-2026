@@ -57,8 +57,8 @@ export const POOL = [
   m('d2-22', 2, 'receive', 'BEHIND YOU', 'Night Operator, Station 7', 'Station 7', ODD),
   m('d2-23', 2, 'receive', 'HAS MY HUSBAND BEEN MOVED', 'Head Office', 'Mrs M. Vane', ODD),
   m('d2-24', 2, 'receive', 'KEEP IT QUIET', 'Night Operator, Station 7', 'Head Office', ODD),
-  m('d2-25', 2, 'receive', 'LETTER MISSING', 'Night Operator, Station 7', 'Station 9', ODD),
-  m('d2-26', 2, 'receive', 'SCRIP HAS BEEN LOST', 'Station 7', 'Signal Box 4', ODD),
+  m('d2-25', 2, 'receive', 'NO TRACE OF MR VANE', 'Night Operator, Station 7', 'Station 9', ODD),
+  m('d2-26', 2, 'receive', 'LAMP SEEN ON CAUSEWAY STOP NO ONE THERE', 'Station 7', 'Signal Box 4', ODD),
   m('d2-27', 2, 'receive', 'CANNOT GET AN ANSWER', 'Station 7', 'Station 9', ODD),
 
   // Day 3: both.
@@ -84,11 +84,11 @@ export const POOL = [
   m('d3-20', 3, 'either', 'SILENCE ON THE LINE', 'Head Office', 'Station 7', ODD),
   m('d3-21', 3, 'either', 'WE HEAR YOU TAPPING STOP WE HAVE ALWAYS HEARD YOU', 'Night Operator, Station 7', 'Station 9', ODD),
   m('d3-22', 3, 'either', 'OPEN THE DOOR', 'Night Operator, Station 7', 'Station 7', ODD),
-  m('d3-25', 3, 'either', 'KNEW NOTHING ABOUT IT', 'Head Office', 'Station 7', ODD),
-  m('d3-26', 3, 'either', 'STOP FURTHER ACTION', 'Night Operator, Station 7', 'Head Office', ODD),
-  m('d3-27', 3, 'either', 'SCRIP HAS BEEN FOUND', 'Night Operator, Station 7', 'Signal Box 4', ODD),
+  m('d3-25', 3, 'either', 'WHO IS AT THE KEY TONIGHT', 'Night Operator, Station 7', 'Head Office', ODD),
+  m('d3-26', 3, 'either', 'SEARCH CALLED OFF', 'Night Operator, Station 7', 'Head Office', ODD),
+  m('d3-27', 3, 'either', 'THE THIRD NIGHT IS THE LAST', 'Night Operator, Station 7', 'Station 9', ODD),
   m('d3-28', 3, 'either', 'THE SEARCH WAS FRUITLESS', 'Night Operator, Station 7', 'Station 9', ODD),
-  m('d3-29', 3, 'either', 'MISSED HEARING FROM THE NIGHT OPERATOR', 'Station 7', 'Station 9', ODD),
+  m('d3-29', 3, 'either', 'IS THAT YOU MR VANE', 'Night Operator, Station 7', 'Station 9', ODD),
 ];
 
 // The story's telegrams, Night Shift only [R20.3 to R20.5, design 6 step 4a]. They are strange, but

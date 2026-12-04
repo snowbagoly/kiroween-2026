@@ -95,11 +95,11 @@ test('morning 1: the desk, its things, the lock in the drawer and the notes insi
   assert.match(VANE_NOTES[5], /I have no questions left/);
   // The log finds the rules, the terms are offered on the 26th, and every question he asks, it answers.
   const log = thing('logbook').closeUp.lines.join(' ');
-  for (const bit of ['It knew', '26 Oct. It offered terms', 'I have no questions left']) assert.ok(log.includes(bit), bit);
+  for (const bit of ['It knew', '26 Oct. The thing offered terms', 'I have no questions left']) assert.ok(log.includes(bit), bit);
   // He learns the threat (it wires Head Office in his hand while he sleeps), then gets the terms, then asks.
   const at = (bit) => log.indexOf(bit);
-  assert.ok(at('I was asleep') > 0 && at('I was asleep') < at('It offered terms'));
-  assert.ok(at('It offered terms') < at('Asked it'));
+  assert.ok(at('sent nothing') > 0 && at('sent nothing') < at('offered terms'));
+  assert.ok(at('offered terms') < at('Asked the price'));
   assert.deepEqual(d.cutscene, ['night', 'logbook', 'label']);
   for (const id of d.cutscene) assert.ok(ARC_SLIDES[id].lines.length >= 2, id);
   // A second letter to Ada, picking up where the first broke off; short enough that each slide's letter
@@ -318,7 +318,7 @@ test('morning 1: the log\'s writing comes apart entry by entry, but stays readab
   for (let k = 1; k < INK_LEVELS; k++) assert.ok(INK_FILTERS.includes(`id="cu-ink-${k}"`));
   // Struck out and begun again, and screen readers get the plain words.
   assert.match(html, /<s class="scrawl"/);
-  assert.ok(lastLine.includes('<span class="cu-sr">27 Oct. It has heard every answer. I have no questions left. Locked my notes away.'));
+  assert.ok(lastLine.includes('<span class="cu-sr">27 Oct. The thing has heard every answer. I have no questions left. Locked my notes away.'));
   // Readable: no letter lifts more than 2.5 px or turns more than 9 degrees.
   for (const m of html.matchAll(/translate: 0 (-?[\d.]+)px; rotate: (-?[\d.]+)deg; font-size/g)) assert.ok(Math.abs(+m[1]) <= 2.5 && Math.abs(+m[2]) <= 9, m[0]);
 });
@@ -486,19 +486,19 @@ test('morning 2: the note in the window frame, then the marsh, its things in the
   assert.equal(m2.skip, undefined);
   assert.equal(m2.close, 'Go back');
   assert.equal(m2.note.action, 'Follow him');
-  assert.deepEqual(m2.note.lines, ['28 Oct. Two o’clock.', 'I cannot answer it, and I will not sit here till three.', 'The causeway runs by the wire to Fenton.', 'E.V.']);
+  assert.deepEqual(m2.note.lines, ['28 Oct. Two o’clock.', 'I have no questions left to ask it, and I will not sit here till three.', 'The causeway runs by the wire to Fenton.', 'E.V.']);
   assert.match(m2.note.thought[0], /^Mr Vane ran, in the dark\./);
   assert.deepEqual(m2.things.map((t) => t.id), ['posts', 'broken', 'lantern', 'boots', 'bootspage', 'watch', 'testset']);
   // The page by the boots: where it comes from, and what Vane made of it. The hint for HOME, and no more [R20.10, R20.2a].
   const page = m2thing('bootspage').closeUp;
-  assert.equal(page.lines.join(' '), '17 Oct. Asked where it comes from. Mile nine, it said. There is nothing at mile nine but a pole and some reeds. It never leaves the wire. I think this is its home.');
+  assert.equal(page.lines.join(' '), '17 Oct. Asked the thing where it comes from. Mile nine, it said. There is nothing at mile nine but a pole and some reeds. It never leaves the wire. I think this is its home.');
   assert.ok(!page.gives, 'nothing to take');
   assert.ok(!/\bADA\b|\bTHE LINE IS HOME\b/i.test(page.lines.join(' ')), 'it does not say the answer');
-  // It took his hand and left the watch: it never knew what the watch was for [R20.2a].
+  // Whatever was after him got him, and left the watch behind [R20.2a].
   assert.deepEqual(m2thing('watch').closeUp.lines, ['E. from M.', 'Ever yours.']);
-  assert.ok(m2thing('watch').closeUp.thought.some((l) => /never knew what the watch was for/.test(l)));
-  assert.ok(m2thing('posts').closeUp.thought.some((l) => /no station at mile nine/.test(l)));
-  assert.ok(m2thing('broken').closeUp.thought.some((l) => /In the water it stands whole/.test(l)));
+  assert.ok(m2thing('watch').closeUp.thought.some((l) => /his watch and some of his other possessions stayed behind/.test(l)));
+  assert.ok(m2thing('posts').closeUp.thought.some((l) => /No station, as Mr Vane wrote/.test(l)));
+  assert.ok(m2thing('broken').closeUp.thought.some((l) => /the reflection looks like it is not broken/.test(l)));
   assert.deepEqual({ ...m2.riddle, needs: undefined, missing: undefined }, { kind: 'word', thing: 'testset', answer: 'ROOMSPIANIST', needs: undefined, missing: undefined });
   assert.deepEqual(m2.cutscene, ['tape', 'dawnLetter']);
   // Her name and Ada are never out on the marsh, only "M." and the letters [R20.2].
@@ -688,9 +688,10 @@ test('judge: the panel has a "Morning 2" button [R13.3a]', async () => {
   assert.match(panelHtml(), /data-judge="morning-2"><span class="jp-name">Morning 2</);
 });
 
-test('story slide 3: the advert has the line meant for the pianist [R20.2, R17.1]', async () => {
+test('story slide 3: the advert is the company\'s own, word for word, with nothing added [R20.2, R17.1]', async () => {
   const { advertScene } = await import('../src/story/slides/advert.js');
-  assert.match(advertScene(), /A musical ear an advantage\./);
+  assert.match(advertScene(), /a NIGHT OPERATOR for a relay station/);
+  assert.doesNotMatch(advertScene(), /musical ear/);
 });
 
 test('morning 2: the marsh grows uneasy: prints that stop at his boots, no birds on the last span, the tenth pole broken above and whole in the water [R20.10]', async () => {

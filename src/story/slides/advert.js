@@ -48,11 +48,11 @@ export const advertScene = (_prefix = 'of', { day = false } = {}) => {
   const ads = [
     ['WANTED,', ['a respectable YOUTH as junior clerk in', 'a shipping office; must write a good, clear hand.', 'Apply by letter, Box 41, this office.']],
     ['COOK-GENERAL', ['wanted for a small family; no', 'washing; wages £20. Apply Mrs Harding, 14 Albion', 'Terrace, after six o’clock.']],
-    // The thing wired this one in Vane's hand, to the one paper the pianist reads, with a line meant for
-    // them [R20.2, design 21 "The bait"]. By day it is a plain day operator wanted [R19].
+    // The thing wired this one in Vane's hand, to the one paper the pianist reads: the company's own advert
+    // from when Vane was taken on, word for word, for it can make nothing new [R20.2, design 21 "The bait"]. By day it is a plain day operator wanted [R19].
     day
       ? ['WANTED,', ['a DAY OPERATOR for a relay station on', 'the Lower Marsh. Hours ten till six. Instruction', 'given. Apply Marsh & Western Telegraph Co.']]
-      : ['WANTED,', ['a NIGHT OPERATOR for a relay station', 'on the Lower Marsh. Lodging found. Instruction', 'given. A musical ear an advantage. Apply Marsh', '& Western Telegraph Co.']],
+      : ['WANTED,', ['a NIGHT OPERATOR for a relay station', 'on the Lower Marsh. Lodging found. Instruction', 'given. Apply Marsh & Western Telegraph Co.']],
     ['STRONG LAD', ['wanted for an ironmonger’s; to live', 'in. Apply Pratt & Sons, Market Street.']],
     ['GOVERNESS', ['(daily) for two little girls; English,', 'French and music. Write G., this office.']],
   ];
