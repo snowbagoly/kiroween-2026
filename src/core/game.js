@@ -482,7 +482,9 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
         role: e.role === 'receive' || e.role === 'send' ? e.role : message()?.role ?? 'send',
         letters: lettersOf(text), length: lengthClass(text),
       };
-      s.messages = s.messages.map((x, i) => (i === s.msgIndex ? m : x));
+      // In place of the message in hand, or as one, where there is none (after the closing notice).
+      s.messages = [...s.messages];
+      s.messages[s.msgIndex] = m;
       startMessage();
     },
     JUDGE_SKIP() {

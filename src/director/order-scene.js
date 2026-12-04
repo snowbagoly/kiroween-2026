@@ -6,6 +6,7 @@
 // writes once it is asked: zoomed in on the card, with the player's hands off the key.
 //
 // `deps`: { engine, spot (the desk's form spot), form (the telegram form, faded out while it is open),
+//   work (the tape strip and its meter: lit, with the form, while the question is typed),
 //   light (office/light.js), holes() (what stays lit), record (the phonograph), warp(v) (the record's
 //   warp floor), letter (the letter to
 //   Ada), tap(letter, { hand, speed, level }) -> { end } | null (plays a letter on the sounder, end on the
@@ -127,7 +128,9 @@ export function createOrderScene(deps) {
   function dim() {
     if (released) { deps.light.dimAround(0, []); return; }
     if (zoomed && card) deps.light.dimAround(ZOOM_DIM, [card.el]); // only the card stays lit [R18.5]
-    else deps.light.dimAround(orderDim(p), [...deps.holes(), card?.el]);
+    // While the question is typed, the form and the tape it goes onto stay lit too, or on a phone, where
+    // they fill the screen, the player cannot see what they type [R18.4a].
+    else deps.light.dimAround(orderDim(p), [...deps.holes(), card?.el, ...(hushed ? [deps.form, deps.work] : [])]);
   }
   // The room eases onto the card: its pool of light follows it all the way [R18.5]. With reduced motion, a cut.
   function followCard(ms) {
@@ -246,6 +249,7 @@ export function createOrderScene(deps) {
       card.hide(!!on);
       if (on) deps.form?.classList.remove('order-away');
       else deps.form?.classList.add('order-away');
+      dim();
     },
     // The last letter is typed: the form goes, the card comes back with the question on its line, and the
     // room zooms onto it, the player's hands off the key [R18.5].
