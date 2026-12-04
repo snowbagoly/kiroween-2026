@@ -51,7 +51,7 @@ export const STORY_SLIDES = [
     scene: 'advert', music: true, indoors: true, wind: 0.15, rain: 0.1,
     // The pencil rings the advert at "I saw it" (story.css).
     sounds: [[300, 'paperRustle'], [2500, 'pencilScratch'], [3500, 'cartPassing'], [8500, 'newsboy']],
-    lines: ['Then in Tuesday’s paper I saw it.', 'Lodging, a wage, and they will teach me Morse code. My fingers know rhythm, if nothing else.'],
+    lines: ['Then in Tuesday’s paper I saw it.', 'Lodging, a wage, and they will teach me Morse code. I know rhythm from the piano. That will help.'],
   },
   {
     scene: 'train', music: true, indoors: true, wind: 0.1, rain: 0.5, train: 1,

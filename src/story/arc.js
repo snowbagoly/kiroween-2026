@@ -50,7 +50,7 @@ export const MORNINGS = {
             '14 Oct. Something answered my call from out on the marsh. There is no station out there. I called ten times more, to be sure. Every call was answered.',
             '20 Oct. Something on the line sends back what I send. Late, and in my own hand.',
             '22 Oct. Head Office asks why I wired them at three in the morning. I sat at the key all night and sent nothing.',
-            '24 Oct. Played our waltz to keep my nerve. The sounder tapped along in three-four time.',
+            '24 Oct. Played our waltz to keep my nerve. The sounder tapped along with it.',
             '25 Oct. Wrote a word on my blotter and asked the line what I had written. Back came the last word I wired. The thing knows only the wire.',
             '26 Oct. The thing offered terms. A question it cannot answer, and I go free. If not, it keeps my hand.',
             '26 Oct, later. Asked the price of ~~corn~~ wheat. It knew. Asked what tomorrow brings. NOT KNOWN, came the answer. That is the truth. No one knows.',
@@ -127,7 +127,7 @@ export const MORNINGS = {
           opened: {
             kind: 'notes', action: 'Pin it up by the codebook',
             title: 'In the drawer: a page torn from Mr Vane’s log', lines: VANE_NOTES,
-            thought: ['He tore it out and locked it away. Away from whom?', 'Mrs Vane’s birthday is nine days from now. She will spend it waiting for a message.'],
+            thought: ['He tore this page out of his log and locked it away, as if he wanted to hide it from something.', 'Mrs Vane’s birthday is nine days from now. She will spend it waiting for a message.'],
           },
         },
       },
@@ -172,7 +172,7 @@ export const MORNINGS = {
           kind: 'fact', picture: 'line', title: 'The line',
           thought: [
             'One iron wire comes in over the window and runs off pole to pole across the marsh. The guard said the current comes home through the wet earth.',
-            'A relay station, he called this. Every telegram on the line passes through this room and goes on fresh.',
+            'A relay station, he called this. Every telegram on the line passes through this room and is sent on from here.',
             'Every one of them. I had not thought of that before.',
           ],
         },
@@ -236,8 +236,8 @@ export const MORNINGS = {
         id: 'lantern', sound: 'lantern', label: 'A lantern on its side in the reeds', art: '.marsh-lantern', area: { x: 150, y: 752, w: 190, h: 118 },
         closeUp: {
           kind: 'find', picture: 'lantern', title: 'Mr Vane’s lantern',
-          thought: ['Burnt dry. He went in the dark.', 'Looks like he tried to run away from whatever was after him. Without success.'],
-          gives: { item: 'tape1', code: '.-. --- ---', action: 'Take the scrap', label: 'A piece of the paper tape', thought: 'A scrap of the tape, caught in the reeds. Its marks are even as print.' },
+          thought: ['The oil is burnt dry. It must have been lying here for days.', 'Looks like he tried to run away from whatever was after him. Without success.'],
+          gives: { item: 'tape1', code: '.-. --- ---', action: 'Take the scrap', label: 'A piece of the paper tape', thought: 'A scrap of the tape, caught in the reeds. The marks are neat and even, nothing like Mr Vane’s shaky writing.' },
         },
       },
       {
@@ -255,7 +255,7 @@ export const MORNINGS = {
         closeUp: {
           kind: 'page', title: 'A page by the boots',
           lines: ['17 Oct. Asked the thing where it comes from. Mile nine, it said.', 'There is nothing at mile nine but a pole and some reeds. It never leaves the wire. I think this is its home.'],
-          thought: ['He wrote that almost kindly. That was only the 17th.'],
+          thought: ['He sounds almost fond of it here. That was before it offered him its terms.'],
         },
       },
       {
@@ -326,7 +326,7 @@ export const ARC_SLIDES = {
     sounds: [[600, 'paperRustle']],
     lines: [
       'This morning I read Mr Vane’s log.',
-      'Something on the line answered him, and sent his words back in his own hand.',
+      'Something on the line answered him, and sent his own words back to him, tapped just the way he taps.',
       'It offered him terms: one question it could not answer, and he would go free.',
       'He asked and asked. It answered every one.',
     ],
@@ -376,7 +376,7 @@ export const EPILOGUE_SLIDES = [
     sounds: [[2600, 'curlew'], [10000, 'curlew']],
     lines: [
       'The line has been quiet since that night. The office clock has stopped, and no one winds it now.',
-      'Head Office has sent a linesman out to mile nine.',
+      'Head Office has sent a linesman out to mend the line at mile nine.',
     ],
   },
   // Mile nine on Mrs Vane's birthday, the fourteenth, the day his note was sorry to miss [R20.9, R20.11]:
@@ -386,7 +386,7 @@ export const EPILOGUE_SLIDES = [
     sounds: [[3000, 'curlew']],
     lines: [
       'On the fourteenth, Mrs Vane’s birthday, I walked out to mile nine. The birds are back on the wire, all along the line.',
-      'I made Mr Vane a cross from the old crossarm, and left him Michaelmas daisies and his photograph.',
+      'I made Mr Vane a cross from the wood of the broken pole, and left him Michaelmas daisies and his photograph.',
     ],
   },
   {

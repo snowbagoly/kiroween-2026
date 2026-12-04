@@ -28,9 +28,9 @@ export const LOST_PAUSE_MS = 1500; // between its two lines [R18.7]
 // The operator's thoughts [R18.2, R18.3, R18.6]. None helps the player choose [R20.2a]: `forms`, as the
 // forms on the nail catch the light, only says where to look, not which word.
 export const ORDER_THOUGHTS = {
-  sign: 'That is my hand on the sounder. Not Vane’s. Mine. It is calling in its terms.',
+  sign: 'The sounder is tapping by itself, just the way I tap. Not like Mr Vane. Like me. It wants its question now.',
   forms: 'It has heard every word on those forms. Has it understood every one?',
-  kept: 'Every one of them was someone else’s. It has no one, and it does not even know it.',
+  kept: 'Every goodnight it sends was someone else’s. It has no one of its own, and it does not even know it.',
   // It could not answer: the operator is free, and the night lets go [R18.6].
   free: 'It cannot answer. It is over. For the first time in three nights, I can breathe.',
   last: 'A message from Mr Vane to his wife. Was that here before? I will send it for him.',

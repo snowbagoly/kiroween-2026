@@ -87,7 +87,7 @@ export const POOL = [
   m('d3-25', 3, 'either', 'WHO IS AT THE KEY TONIGHT', 'Night Operator, Station 7', 'Head Office', ODD),
   m('d3-26', 3, 'either', 'SEARCH CALLED OFF', 'Night Operator, Station 7', 'Head Office', ODD),
   m('d3-27', 3, 'either', 'THE THIRD NIGHT IS THE LAST', 'Night Operator, Station 7', 'Station 9', ODD),
-  m('d3-28', 3, 'either', 'THE SEARCH WAS FRUITLESS', 'Night Operator, Station 7', 'Station 9', ODD),
+  m('d3-28', 3, 'either', 'NO SIGN OF HIM ON THE MARSH', 'Night Operator, Station 7', 'Station 9', ODD),
   m('d3-29', 3, 'either', 'IS THAT YOU MR VANE', 'Night Operator, Station 7', 'Station 9', ODD),
 ];
 
