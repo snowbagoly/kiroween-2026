@@ -1025,6 +1025,21 @@ let morningUi = null;
 let morningSound = null;
 let cutscene = null;
 let cutsceneTimer = null;
+
+// While a slide show plays (the story, a morning's cutscene, the epilogue) nothing is touched, and a phone
+// would dim and lock its screen in the middle of it: the screen is kept awake, and let go after [R15].
+// The browser drops the lock when the page is hidden, so it is asked for again on the next check.
+let wakeLock = null;
+let wakeAsking = false;
+async function keepAwake(on) {
+  if (!on) { wakeLock?.release().catch(() => {}); wakeLock = null; return; }
+  if (wakeLock && !wakeLock.released) return;
+  if (wakeAsking || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+  wakeAsking = true;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch { wakeLock = null; } finally { wakeAsking = false; }
+}
+setInterval(() => keepAwake(!!(story || epilogue || cutscene)), 1000);
+document.addEventListener('visibilitychange', () => keepAwake(!!(story || epilogue || cutscene)));
 // Out on the marsh [R20.10]: the curlew, and now and then the wire humming the waltz (more readily at the
 // test set); hushed once the tape is read.
 let marshTimers = [];
@@ -1355,6 +1370,7 @@ function orderDeps(form) {
     engine: audio,
     spot: office.formSpot,
     form,
+    work: office.work,
     light: office.light,
     // The pools of light: the key, the codebook, Vane's notes and the letter to Ada [R18.3].
     holes: () => [office?.office.querySelector('.station'), office?.codebookSpot.querySelector('.morse-chart'), office?.notes?.el, office?.notes?.page, office?.letter?.el, office?.pile?.el],

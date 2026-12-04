@@ -238,6 +238,8 @@ Acceptance criteria:
 6. The system SHALL be tested by hand on one iPhone-sized and one Android-sized screen (for example with the browser's device mode), covering Day 1, Day 2 and Day 3 in both modes.
 7. The Options button and all dialogs SHALL be usable by touch, with targets at least 44 px tall.
 8. On a phone (a touch screen, or a window up to 600 px wide) the system SHALL NOT offer Kiroween Judge mode: no "Kiroween Judge" button on the start screen, and `?judge=1` SHALL be ignored. The panel takes too much room there to be usable (R13).
+9. WHILE a slide show plays (the story, a morning's cutscene, the epilogue) THEN the system SHALL keep the screen awake (the Screen Wake Lock), where the browser allows it, and let it go when the show ends.
+10. WHILE the order's question is typed (R18.4a) THEN the form and the tape SHALL stay lit in the order's dark, so the player sees what they type.
 
 ### R16. (Dropped)
 The hard mode was dropped on 27.11.2026. The number is kept so later numbers stay the same.
