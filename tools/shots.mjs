@@ -51,6 +51,7 @@ function morningShots() {
     { name: '26-morning-calendar', query: '&morning=1', setup: `setTimeout(() => ${click('calendar')}, 500)`, wait: 1500 },
     { name: '27-morning-lock', query: '&morning=1', setup: `setTimeout(() => ${click('drawer')}, 500)`, wait: 1500 },
     { name: '28-morning-drawer-open', query: '&morning=1', setup: `setTimeout(() => ${g}.dispatch({ type: 'JUDGE_SKIP' }), 500)`, wait: 1500 },
+    { name: '28-morning-drawer-open-360', width: 360, height: 800, query: '&morning=1', setup: `setTimeout(() => ${g}.dispatch({ type: 'JUDGE_SKIP' }), 500)`, wait: 1500 },
     { name: '29-morning-lit', query: '&morning=1', setup: `setTimeout(() => document.querySelector('.thing[data-thing="drawer"]').dispatchEvent(new PointerEvent('pointerenter')), 4000)`, wait: 5000 },
     { name: '33-morning-clock', query: '&morning=1', setup: `setTimeout(() => { ${key}; ${click('clock')}; }, 500)`, wait: 1500 },
     { name: '45-morning-clock-unlocking', query: '&morning=1', setup: `setTimeout(() => { ${take}; ${click('clock')}; setTimeout(() => document.querySelector('.cu-unlock').click(), 300); }, 500)`, wait: 2050, pause: true },

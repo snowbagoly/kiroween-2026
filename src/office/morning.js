@@ -36,11 +36,13 @@ export const INK_FILTERS = `<svg width="0" height="0" style="position:absolute" 
     ${k >= 3 ? `<feMorphology in="ragged" operator="dilate" radius="${((k - 2) * 0.22).toFixed(2)}"/>` : ''}
   </filter>`).join('')}</defs></svg>`;
 
-export function shakyLines(lines) {
+// `from` and `to` set how bad the hand is on the first line and on the last; `seed` gives another page
+// its own wobble.
+export function shakyLines(lines, { from = 0, to = 1, seed: start = 7 } = {}) {
   const last = Math.max(1, lines.length - 1);
   return lines.map((line, i) => {
-    const c = i / last;
-    let seed = i * 131 + 7;
+    const c = from + (to - from) * (i / last);
+    let seed = i * 131 + start;
     const wobble = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
     const plain = line.replace(/~~[^~]*~~\s*/g, '');
     if (c === 0) return `<p>${cardText(plain)}</p>`;
@@ -59,6 +61,23 @@ export function shakyLines(lines) {
     const level = Math.round(c * (INK_LEVELS - 1));
     return `<p class="shaky" style="--c: ${c.toFixed(2)}; --tilt: ${i % 2 ? -1.2 : 1.5}deg${level ? `; filter: url(#cu-ink-${level})` : ''}"><span class="cu-sr">${cardText(plain)}</span><span aria-hidden="true">${words.join(' ')}${spots}</span></p>`;
   }).join('');
+}
+
+// A page's left edge where it was torn from the log's binding: a clip-path polygon whose left side
+// wanders between `min` and `max` px in from the edge, from a seed, so it tears the same every time.
+// The paler paper just inside the tear (the torn fibres) is the same tear a few px further out.
+export function tornEdge(seed, min, max) {
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // The tear wanders in and out, with now and then a sharp little bite.
+  let x = (min + max) / 2;
+  const step = () => {
+    x = Math.min(max, Math.max(min, x + (rand() - 0.5) * (max - min) * (rand() < 0.15 ? 1.6 : 0.6)));
+    return `${x.toFixed(1)}px`;
+  };
+  const left = [];
+  for (let y = 100; y > 0; y -= 0.8 + rand() * 2.2) left.push(`${step()} ${y.toFixed(1)}%`);
+  left.push(`${step()} 0%`);
+  return `polygon(100% 0%, 100% 100%, ${left.join(', ')})`;
 }
 
 // The wall clock's hands for a time of day, in degrees.
@@ -199,7 +218,10 @@ export function closeUpHtml(closeUp) {
     // The photograph behind the clock's card: its face, and its back in his hand [R20.9].
     case 'photo': return `${title}<div class="cu-photo"><div class="photo-front">${svgOf(PORTRAIT, 'role="img" aria-label="A photograph: a young woman laughing, a man beside her, a birthday cake on the table"')}</div>
       <div class="photo-back" aria-label="On the back">${cardLines(closeUp.back ?? [])}</div></div>${thought}`;
-    case 'notes': return `${title}<div class="cu-notes">${cardLines(closeUp.lines)}</div>${thought}`;
+    // The page he tore out of the log and locked away: the log's ruled paper, torn along its left edge,
+    // in his hand as it was by then, already going, and worst on the last line [R20.9].
+    case 'notes': return `${title}<div class="cu-sheet"><div class="cu-torn" style="clip-path: ${tornEdge(3, 0, 9)}">
+      <div class="cu-page chaos cu-notes" style="clip-path: ${tornEdge(11, 2, 13)}">${shakyLines(closeUp.lines, { from: 0.3, to: 0.8, seed: 59 })}</div></div></div>${thought}`;
     // Vane's last note, tucked in the office window's frame, in a hand gone ragged [R20.10].
     case 'note': return `${title}<div class="cu-note" style="filter: url(#cu-ink-3)">${cardLines(closeUp.lines)}</div>${thought}`;
     // Something he left on the marsh: its picture, what is written on it, and the thought [R20.10].

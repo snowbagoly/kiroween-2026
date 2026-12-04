@@ -224,6 +224,18 @@ test('morning 1: the cutscene slides are in the story player, and every close-up
   assert.ok(VANE_NOTES.every((l) => closeUpHtml({ kind: 'notes', lines: VANE_NOTES }).includes(l)));
 });
 
+test('morning: the drawer\'s page is the log\'s ruled paper, in his shaking hand, torn on its left [R20.9]', async () => {
+  const { closeUpHtml, tornEdge } = await import('../src/office/morning.js');
+  const html = closeUpHtml({ kind: 'notes', lines: VANE_NOTES });
+  assert.match(html, /class="cu-page chaos cu-notes"/);
+  assert.equal((html.match(/class="shaky"/g) ?? []).length, VANE_NOTES.length);
+  // The same tear every time; only its left side wanders, within the bounds asked for.
+  assert.equal(tornEdge(5, 2, 12), tornEdge(5, 2, 12));
+  const xs = [...tornEdge(5, 2, 12).matchAll(/([\d.]+)px/g)].map((m) => Number(m[1]));
+  assert.ok(xs.length > 30 && xs.every((x) => x >= 2 && x <= 12));
+  assert.match(tornEdge(5, 2, 12), /^polygon\(100% 0%, 100% 100%, /);
+});
+
 test('morning: the wall clock\'s hands for the morning\'s time [R20.6]', async () => {
   const { clockAnglesAt } = await import('../src/office/morning.js');
   assert.deepEqual(clockAnglesAt(7, 10), { hour: 215, minute: 60 });
