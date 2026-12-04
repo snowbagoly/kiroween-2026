@@ -731,6 +731,10 @@ function leaveDesk() {
   recv.stop();
   clearTimeout(thoughtTimer);
   desk = null;
+  // The order's cards are over everything, on the page itself: they go with the desk (a Judge jump
+  // from Night 3 to a morning or the story, or "End game" with the forms open on a phone).
+  clearTimeout(formsTimer);
+  closeOrderCards();
   office?.order?.stop();
   office?.bird?.stop();
   office?.rainbow?.stop();
@@ -1348,6 +1352,8 @@ function orderDeps(form) {
     // operator looks at them. On an upright phone the card covers them, so they come up by themselves
     // once the thought has been read [R18.3, R18.4].
     onSignRead: () => {
+      // Only while the forms can still be opened: not once a question is on the desk.
+      if (!['sign', 'pile', 'list'].includes(st().order?.step)) return;
       office?.pile?.setLive(true);
       orderThought(ORDER_THOUGHTS.forms);
       if (!uprightPhone()) return;
@@ -1445,6 +1451,9 @@ bus.on('ORDER_LAST', () => {
 bus.on('DAY_STARTED', () => { closeOrderCards(); office?.order?.stop(); office?.pile?.clear(); office?.pile?.setLive(false); });
 // The run is over (the epilogue or the closing notice, also by a Judge jump): no order goes on [R18].
 bus.on('RUN_FINISHED', () => { closeOrderCards(); office?.order?.stop(); });
+// The line dies with the order open (the last life lost while the question is typed): the order dies
+// with it, so no heartbeat or stuttering lamp goes on under the dead line and its notice [R5.5].
+bus.on('GAME_OVER', () => { clearTimeout(formsTimer); closeOrderCards(); office?.order?.stop(); });
 
 // ---- Kiroween Judge mode [R13] ------------------------------------------------
 
@@ -1693,7 +1702,8 @@ options = mountOptions(document.body, {
   },
   inRun: () => st().screen !== 'start',
   // Esc puts a morning's close-up away, or skips the story or a cutscene, without opening Options [R20.7, R17.5].
-  escapeTaken: () => !!morningUi?.open || !!cutscene || !!story || !!epilogue,
+  // The order's cards take it too: it puts them back, or on a phone, where they stay, does nothing [R18.4].
+  escapeTaken: () => !!morningUi?.open || !!cutscene || !!story || !!epilogue || !!pileSheet || !!orderList || !!orderConfirm,
   handLine,
   onForgetHand: () => { hand.forget(); data = setHand(data, null); store.save(data); showHand(); return handLine(); },
   onEndGame: () => game.dispatch({ type: 'END_GAME' }),

@@ -5,8 +5,10 @@
 // (`setLive(true)`) it catches the light and is a button. A click lays the day's forms out as a card;
 // every word is a button. The four key words shine alike; nothing else does.
 
+import { ORDER_WORDS } from '../core/message-pool.js';
+
 export const PILE_MAX = 6;
-export const pileKeyWords = ['TOMORROW', 'HOME', 'FEEL', 'LOVE'];
+export const pileKeyWords = ORDER_WORDS.map((w) => w.word); // the order's own words, so the two never differ
 const PILE_TRIED_MS = 1200; // how long a wrong word keeps its faint underline [R18.4]
 
 const pileEsc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

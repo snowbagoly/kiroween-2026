@@ -253,7 +253,7 @@ export function createGame({ data = defaultData(), save = () => {}, seed = 1, bu
   // Vane's last telegram is sent [R18.3, R18.6].
   const orderHolds = () => {
     const p = s.order?.phase;
-    return p === 'open' || p === 'asked' || p === 'failing' || p === 'lost' || p === 'last' || (p === 'given' && s.done >= workCount());
+    return p === 'open' || p === 'failing' || p === 'lost' || p === 'last' || (p === 'given' && s.done >= workCount());
   };
 
   // What the order says, as output events [design 19].
