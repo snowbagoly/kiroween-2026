@@ -24,12 +24,15 @@ import { mountTouchKeys } from './ui/touch-keys.js';
 import { mountMorseChart } from './office/codebook.js';
 import { mountVaneNotes } from './office/vane-notes.js';
 import { mountLetter } from './office/letter.js';
-import { mountOffice, setKeyDown, setSounderDown } from './office/room.js';
+import { mountOffice, setKeyDown, setSounderDown, isPhoneUpright } from './office/room.js';
 import { mountBird, mountRainbow } from './office/daylight.js';
 import { mountForm, mountTape, wordStarts, formatTime } from './office/forms.js';
 import { mountLight } from './office/light.js';
 import { createOrderScene } from './director/order-scene.js';
-import { ORDER_THOUGHTS, isWordGap } from './director/order.js';
+import { ORDER_THOUGHTS } from './director/order.js';
+import { ORDER_RIGHT_WORD } from './core/message-pool.js';
+import { mountPile, mountPileSheet } from './office/pile.js';
+import { mountOrderList, mountOrderConfirm } from './office/order-list.js';
 import { playStory } from './story/intro.js';
 import { MORNINGS, ARC_SLIDES, EPILOGUE_SLIDES } from './story/arc.js';
 import { mountMorning } from './office/morning.js';
@@ -40,7 +43,7 @@ import { robin, apparition, earRing, flameDrop, flickerBuzz, glassCrack, knock, 
 import { mountStart, showCard, hudLabel } from './ui/screens.js';
 import { mountOptions } from './ui/options.js';
 import { mountEffects } from './ui/effects-fx.js';
-import { mountJudge, SOLVE_SPEED, DEEP_NIGHT } from './judge/judge.js';
+import { mountJudge, SOLVE_SPEED } from './judge/judge.js';
 
 const query = new URLSearchParams(window.location.search);
 // A phone or tablet, or an upright phone-sized window: the tutorial talks about taps [R15], and Judge
@@ -114,10 +117,6 @@ const st = () => game.state;
 const role = () => st().message?.role ?? 'send';
 const canPlay = () => st().screen === 'playing' && !options?.isOpen;
 const inTutorial = () => st().screen === 'tutorial' && !options?.isOpen;
-// The open order [R18.3]: the key and typed letters both write the question.
-const ordering = () => st().screen === 'order' && !options?.isOpen;
-let orderTyping = false; // the question is being typed: Space then parts the words, it keys nothing
-let lastKeyUpAt = -Infinity;
 let tone = null;
 let lastInputAt = -Infinity; // the last Space press or typed letter
 let tutor = null; // the tutorial sheets while the tutorial screen is open
@@ -133,8 +132,6 @@ const reader = createPressReader({
     return canPlay() && role() === 'send' ? st().message?.letters?.[st().pos] ?? null : null;
   },
   onPressStart: () => {
-    // In the open order, a long pause since the last letter is a space between words [R18.4].
-    if (ordering() && !orderTyping && st().order?.question && isWordGap(now() - lastKeyUpAt, hand.letterGap)) game.dispatch({ type: 'ORDER_SPACE' });
     lastInputAt = now();
     audio.unlock();
     tone = playTone(audio, nightRoom() ? { freq: KEY_TONE_HZ } : {}); // in the office, tuned to the waltz's Eb
@@ -143,7 +140,6 @@ const reader = createPressReader({
     game.dispatch({ type: 'INPUT', t: now() });
   },
   onPressEnd: ({ ms, symbol }) => {
-    lastKeyUpAt = now();
     tone?.stop();
     tone = null;
     if (desk) setKeyDown(desk.stage, false);
@@ -161,10 +157,9 @@ const reader = createPressReader({
     showHand();
     if (inTutorial() && tutor) { tutorResult(tutor.letter(r.letter)); return; }
     if (canPlay() && role() === 'send') game.dispatch({ type: 'LETTER', letter: r.letter ?? '?', t: now() });
-    else if (ordering() && r.letter) game.dispatch({ type: 'LETTER', letter: r.letter, t: now() }); // [R18.4]
   },
 });
-const keyEnabled = () => (canPlay() && role() === 'send') || (inTutorial() && tutor?.sheet?.kind === 'press') || (ordering() && !orderTyping);
+const keyEnabled = () => (canPlay() && role() === 'send') || (inTutorial() && tutor?.sheet?.kind === 'press');
 attachKeyboard(window, reader, { enabled: keyEnabled });
 
 // Tutorial keys: any key on the dial sheet, a typed letter on the listening sheet.
@@ -241,34 +236,10 @@ window.addEventListener('keydown', (e) => {
 // Ignored while a received letter is awaited.
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Backspace' || !office || options?.isOpen) return;
-  if (ordering()) { // in the open order it clears the question too [R18.4]
-    e.preventDefault();
-    reader.reset();
-    office.tape.tear();
-    orderTyping = false;
-    game.dispatch({ type: 'ORDER_CLEAR' });
-    return;
-  }
   if (role() === 'receive' || (!canPlay() && !inTutorial())) return;
   e.preventDefault();
   reader.reset();
   office.tape.tear();
-});
-
-// The open order: a typed letter goes onto the question line; while typing, Space parts the words
-// [R18.4, design 19]. Enter sends the question; nothing else does, so a pause never cuts it short.
-window.addEventListener('keydown', (e) => {
-  if (!ordering() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-  if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); orderTyping = false; game.dispatch({ type: 'ORDER_SEND' }); return; }
-  if (e.target instanceof HTMLButtonElement) return;
-  const space = e.code === 'Space' || e.key === ' ';
-  if (space && orderTyping) { e.preventDefault(); lastInputAt = now(); game.dispatch({ type: 'ORDER_SPACE' }); return; }
-  if (space) { e.preventDefault(); return; } // the key has it; the page never scrolls
-  if (!/^[a-z]$/i.test(e.key) || reader.pressing) return;
-  e.preventDefault();
-  orderTyping = true;
-  lastInputAt = now();
-  game.dispatch({ type: 'LETTER', letter: e.key.toUpperCase(), t: now() });
 });
 
 // Keyboard safety net for cards: if nothing has focus while a card is up (focus can drop to the
@@ -332,10 +303,14 @@ function animateArm(schedule, end) {
 }
 
 // Plays one received letter with the sounder arm. Returns the schedule, or null with no sound.
-// Whose hand a received telegram is in [R20.5a]: Vane's slower, heavier one, the player's own, or none.
+// Whose hand a received telegram is in [R20.5a]: Vane's slower, heavier one, or the line's own. A
+// telegram the thing sends "in the player's hand" is in their ink on the form, but keyed at the line's
+// speed: a slow learner's own timing made it crawl, and no one knows their own rhythm by ear. (The
+// dead line and the faint echo of a wrong letter keep the player's own hand.)
+const LINE_HAND = { dot: 0.12, dash: 0.36, gap: 0.12 }; // seconds, as every received telegram [R4.1]
+const LINE_LETTER_GAP_MS = 360;
 function receivedHand(message) {
   if (message?.hand === 'vane') return { hand: VANE_HAND, level: VANE_LEVEL };
-  if (message?.hand === 'operator') return { hand: { dot: hand.dot / 1000, dash: hand.dash / 1000, gap: hand.unit / 1000 } };
   return {};
 }
 
@@ -508,6 +483,7 @@ const ACTIONS = {
   'next-message': { type: 'NEXT_MESSAGE' },
   'next-day': { type: 'NEXT_DAY' },
   'restart-day': { type: 'RESTART_DAY' },
+  'order-retry': { type: 'ORDER_RETRY' },
   'main-menu': { type: 'MAIN_MENU' },
 };
 
@@ -524,6 +500,7 @@ function onAction(action) {
 let lastPattern = '';
 let strainNow = 0;
 let dreadWarp = 0;
+let relieved = false; // the order failed to be answered: the night has let go, until the next day [R18.6]
 const quietNow = () => !reader.pressing && !playingNow() && !reader.pattern;
 const setWarp = () => night.setWarpFloor(Math.max(strainNow, dreadWarp));
 
@@ -605,12 +582,13 @@ function runDread(progress) {
   const seconds = (t - lastDreadAt) / 1000;
   lastDreadAt = t;
   if (!office || st().mode !== 'night' || !office.dread) return;
-  const lv = office.dread.levels(progress);
+  // Once it is over the night is as calm as at its start, and nothing more happens in it.
+  const lv = office.dread.levels(relieved ? 0 : progress);
   night.setWind(lv.wind);
   night.setHum(lv.hum);
-  dreadWarp = lv.warp;
+  dreadWarp = relieved ? 0 : lv.warp;
   setWarp();
-  if (st().screen !== 'playing' && st().screen !== 'waiting') return;
+  if (relieved || (st().screen !== 'playing' && st().screen !== 'waiting')) return;
   for (const e of office.dread.tick(seconds, progress, { quiet: quietNow() })) {
     if (e.type === 'flicker' && !office.light.flickering) flickerBuzz(audio, office.light.flicker(e.strength) / 1000);
     else if (e.type === 'phantom') { phantomClick(audio); office.gauge.twitch?.(); }
@@ -806,6 +784,8 @@ function buildDesk(s) {
     office.dread = createDread({ day: s.day });
   }
   const row = mountForm(office.formSpot);
+  // The finished forms on their nail beside Vane's notes: every night, inert until the sign [R18.1a].
+  if (!daylight) office.pile = mountPile(office.codebookSpot, { onOpen: () => game.dispatch({ type: 'ORDER_PILE_OPEN' }) });
   // The order on Day 3 (Night Shift) [R18.3]: what it does to the room, the sound and the card.
   if (!daylight) office.order = createOrderScene(orderDeps(row.el));
   office.hud.append(hud);
@@ -851,8 +831,10 @@ function renderRun(s) {
     dawnTimer = setTimeout(() => { if (st().screen === 'dayStats') renderRun(st()); }, dawnUntil - now());
     return;
   }
-  showCard(desk.layer, s.screen, { ...card, ...notice, day: s.day, mode: s.mode, office: !!office }, onAction);
+  showCard(desk.layer, s.screen, { ...card, ...notice, day: s.day, mode: s.mode, office: !!office, judge, asking: s.order?.phase === 'open' }, onAction);
   desk.layer.classList.remove('dead-line', 'noticed');
+  // After a wrong question the notice comes up in the dark, the lamp out [R18.7].
+  if (s.screen === 'orderLost') { office?.light?.reset(); director.stop(); recv.stop(); desk.layer.hidden = false; desk.layer.classList.add('dead-line', 'noticed'); }
   if (s.screen === 'gameOver' && nightRoom()) lineDies();
   scheduleNextMessage(s.screen);
   if (s.screen === 'playing') {
@@ -878,7 +860,8 @@ const director = createHorrorDirector({
 const directorState = (s) => ({ day: s.day || 1, mode: s.mode, lives: s.lives ?? s.maxLives ?? 10, max: s.maxLives ?? 10 });
 // Music tension and the vignette follow the director's intensity [design 10].
 function nightTension(s) {
-  if (judgeScare !== null) return judgeScare; // Judge "Deep night" wins [R13.4]
+  if (judgeScare !== null) return judgeScare; // Judge `?dread=` wins [design 13]
+  if (relieved) return 0; // it is over [R18.6]
   return intensityFor(directorState(s)) + (st().message?.strange ? 0.15 : 0);
 }
 function updateNight() {
@@ -1205,14 +1188,19 @@ bus.on('MESSAGE_STARTED', ({ message }) => {
   recv.idleUsed = false;
   if (message.role === 'receive') playCurrent(700);
 });
+// A letter onto the paper tape as if keyed: its dots and dashes, then the letter pencilled under them.
+function tapeLetter(letter) {
+  if (!office || !MORSE[letter]) return;
+  for (const sym of MORSE[letter]) office.tape.symbol(sym);
+  office.tape.letter(letter);
+}
 bus.on('LETTER_OK', ({ next, letter }) => {
   desk?.row.setPos(next);
   if (role() === 'send' && office && tapeWords.has(next)) office.tape.gap();
   if (role() !== 'receive') return;
   // A received letter goes onto the tape only once it is decoded, so the tape never gives it away.
   if (office && MORSE[letter]) {
-    for (const sym of MORSE[letter]) office.tape.symbol(sym);
-    office.tape.letter(letter);
+    tapeLetter(letter);
     if (tapeWords.has(next)) office.tape.gap();
   }
   recv.idleUsed = false;
@@ -1302,16 +1290,31 @@ bus.on('SCREEN', render);
 // ---- The order on Day 3 [R18, design 19] -------------------------------------
 // core/game.js runs it; director/order-scene.js plays it in the office. Its thoughts are the story's:
 // they do not use up the day's two, and they wait for a quiet moment (never while keying) [R12.2].
+// Thoughts about what has just been skipped past go: the one on screen and any still waiting for a quiet
+// moment. When a question goes on the desk, or a Judge skips ahead, only what comes next is thought.
+let thoughtGen = 0;
+function clearThoughts() {
+  thoughtGen += 1;
+  clearTimeout(thoughtTimer);
+  storyPending = false;
+  const el = desk?.thought;
+  if (el) { clearTimeout(el.__clear); el.classList.remove('on'); el.textContent = ''; }
+}
 function orderThought(text, giveUpMs = 9000) {
   if (!text) return;
   const until = now() + giveUpMs;
+  const gen = thoughtGen;
   const attempt = () => {
-    if (!desk) return;
+    if (!desk || gen !== thoughtGen) return;
     if (!thoughtBlocked()) { showThought({ text, judge: true }); return; }
     if (now() < until) setTimeout(attempt, 300);
   };
   attempt();
 }
+// An upright phone [R15.3]: the order's card covers the wall, so the forms open by themselves there.
+const PHONE_FORMS_MS = 4000; // time to read the thought about the forms first
+let formsTimer = null;
+const uprightPhone = () => isPhoneUpright(window.innerWidth, window.innerHeight);
 function orderDeps(form) {
   return {
     engine: audio,
@@ -1319,7 +1322,7 @@ function orderDeps(form) {
     form,
     light: office.light,
     // The pools of light: the key, the codebook, Vane's notes and the letter to Ada [R18.3].
-    holes: () => [office?.office.querySelector('.station'), office?.codebookSpot.querySelector('.morse-chart'), office?.notes?.el, office?.letter?.el],
+    holes: () => [office?.office.querySelector('.station'), office?.codebookSpot.querySelector('.morse-chart'), office?.notes?.el, office?.letter?.el, office?.pile?.el],
     record: night.record,
     warp: (v) => night.setWarpFloor(Math.max(v, strainNow, dreadWarp)),
     letter: office.letter,
@@ -1330,50 +1333,125 @@ function orderDeps(form) {
       return r;
     },
     nowS: () => (audio.ready ? audio.ctx.currentTime : 0),
-    playerHand: () => ({ dot: hand.dot / 1000, dash: hand.dash / 1000, gap: hand.unit / 1000 }),
-    letterGapMs: () => Math.max(280, hand.unit * 3),
+    lineHand: () => LINE_HAND,
+    letterGapMs: () => LINE_LETTER_GAP_MS,
     busy: () => reader.pressing || !!reader.pattern || now() - lastInputAt < 1500,
     paused: () => !!options?.isOpen || document.hidden,
     thought: (text) => orderThought(text),
     caption: (name) => captions.show(name),
     calm: () => reduceFlashing(),
     music: () => data.settings.music,
+    still: () => reduceMotion(),
+    muffle: (on) => audio.muffle(on),
     onStopped: () => game.dispatch({ type: 'ORDER_STOPPED' }),
+    onRelief: () => game.dispatch({ type: 'ORDER_RELIEF' }),
+    onLost: () => game.dispatch({ type: 'ORDER_LOST_DONE' }),
+    // The sign has been read (ASK NOW): the forms on the wall catch the light and take clicks, and the
+    // operator looks at them. On an upright phone the card covers them, so they come up by themselves
+    // once the thought has been read [R18.3, R18.4].
+    onSignRead: () => {
+      office?.pile?.setLive(true);
+      orderThought(ORDER_THOUGHTS.forms);
+      if (!uprightPhone()) return;
+      clearTimeout(formsTimer);
+      formsTimer = setTimeout(() => { if (st().order?.step === 'sign') game.dispatch({ type: 'ORDER_PILE_OPEN' }); }, PHONE_FORMS_MS);
+    },
   };
 }
-// The order card's "Send" button [R18.4]. It gives up focus at once, so the next Space keys, not clicks it.
-document.addEventListener('click', (e) => {
-  const send = e.target instanceof Element ? e.target.closest('.order-card .oc-send') : null;
-  if (!send || !ordering()) return;
-  send.blur();
-  orderTyping = false;
-  game.dispatch({ type: 'ORDER_SEND' });
-});
-bus.on('ORDER_SIGN', ({ thought }) => { orderTyping = false; office?.order?.open({ thought }); });
+// The pile, the forms laid out, the list and "Ask it ...?" are cards over the desk; the game decides which
+// one is up (`ORDER_PILE`, `ORDER_LIST`, `ORDER_PICK`) and the scene muffles the room behind them [R18.4].
+let pileSheet = null;
+let orderList = null;
+let orderConfirm = null;
+function closeOrderCards() {
+  pileSheet?.close();
+  orderList?.remove();
+  orderConfirm?.remove();
+  pileSheet = orderList = orderConfirm = null;
+  office?.order?.muffle(false);
+}
+const dayForms = () => st().messages.filter((m) => !m.extra);
+function showOrderList(rows) {
+  closeOrderCards();
+  orderList = mountOrderList(document.body, rows, {
+    closable: !uprightPhone(), // on a phone the forms could not be found again under the card
+    onPick: (word) => game.dispatch({ type: 'ORDER_PICK', word }),
+    onClose: () => { orderList = null; game.dispatch({ type: 'ORDER_PILE_CLOSE' }); },
+  });
+  office?.order?.muffle(true);
+}
+function showOrderForms(found) {
+  closeOrderCards();
+  pileSheet = mountPileSheet(document.body, dayForms(), {
+    found,
+    closable: !uprightPhone(),
+    onWord: (word) => game.dispatch({ type: 'ORDER_WORD', word }),
+    onClose: () => { pileSheet = null; game.dispatch({ type: 'ORDER_PILE_CLOSE' }); },
+  });
+  office?.order?.muffle(true);
+}
+bus.on('PILE_ADD', (m) => office?.pile?.add(m));
+// The forms on the wall catch the light only once ASK NOW has been tapped out (`onSignRead`).
+bus.on('ORDER_SIGN', ({ thought }) => office?.order?.open({ thought }));
 bus.on('ORDER_TICK', ({ pressure }) => office?.order?.pressure(pressure));
-bus.on('ORDER_LETTER', ({ question }) => office?.order?.question(question));
-bus.on('ORDER_CLEARED', () => { orderTyping = false; office?.order?.question(''); });
-bus.on('ORDER_ANSWER', ({ question, kind, text, thought, pressure }) => {
-  orderTyping = false;
-  office?.order?.pressure(pressure);
-  office?.order?.answer({ question, text, thought, ada: kind === 'ada' });
+bus.on('ORDER_PILE', ({ open, step, found, rows }) => {
+  if (!open) { closeOrderCards(); return; }
+  if (step === 'list') showOrderList(rows); else showOrderForms(found);
 });
-bus.on('ORDER_HINT', (h) => office?.order?.hint(h));
-bus.on('ORDER_KEPT', (k) => { orderTyping = false; office?.order?.kept(k); });
+bus.on('ORDER_LIST', ({ rows }) => showOrderList(rows));
+bus.on('ORDER_PICK', ({ word, question }) => {
+  orderConfirm?.remove();
+  orderConfirm = mountOrderConfirm(document.body, { word, question }, {
+    onYes: () => { orderConfirm = null; game.dispatch({ type: 'ORDER_CONFIRM' }); },
+    onNo: () => { orderConfirm = null; game.dispatch({ type: 'ORDER_BACK' }); },
+  });
+});
+// "Yes": the cards go, the card steps aside, and the question is on the form to key [R18.4a]. The forms
+// on the nail have done their work: their light goes out and they take no more clicks.
+bus.on('ORDER_TYPING', () => { closeOrderCards(); clearThoughts(); office?.pile?.setLive(false); office?.order?.typing(true); });
+// The last letter is typed: the room zooms onto the card [R18.5]. Whatever else is open goes first, the
+// codebook or Vane's notes held up close, the forms or the list, so nothing stands between the player and
+// what it writes.
+bus.on('ORDER_ASKED', ({ question }) => {
+  reader.reset();
+  toggleCodebook(false);
+  closeOrderCards();
+  office?.order?.asked({ question });
+});
+bus.on('ORDER_ANSWER', (a) => office?.order?.lost(a));
+bus.on('ORDER_KEPT', (k) => office?.order?.kept(k));
+// It could not answer: the needle has swung back to full (LIVES_SET eases the faults), the crack in the
+// glass goes, and the dread lifts for the rest of the night; the waltz plays true [R18.6].
+bus.on('ORDER_RELIEF', () => {
+  relieved = true;
+  office?.light?.crack(false);
+  dreadWarp = 0;
+  setWarp();
+  if (office?.dread) { const lv = office.dread.levels(0); night.setWind(lv.wind); night.setHum(lv.hum); }
+  updateNight();
+});
+bus.on('DAY_STARTED', () => { relieved = false; });
+// "Ask again" (Judge mode): the scene and the pile start again, at the list [R18.7].
+bus.on('ORDER_RETRIED', ({ rows }) => {
+  closeOrderCards();
+  office?.order?.open({});
+  office?.pile?.setLive(true);
+  showOrderList(rows);
+});
 // Vane's last telegram is handed in: the counter bell, no one there, and his pipe smoke [R18.6].
 bus.on('ORDER_LAST', () => {
   playBell(audio);
   captions.show('bell');
   office?.order?.last({ thought: ORDER_THOUGHTS.last });
 });
-bus.on('DAY_STARTED', () => { orderTyping = false; office?.order?.stop(); });
+bus.on('DAY_STARTED', () => { closeOrderCards(); office?.order?.stop(); office?.pile?.clear(); office?.pile?.setLive(false); });
 // The run is over (the epilogue or the closing notice, also by a Judge jump): no order goes on [R18].
-bus.on('RUN_FINISHED', () => { orderTyping = false; office?.order?.stop(); });
+bus.on('RUN_FINISHED', () => { closeOrderCards(); office?.order?.stop(); });
 
 // ---- Kiroween Judge mode [R13] ------------------------------------------------
 
 let solving = false; // the Judge is typing a letter or a message right now
-let judgeScare = null; // 0..1 from "Deep night", or null for the director's own value
+let judgeScare = null; // 0..1 from `?dread=`, or null for the director's own value
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let keyRaf = 0;
 
@@ -1394,7 +1472,7 @@ function playSent(letter, speed) {
   return h;
 }
 
-// "Do it for me" [R13.3b]: plays each letter with the same sequencer as the game, then counts it.
+// "Watch it sent" / "Watch it received" [R13.3b]: plays each letter with the same sequencer as the game, then counts it.
 async function autoSolve(scope = 'message') {
   if (st().screen === 'morning') { game.dispatch({ type: 'JUDGE_SKIP' }); return; } // solves the riddle
   if (solving || st().screen !== 'playing') return;
@@ -1414,6 +1492,7 @@ async function autoSolve(scope = 'message') {
       const after = st();
       if (after.screen !== 'playing' || after.pos !== s.pos || after.msgIndex !== s.msgIndex) break;
       lastInputAt = now();
+      if (s.message.role === 'send') tapeLetter(l); // as if keyed; a received letter goes on with LETTER_OK
       game.dispatch({ type: 'HEARD', msgIndex: s.msgIndex, index: s.pos });
       game.dispatch({ type: 'INPUT', t: now() });
       game.dispatch({ type: 'LETTER', letter: l, t: now() });
@@ -1435,17 +1514,79 @@ function judgeMistake() {
   game.dispatch({ type: 'LETTER', letter: expected === 'E' ? 'T' : 'E', t: now() });
 }
 function judgeSetScare(v) { judgeScare = v === null ? null : Math.min(1, Math.max(0, v)); director.setOverride(judgeScare); updateNight(); }
-// "Deep night" [R13.4]: the late-night dread now, or back to the director's own. Off a night desk,
-// it opens the night first, so there is something to see.
-function judgeDeepNight(on) {
-  audio.unlock();
-  judgeSetScare(on ? DEEP_NIGHT : null);
-  if (on && (st().mode !== 'night' || !['playing', 'messageDone', 'waiting'].includes(st().screen))) {
-    game.dispatch({ type: 'JUDGE_JUMP_DAY', day: st().day || 1, mode: 'night' });
-  }
+
+// What the panel's desk tools need to know about the screen [R13.3].
+function judgeView() {
+  const s = st();
+  const show = story ? 'story' : epilogue ? 'epilogue' : cutscene ? 'cutscene' : null;
+  return {
+    screen: s.screen, mode: s.mode, day: s.day, morningN: s.morning?.n, role: s.message?.role, letterLeft: !!s.message?.letters[s.pos],
+    solving, show, riddleOpen: !!s.morning && !s.morning.solved && !s.morning.cutscene,
+    moreToCome: !!s.clock && s.msgIndex < s.messages.length,
+    pileReady: s.screen === 'order' && s.order?.phase === 'open' && s.order.step === 'sign' && !pointing,
+    beforeSign: s.mode === 'night' && s.day === 3 && (!s.order || ['idle', 'given'].includes(s.order.phase)),
+    forgiving: !!s.message?.extra && !s.message.question,
+    choosing: s.screen === 'order' && s.order?.phase === 'open' && s.order.step !== 'typing',
+    keeping: s.screen === 'order' && s.order?.phase === 'failing' && !!office?.order?.keeping,
+  };
 }
 
-// "Dawn" [R13.3a]: a Night Shift day on the desk first, then the dawn and its notice.
+// "Skip to the last telegram" [R13.3k]: the failing loves break off, the night lets go, and Vane's last
+// telegram is handed in at once, with only its own thought.
+function judgeSkipToEnd() {
+  audio.unlock();
+  clearThoughts();
+  office?.order?.skipToEnd();
+}
+
+// "Ask the right question" [R13.3, R18.9]: from the sign, the forms or the list, the question the thing
+// cannot answer goes on the desk to be sent, with "Watch it sent" or "Finish" as any telegram.
+function judgeRightQuestion() {
+  audio.unlock();
+  clearTimeout(formsTimer); // a phone's forms, still to come up by themselves, need not
+  game.dispatch({ type: 'JUDGE_ORDER', step: 'ask', word: ORDER_RIGHT_WORD });
+}
+
+// "Skip to the last puzzle" [R13.3, R18.9]: Day 3's work counts as done, all its forms hang on the nail,
+// and the sign comes at once.
+function judgeLastPuzzle() {
+  audio.unlock();
+  recv.stop();
+  reader.reset();
+  clearThoughts(); // the telegrams skipped past have nothing more to say
+  game.dispatch({ type: 'JUDGE_ORDER', step: 'sign' });
+}
+
+// "Open the forms" [R13.3, R18.9]: the pile in the corner lights up for a moment, so a judge sees where
+// the forms lie and what a player clicks, then it opens as on a click.
+const JUDGE_POINT_MS = 1300;
+let pointing = null;
+function judgeOpenForms() {
+  const pile = office?.pile?.el;
+  if (pointing || !pile) return;
+  audio.unlock();
+  pile.classList.add('judge-point');
+  pointing = setTimeout(() => {
+    pointing = null;
+    pile.classList.remove('judge-point');
+    game.dispatch({ type: 'ORDER_PILE_OPEN' });
+  }, JUDGE_POINT_MS);
+}
+
+// The forms on the nail glow only while they can still be opened: the order open, no question on the
+// desk yet. Left by any other way (a Judge jump to another chapter, the game over, the epilogue), their
+// light, a Judge's flare and the open they were about to do all go, so nothing shines that does nothing.
+bus.on('SCREEN', () => {
+  const s = st();
+  if (s.screen === 'order' && s.order?.phase === 'open' && s.order.step !== 'typing') return;
+  office?.pile?.setLive(false);
+  office?.pile?.el.classList.remove('judge-point');
+  clearTimeout(pointing);
+  pointing = null;
+});
+
+// The dawn of the night on the desk (`?dawn`, for checks): a Night Shift day on the desk first, then the
+// dawn and its notice [design 13].
 function judgeDawn() {
   audio.unlock();
   if (st().mode !== 'night') game.dispatch({ type: 'JUDGE_SET_MODE', mode: 'night' });
@@ -1466,12 +1607,26 @@ function judgeCut() {
 }
 
 // "Skip" [R13.3c]: a slide show (the story, a cutscene, the epilogue) ends as with Esc, and the game
-// goes on from its end; anywhere else, the next message (or a morning's riddle solved).
+// goes on from its end; on a telegram, "Finish" writes it out and stamps it; anywhere else, the next
+// message (or a morning's riddle solved).
 function judgeSkip() {
   const show = story ?? epilogue ?? cutscene;
   if (show) show.skip();
-  else game.dispatch({ type: 'JUDGE_SKIP' });
+  else if (st().screen === 'playing') {
+    recv.stop();
+    reader.reset();
+    game.dispatch({ type: 'JUDGE_FINISH' });
+  } else game.dispatch({ type: 'JUDGE_SKIP' });
 }
+// "Finish" fills in the rest of the form, and the rest of the tape, before its stamp comes down.
+bus.on('JUDGE_FILLED', ({ from, next }) => {
+  desk?.row.setPos(next);
+  const letters = st().message?.letters ?? '';
+  for (let i = from; i < next; i++) {
+    tapeLetter(letters[i]);
+    if (tapeWords.has(i + 1)) office?.tape.gap();
+  }
+});
 
 // "Game over" [R13.3f]: from anywhere. Off a night desk (a slide show, a morning, the epilogue), the
 // night comes first, as for "Dawn".
@@ -1497,13 +1652,16 @@ if (judge) {
   mountJudge(document.body, {
     dispatch: (e) => { audio.unlock(); return game.dispatch(e); },
     audioReady: () => audio.ready,
+    view: judgeView,
     autoSolve: () => autoSolve('message'),
     mistake: judgeMistake,
-    deepNight: judgeDeepNight,
+    openForms: judgeOpenForms,
+    lastPuzzle: judgeLastPuzzle,
+    rightQuestion: judgeRightQuestion,
+    skipToEnd: judgeSkipToEnd,
     cut: judgeCut,
     skip: judgeSkip,
     gameOver: judgeGameOver,
-    dawn: judgeDawn,
     story: () => judgeStory(0),
     morning: (n) => { audio.unlock(); game.dispatch({ type: 'JUDGE_MORNING', n }); },
     epilogue: () => { audio.unlock(); game.dispatch({ type: 'JUDGE_JUMP_DAY', day: 'epilogue' }); }, // [R20.11]

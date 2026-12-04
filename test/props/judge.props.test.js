@@ -11,7 +11,7 @@ function memoryStorage() {
 }
 
 const TYPES = ['PICK_MODE', 'TUTORIAL_CHOICE', 'TUTORIAL_DONE', 'CONTINUE', 'INPUT', 'LETTER', 'NEXT_MESSAGE', 'NEXT_DAY',
-  'RESTART_DAY', 'MAIN_MENU', 'END_GAME', 'JUDGE_JUMP_DAY', 'JUDGE_SET_MODE', 'JUDGE_SET_MESSAGE', 'JUDGE_SKIP', 'JUDGE_LIVES',
+  'RESTART_DAY', 'MAIN_MENU', 'END_GAME', 'JUDGE_JUMP_DAY', 'JUDGE_SET_MODE', 'JUDGE_SET_MESSAGE', 'JUDGE_SKIP', 'JUDGE_FINISH', 'JUDGE_LIVES',
   'JUDGE_INFINITE', 'JUDGE_FORCE_GAMEOVER', 'JUDGE_SHOW_STATS', 'SETTING'];
 const event = fc.record({
   type: fc.constantFrom(...TYPES),
@@ -48,7 +48,7 @@ test('R13.5: a full Night Shift run in Judge mode saves nothing', () => {
   const d = defaultData();
   const g = createGame({ data: d, save: (x) => store.save(x), seed: 3, judge: true });
   g.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3 });
-  for (let m = 0; m < 5; m++) {
+  for (let m = 0, n = g.state.messages.length; m < n; m++) {
     while (g.state.screen === 'playing') g.dispatch({ type: 'LETTER', letter: g.state.message.letters[g.state.pos] });
     g.dispatch({ type: 'NEXT_MESSAGE' });
   }

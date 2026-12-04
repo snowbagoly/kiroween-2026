@@ -35,9 +35,9 @@ A reply the thing holds to be true, made only of words it has heard on the line.
 _Avoid_: response, output
 
 **The right question**:
-Any question about love. The thing cannot answer it: it does not know what love is, so it holds no reply true, not even "no one". A question that names Ada is never the right question.
+"WHO IS YOUR LOVED ONE", the fourth of the four questions (the others ask about tomorrow, its home and its feelings). The thing cannot answer it: it does not know what love is, so it holds no reply true, not even "no one". The other three have an answer, and then it keeps the operator's hand, as it kept Vane's.
 _Avoid_: the password, the magic word, the solution
 
 **The open order**:
-The time after the sign when the player's questions count. It has no time limit, and it ends only when the right question is asked.
+The time after the sign when the player reads the day's forms (the pile), collects four words, picks one of four questions and types it. It has no time limit, and it ends when the question is typed: the right question ends the story well, any other ends it badly.
 _Avoid_: the final test, the boss

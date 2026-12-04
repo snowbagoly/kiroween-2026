@@ -26,12 +26,11 @@ const g = 'window.__nightShift.game';
 const toStory = (id, then = '') => `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 3, mode: 'night' }); setTimeout(() => { for (let i = 0; i < 20 && !(${g}.state.screen === 'playing' && ${g}.state.message?.id === '${id}'); i++) ${g}.dispatch({ type: 'JUDGE_SKIP' }); ${then} }, 800)`;
 
 const space = "window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }))";
-// The order [R18.9]: `receive`, `sign` or `ask` in one click; `ask(q)` writes a question on its line.
-const order = (step) => `${g}.dispatch({ type: 'JUDGE_ORDER', step: '${step}' })`;
-// The question is asked when it is sent [R18.4].
-const ask = (q) => `([...'${q}'].forEach((c) => ${g}.dispatch(c === ' ' ? { type: 'ORDER_SPACE' } : { type: 'LETTER', letter: c, t: performance.now() })), ${g}.dispatch({ type: 'ORDER_SEND' }))`;
-// A question written but not yet sent: its "Send" button live on the card.
-const write = (q) => `[...'${q}'].forEach((c) => ${g}.dispatch(c === ' ' ? { type: 'ORDER_SPACE' } : { type: 'LETTER', letter: c, t: performance.now() }))`;
+// The order [R18.9]: `receive`, `sign`, `list` or `ask` (with a word) in one click. `type(n)` types the first
+// n letters of the question in hand (all of them without n); `pick(w)` picks a row of the list.
+const order = (step, word = '') => `${g}.dispatch({ type: 'JUDGE_ORDER', step: '${step}'${word ? `, word: '${word}'` : ''} })`;
+const type = (n = 99) => `${g}.state.message.letters.slice(0, ${n}).split('').forEach((c) => ${g}.dispatch({ type: 'LETTER', letter: c, t: performance.now() }))`;
+const pick = (w) => `${g}.dispatch({ type: 'ORDER_PICK', word: '${w}' })`;
 
 // Morning 1's shots: the date card, the room, close-ups, the lock, the open drawer, the cutscene.
 function morningShots() {
@@ -124,16 +123,15 @@ const SHOTS = [
   { name: '01-start', wait: 1500, judge: false },
   // The Judge view itself [R13.2, R13.6]: the welcome card, then the panel on Night 2.
   { name: '01-judge-welcome', wait: 1500, showJudge: true },
-  // Deep night on, and nine mistakes: the needle at one life, and the last one held [R13.3d, R13.4].
-  { name: '01-judge-deep-night', showJudge: true, setup: `document.querySelector('[data-judge="w-explore"]').click(); document.querySelector('[data-judge="night-1"]').click();
-      document.querySelector('[data-judge="deep"]').click();
+  // Eleven mistakes: the needle at one life, and the last one held [R13.3d].
+  { name: '01-judge-mistakes', showJudge: true, setup: `document.querySelector('[data-judge="w-night-1"]').click();
       let n = 0; const t = setInterval(() => { document.querySelector('[data-judge="mistake"]').click(); if (++n === 11) clearInterval(t); }, 1300);`, wait: 16000 },
   { name: '01-judge-welcome-390', width: 390, height: 844, wait: 1500, showJudge: true },
   // A chapter jumps at once from anywhere: the slides, a cutscene or the epilogue go with no fade [R13.3a].
   { name: '01-judge-jump-from-story', showJudge: true, setup: `document.querySelector('[data-judge="w-story"]').click(); setTimeout(() => document.querySelector('[data-judge="night-2"]').click(), 3000)`, wait: 4500 },
   { name: '01-judge-jump-from-cutscene', showJudge: true, query: '&morning=1&cutscene', setup: `setTimeout(() => document.querySelector('[data-judge="morning-2"]').click(), 2500)`, wait: 4500 },
   { name: '01-judge-jump-from-epilogue', showJudge: true, query: '&epilogue', setup: `setTimeout(() => document.querySelector('[data-judge="gameover"]').click(), 2500)`, wait: 14000 },
-  { name: '01-judge-panel', showJudge: true, setup: `document.querySelector('[data-judge="w-explore"]').click(); document.querySelector('[data-judge="night-2"]').click()`, wait: 2500 },
+  { name: '01-judge-panel', showJudge: true, setup: `document.querySelector('[data-judge="w-night-2"]').click()`, wait: 2500 },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `02-story-slide-${n}`, query: `&story=${n}`, wait: 4500 })),
   // The letter mid-line on slide 3: the second row must not show before the first is written.
   { name: '17-story-slide-3-writing', query: '&story=3', wait: 6500, pause: true },
@@ -170,18 +168,21 @@ const SHOTS = [
   { name: '76-notes-enlarged', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' }); setTimeout(() => document.querySelector('.office .vane-notes').click(), 800)`, wait: 2000 },
   { name: '77-notes-360', width: 360, height: 800, setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 2, mode: 'night' })`, wait: 2000 },
   { name: '78-letter-day1', setup: `${g}.dispatch({ type: 'JUDGE_JUMP_DAY', day: 1, mode: 'night' })`, wait: 2000 },
-  // The order on Day 3 [R18.3 to R18.6]: open at its height, an answer and its thought, the Ada answer,
-  // the loves it gives back with their signatures struck, and Vane's last telegram with his pipe smoke.
+  // The order on Day 3 [R18.2 to R18.7]: the sign with the pile lit, the forms laid out with the shining
+  // words, the list, "Ask it ...?", the question typed, the zoom and the answers, the wrong question's end.
   { name: '80-order-open', setup: `${order('sign')}; setTimeout(() => window.__nightShift.office().order.pressure(1), 900)`, wait: 7000 },
-  { name: '81-order-answer', setup: `${order('sign')}; setTimeout(() => ${ask('WHAT IS YOUR NAME')}, 900)`, wait: 12500, pause: true },
-  { name: '82-order-ada', setup: `${order('sign')}; setTimeout(() => ${ask('WHO IS ADA')}, 900)`, wait: 11000, pause: true },
-  { name: '83-order-kept', setup: order('ask'), wait: 30000, pause: true },
-  { name: '92-order-unsent', setup: `${order('sign')}; setTimeout(() => ${write('WHERE IS')}, 900)`, wait: 6500, pause: true },
-  { name: '93-thought-1100', width: 1100, height: 900, setup: `${order('sign')}; setTimeout(() => ${ask('WHO IS ADA')}, 900)`, wait: 11000, pause: true },
-  { name: '94-thought-1920', width: 1920, height: 1080, setup: `${order('sign')}; setTimeout(() => ${ask('WHO IS ADA')}, 900)`, wait: 11000, pause: true },
-  { name: '95-thought-360', width: 360, height: 800, setup: `${order('sign')}; setTimeout(() => ${ask('WHO IS ADA')}, 900)`, wait: 6000, pause: true },
-  { name: '85-order-360', width: 360, height: 800, setup: `${order('sign')}; setTimeout(() => ${ask('WHERE ARE YOU')}, 900)`, wait: 11000, pause: true },
-  { name: '84-order-last', setup: `${order('ask')}; setTimeout(() => ${g}.dispatch({ type: 'ORDER_STOPPED' }), 400)`, wait: 3200, pause: true },
+  { name: '86-order-forms', setup: `${order('sign')}; setTimeout(() => ${g}.dispatch({ type: 'ORDER_PILE_OPEN' }), 900)`, wait: 3000 },
+  { name: '86-order-forms-360', width: 360, height: 800, setup: `${order('sign')}; setTimeout(() => ${g}.dispatch({ type: 'ORDER_PILE_OPEN' }), 900)`, wait: 3000 },
+  { name: '87-order-list', setup: order('list'), wait: 2500 },
+  { name: '88-order-confirm', setup: `${order('list')}; setTimeout(() => ${pick('HOME')}, 900)`, wait: 2500 },
+  { name: '89-order-typing', setup: `${order('ask', 'HOME')}; setTimeout(() => ${type(9)}, 900)`, wait: 2500 },
+  { name: '81-order-answer', setup: `${order('ask', 'FEEL')}; setTimeout(() => ${type()}, 900)`, wait: 14000, pause: true },
+  { name: '82-order-zoom', setup: `${order('ask', 'HOME')}; setTimeout(() => ${type()}, 900)`, wait: 6000, pause: true },
+  { name: '83-order-kept', setup: `${order('ask', 'LOVE')}; setTimeout(() => ${type()}, 900)`, wait: 30000, pause: true },
+  { name: '85-order-360', width: 360, height: 800, setup: `${order('ask', 'LOVE')}; setTimeout(() => ${type()}, 900)`, wait: 11000, pause: true },
+  { name: '90-order-lost-words', setup: `${order('ask', 'TOMORROW')}; setTimeout(() => ${type()}, 900)`, wait: 14000, pause: true },
+  { name: '91-order-lost-notice', setup: `${order('ask', 'TOMORROW')}; setTimeout(() => ${type()}, 900)`, wait: 60000, pause: true },
+  { name: '84-order-last', setup: `${order('ask', 'LOVE')}; setTimeout(() => { ${type()}; ${g}.dispatch({ type: 'ORDER_STOPPED' }); }, 900)`, wait: 3200, pause: true },
   // The epilogue [R20.11]: `?epilogue` plays it; Space moves on a slide. Each slide with its letter written.
   { name: '86-epilogue-station', query: '&epilogue', wait: 10500 },
   { name: '87-epilogue-mile-nine', query: '&epilogue', setup: `setTimeout(() => ${space}, 1500)`, wait: 8000 },
@@ -258,7 +259,7 @@ async function take({ send, evalJs }, shot) {
   } else {
     await sleep(wait);
   }
-  if (process.env.DEBUG) console.log(await evalJs(`JSON.stringify({ screen: ${g}.state.screen, layer: document.querySelector('.card-layer')?.className, anims: document.getAnimations().map((a) => a.animationName ?? a.transitionProperty).slice(0, 12) })`));
+  if (process.env.DEBUG) console.log(await evalJs(`JSON.stringify({ screen: ${g}.state.screen, layer: document.querySelector('.card-layer')?.className, hidden: document.querySelector('.card-layer')?.hidden, len: document.querySelector('.card-layer')?.innerHTML.length, disp: getComputedStyle(document.querySelector('.card-layer .card') ?? document.body).display, z: getComputedStyle(document.querySelector('.card-layer')).zIndex, anims: document.getAnimations().map((a) => a.animationName ?? a.transitionProperty).slice(0, 12) })`));
   // Freeze: a looping animation stops at the same moment every run; one that ends (a fade, a line
   // being written) jumps to its end, unless the shot wants it caught mid-way (`pause`).
   await evalJs(`document.getAnimations().forEach((a) => { try {

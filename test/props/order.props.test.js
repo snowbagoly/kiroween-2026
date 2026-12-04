@@ -1,74 +1,29 @@
-// Property tests for the order on Day 3 [T44, design 16, design 19, R18.3 to R18.6].
+// Property tests for the order on Day 3 [T44, T61, design 16, design 19, R18.3 to R18.7].
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
-import {
-  answerFor, isAboutLove, pressure, createOrder, attemptsFor, LOVE_WORDS, LOVE_NOT, SELF_ANSWERS, NOT_KNOWN, WHO_IS_ADA,
-  SIGN_DELAY_MS, LOVE_IDS, ATTEMPT_SPEED,
-} from '../../src/director/order.js';
+import { pressure, createOrder, attemptsFor, listRows, LOVE_IDS, ATTEMPT_SPEED, SIGN_DELAY_MS } from '../../src/director/order.js';
+import { ORDER_WORDS } from '../../src/core/message-pool.js';
 import { orderDim, ORDER_DIM_MAX } from '../../src/director/order-scene.js';
 import { RUNS } from './arbitraries.js';
 
-// Ordinary words a player might ask with; none of love, none with ADA in it.
-const WORDS = ['WHAT', 'IS', 'THE', 'PRICE', 'OF', 'WHEAT', 'WHO', 'ARE', 'YOU', 'WHERE', 'DO', 'WANT', 'WRITE', 'TO', 'THINK',
-  'NAME', 'TRAIN', 'LATE', 'SHIP', 'TOMORROW', 'GLOVE', 'CLOVER', 'PLOVER', 'MOTHER', 'SAFE', 'HOME', 'WEATHER', 'RAIN', 'WHY',
-  // Words whose ends and starts spell a love word or ADA across the space: ALL OVER, IDEA REST, IDEA DAY.
-  'ALL', 'OVER', 'IDEA', 'REST', 'DAY', 'A', 'WHEN', 'MESSAGE', 'BIG', 'READ', 'BOOK', 'MADAM'];
+const WORDS = ORDER_WORDS.map((w) => w.word);
 const word = fc.constantFrom(...WORDS);
-const plain = fc.array(word, { minLength: 1, maxLength: 7 }).map((w) => w.join(' '));
-const loveWord = fc.constantFrom(...LOVE_WORDS);
-// What the line carried: some ordinary telegrams, maybe some of love.
-const telegram = fc.record({ id: fc.constantFrom('d1-01', 'd2-03', 'd3-02', ...LOVE_IDS), text: plain, from: fc.constantFrom('', 'J. Hale') });
-const heard = fc.record({ telegrams: fc.array(telegram, { maxLength: 15 }), lastSent: plain });
+const telegram = fc.record({ id: fc.constantFrom('d1-01', 'd2-03', 'd3-02', ...LOVE_IDS), text: fc.constantFrom('ALL MY LOVE', 'SAFE HOME', 'YES'), from: fc.constantFrom('', 'J. Finch') });
+const heard = fc.record({ telegrams: fc.array(telegram, { maxLength: 15 }), lastSent: fc.constant('YES') });
 
-test('R18.4: a question with a word of love is about love, wherever the word is, and has no answer', () => {
-  fc.assert(fc.property(plain, loveWord, plain, heard, (a, love, b, h) => {
-    const q = `${a} ${love} ${b}`;
-    assert.equal(isAboutLove(q), true);
-    assert.deepEqual(answerFor(q, h), { kind: 'love', text: null });
-  }), RUNS);
-});
-
-test('R18.4: run together, a word of love still counts, but GLOVE and CLOVER never do', () => {
-  fc.assert(fc.property(plain, loveWord, plain, (a, love, b) => {
-    const joined = `${a}${love}${b}`.replace(/ /g, '');
-    // Only where the letters happen to spell one of the near words (SHIP + LOVER: PLOVER) can it be missed.
-    if (!LOVE_NOT.some((n) => joined.includes(n))) assert.equal(isAboutLove(joined), true);
-  }), RUNS);
-  fc.assert(fc.property(plain, (q) => assert.equal(isAboutLove(q), false)), RUNS);
-});
-
-test('R18.4a: a question with ADA in it never counts, even with a word of love', () => {
-  fc.assert(fc.property(plain, fc.option(loveWord), plain, heard, (a, love, b, h) => {
-    const q = `${a} ADA ${love ?? ''} ${b}`;
-    assert.deepEqual(answerFor(q, h), { kind: 'ada', text: WHO_IS_ADA });
-  }), RUNS);
-});
-
-test('R18.4: every other answer is true and made only of what it heard or took', () => {
-  const own = new Set([...Object.values(SELF_ANSWERS), NOT_KNOWN]);
-  fc.assert(fc.property(plain, heard, (q, h) => {
-    const a = answerFor(q, h);
-    assert.notEqual(a.kind, 'love');
-    assert.notEqual(a.kind, 'ada');
-    const from = new Set([...h.telegrams.filter((t) => !LOVE_IDS.includes(t.id)).map((t) => t.text), h.lastSent]);
-    assert.ok(own.has(a.text) || from.has(a.text), `${q} -> ${a.text}`);
-    assert.equal(isAboutLove(a.text), false); // it never gives back love as an answer
-  }), RUNS);
-});
-
-test('design 19: the pressure stays between 0 and 1 and never falls', () => {
-  fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 30000 }), { maxLength: 30 }), fc.integer({ min: 0, max: 12 }), (steps, answered) => {
+test('design 19: the pressure stays between 0 and 1 and never falls, and holds [R18.3]', () => {
+  fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 30000 }), { maxLength: 30 }), (steps) => {
     let ms = 0;
     let last = -1;
     for (const dt of steps) {
       ms += dt;
-      const p = pressure(ms, answered);
+      const p = pressure(ms);
       assert.ok(p >= 0 && p <= 1);
       assert.ok(p >= last);
-      assert.ok(pressure(ms, answered + 1) >= p);
       last = p;
     }
+    assert.equal(pressure(60000), pressure(10 * 60000));
   }), RUNS);
 });
 
@@ -81,7 +36,7 @@ test('R18.3: the room darkens in steps, never quite to black', () => {
   }), RUNS);
 });
 
-test('R18.6: it gives back two or three loves, each slower and cut off sooner than the last', () => {
+test('R18.6: it gives back two loves, or three when the sweetheart\'s telegram passed the player\'s hands, each slower and cut sooner', () => {
   fc.assert(fc.property(heard, (h) => {
     const list = attemptsFor(h);
     assert.equal(list.length, h.telegrams.some((t) => LOVE_IDS.includes(t.id)) ? 3 : 2);
@@ -92,43 +47,68 @@ test('R18.6: it gives back two or three loves, each slower and cut off sooner th
   }), RUNS);
 });
 
-// Whatever is keyed, typed or cleared, and however long it takes: no question without love ever ends
-// the order, and the first question about love always does [R18.3, R18.4, R18.6].
-const step = fc.oneof(
-  fc.record({ t: fc.constant('letter'), c: fc.constantFrom(...'ABCDEFGHIJKLMNOPQRSTUVWXYZ') }),
-  fc.record({ t: fc.constant('space') }),
-  fc.record({ t: fc.constant('clear') }),
-  fc.record({ t: fc.constant('send') }),
-  fc.record({ t: fc.constant('tick'), ms: fc.integer({ min: 0, max: 3000 }) }),
+test('R18.4b: the list holds each of the four words once, the same for the same seed, whatever the seed', () => {
+  fc.assert(fc.property(fc.integer({ min: 1, max: 1e9 }), (seed) => {
+    const rows = listRows(seed);
+    assert.deepEqual(rows.map((r) => r.word).sort(), [...WORDS].sort());
+    assert.deepEqual(rows, listRows(seed));
+    for (const r of rows) assert.equal(r.question, ORDER_WORDS.find((w) => w.word === r.word).question);
+  }), RUNS);
+});
+
+// Whatever the player clicks, in any order and however long it takes: the list shows exactly when all four
+// key words are found; and any pick, once typed, ends the order by its word [R18.4, R18.5, R18.7].
+const click = fc.oneof(
+  word.map((w) => ({ t: 'word', w })),
+  fc.constantFrom('THE', 'STOP', 'IS', 'MOTHER', 'HOMER').map((w) => ({ t: 'word', w })),
+  fc.record({ t: fc.constant('open') }), fc.record({ t: fc.constant('close') }),
+  fc.record({ t: fc.constant('tick'), ms: fc.integer({ min: 0, max: 5000 }) }),
+  word.map((w) => ({ t: 'pick', w })), fc.record({ t: fc.constant('back') }),
 );
-test('R18.3: the order stays open until a question about love, and then is kept', () => {
-  fc.assert(fc.property(fc.array(step, { maxLength: 120 }), heard, (steps, h) => {
-    const o = createOrder();
+test('R18.4: the list shows exactly when the four key words are all found, and never otherwise', () => {
+  fc.assert(fc.property(fc.array(click, { maxLength: 80 }), fc.integer({ min: 1, max: 1e6 }), (steps, seed) => {
+    const o = createOrder({ seed });
     o.given();
-    o.tick(SIGN_DELAY_MS, { allDone: true, heard: h });
+    o.tick(SIGN_DELAY_MS, { allDone: true });
     assert.equal(o.phase, 'open');
+    const found = new Set();
     for (const st of steps) {
-      if (o.phase !== 'open') break;
-      const before = o.state.question;
-      let out = [];
-      if (st.t === 'letter') o.letter(st.c);
-      else if (st.t === 'space') o.space();
-      else if (st.t === 'clear') o.clear();
-      else if (st.t === 'send') out = o.send(h);
-      else out = o.tick(st.ms, { allDone: true, heard: h });
-      // Only a send asks: time alone never answers or keeps a question [R18.4].
-      if (st.t === 'tick') assert.ok(!out.some((e) => e.type === 'answer' || e.type === 'kept'));
-      const kept = out.find((e) => e.type === 'kept');
-      if (kept) assert.equal(isAboutLove(kept.question), true);
-      for (const e of out.filter((x) => x.type === 'answer')) assert.equal(isAboutLove(e.question), false);
-      if (st.t === 'send' && before.trim() && !kept && o.phase !== 'open') assert.fail('closed without love');
+      const before = o.step;
+      if (st.t === 'word') { if (before === 'pile' && WORDS.includes(st.w)) found.add(st.w); o.word(st.w); }
+      else if (st.t === 'open') o.openPile();
+      else if (st.t === 'close') o.closePile();
+      else if (st.t === 'pick') o.choose(st.w);
+      else if (st.t === 'back') o.back();
+      else o.tick(st.ms, { allDone: true });
+      assert.equal(o.phase, 'open', 'nothing but a typed question ends it');
+      assert.deepEqual(new Set(o.state.found), found);
+      if (o.step === 'list' || o.step === 'confirm') assert.equal(found.size, 4);
+      if (found.size < 4) assert.ok(!['list', 'confirm'].includes(o.step));
     }
-    if (o.phase === 'open') {
-      o.clear();
-      for (const c of 'WHODOYOULOVE') o.letter(c);
-      const out = o.send(h);
-      assert.ok(out.some((e) => e.type === 'kept'));
-      assert.equal(o.phase, 'failing');
+  }), RUNS);
+});
+
+test('R18.5, R18.7: any word but LOVE ends in the loss, LOVE in the failed answers; a try is never marked', () => {
+  fc.assert(fc.property(word, heard, fc.integer({ min: 1, max: 1e6 }), (w, h, seed) => {
+    const o = createOrder({ seed });
+    o.given();
+    o.tick(SIGN_DELAY_MS, { allDone: true });
+    o.findAll();
+    assert.deepEqual(o.choose(w).map((e) => e.type), ['pick']);
+    o.back();
+    assert.equal(o.step, 'list');
+    assert.deepEqual(o.state.rows.map((r) => r.word), listRows(seed).map((r) => r.word), 'the same list after No');
+    o.choose(w);
+    assert.equal(o.confirm()[0].question, ORDER_WORDS.find((x) => x.word === w).question);
+    const out = o.asked(h);
+    if (w === 'LOVE') { assert.equal(o.phase, 'failing'); assert.ok(out.some((e) => e.type === 'kept')); }
+    else {
+      assert.equal(o.phase, 'lost');
+      assert.equal(out.find((e) => e.type === 'lost').answer, ORDER_WORDS.find((x) => x.word === w).answer);
+      o.retry();
+      assert.deepEqual([o.phase, o.step], ['open', 'list']);
+      assert.deepEqual(o.state.found, WORDS, 'the four words stay found');
+      assert.deepEqual(o.state.rows.map((r) => r.word), listRows(seed).map((r) => r.word), 'the same list again');
     }
   }), RUNS);
 });

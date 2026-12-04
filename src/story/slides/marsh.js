@@ -568,6 +568,20 @@ function marshScrap(item, x, y, { len = 34, angle = 0, twist = 0.3, wet = false 
       </g>`;
 }
 
+// A page torn from his log, on the ground beside the boots with a stone on it [R20.10, design 21]: ruled
+// paper with a red margin, a few lines of his hand, and the stone that keeps the wind off it.
+function marshPage(x, y) {
+  const n = marshNum;
+  const lines = [6, 12, 18, 24, 30].map((dy, i) => `<path d="M9 ${dy} H${n(52 - (i % 2) * 7)}" fill="none" stroke="#2a2d3a" stroke-width="1.2" opacity=".62"/>`).join('');
+  return `<g class="marsh-page"><g transform="translate(${n(x)} ${n(y)}) rotate(-7)">
+        <path fill="#000" opacity=".25" transform="translate(2 3)" d="M0 0 H62 L60 41 H1Z"/>
+        <path fill="#e9e1c8" d="M0 0 H62 L60 41 H1Z"/>
+        <path d="M6 0 V41" fill="none" stroke="#a5453a" stroke-width=".9" opacity=".7"/>
+        ${lines}
+        <ellipse cx="44" cy="30" rx="10" ry="6.5" fill="#6d675c"/><ellipse cx="42" cy="28" rx="6" ry="3.2" fill="#8a8476" opacity=".7"/>
+      </g></g>`;
+}
+
 function marshBirds(a, b, sag, n, colour, seed) {
   let s = seed;
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -985,6 +999,7 @@ export const marshScene = (p = 'mm', { mended = false } = {}) => {
       ${marshDraw('marsh-testset', 'testset', p, 650, 686, 118, 83)}
       <path fill="none" stroke="#e4dcc4" stroke-width="5" opacity=".9" d="M768 764 C800 782 760 800 812 812 C860 822 880 806 910 824"/>
       ${marshDraw('marsh-boots', 'boots', p, 950, 748, 146, 100, { ground: false })}
+      ${marshPage(1116, 796)}
       ${marshDraw('marsh-lantern', 'lantern', p, 160, 762, 170, 116)}
       <!-- The rest of the tape, torn off and blown along the causeway: in the reeds by the lantern, and at
            the water's edge by the boots (the third hangs on the broken pole's wire). -->

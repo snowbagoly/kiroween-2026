@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { buildDay, checkDay, MESSAGES, STORY, ORDER_ID, VANE_ID } from '../src/core/messages.js';
+import { ORDER_WORDS, keyWordsIn } from '../src/core/message-pool.js';
 import { createRng } from '../src/core/rng.js';
 import { createThoughts, MAX_PER_DAY, wordCount, MAX_THOUGHT_WORDS } from '../src/director/thoughts.js';
 import { letterSchedule, VANE_HAND, DOT_S, DASH_S, SYMBOL_GAP_S } from '../src/audio/sequencer.js';
@@ -45,26 +46,48 @@ test('story: the echo is the telegram the player sent last on Day 1 [R20.4]', ()
   assert.equal(STORY[2].echo.text, sent.text);
 });
 
-test('story: Night Shift Day 3 is its five in a fixed order, for 1000 seeds [R20.5]', () => {
+test('story: Night Shift Day 3 is its six in a fixed order, for 1000 seeds [R20.5, R9.1a]', () => {
   for (let seed = 1; seed <= SEEDS; seed++) {
     const list = buildDay(3, 'night', createRng(seed));
     assert.deepEqual(checkDay(list, 3, 'night'), [], `seed ${seed}`);
-    assert.deepEqual(list.map((m) => m.role), ['receive', 'receive', 'receive', 'send', 'send']);
+    assert.equal(list.length, 6);
+    assert.deepEqual(list.map((m) => m.role), ['receive', 'send', 'receive', 'receive', 'send', 'send']);
     assert.equal(list[0].text, 'HIS GOODNIGHT CAME TONIGHT STOP IS HE THERE');
     assert.equal(list[0].from, 'Mrs M. Vane');
-    assert.equal(list[1].text, 'WHO DO YOU WRITE TO');
-    assert.equal(list[1].from, 'Station 7');
-    assert.equal(list[1].hand, 'operator');
-    assert.equal(list[2].id, ORDER_ID);
-    assert.equal(list[2].text, 'ASK IT WHAT IT CANNOT ANSWER');
-    assert.equal(list[2].hand, 'vane');
-    assert.equal(list[2].order, true);
-    assert.ok(!list[3].strange && !list[3].story && !list[3].thread, `seed ${seed}: the 4th is ordinary`);
-    assert.equal(list[4].text, 'I AM STILL HERE');
-    assert.equal(list[4].to, 'Mr E. Vane, Station 7');
-    assert.equal(list[4].hand, 'operator');
+    assert.equal(list[1].id, 's3-home');
+    assert.equal(list[1].text, 'MOTHER WILL FEEL BETTER AT HOME');
+    assert.equal(list[1].from, 'Dr Hollis');
+    assert.equal(list[1].to, 'Miss R. Marsh, Kingsport');
+    assert.ok(!list[1].strange, 'the doctor\'s telegram is ordinary');
+    assert.equal(list[2].text, 'WHO DO YOU WRITE TO');
+    assert.equal(list[2].from, 'Station 7');
+    assert.equal(list[2].hand, 'operator');
+    assert.equal(list[3].id, ORDER_ID);
+    assert.equal(list[3].text, 'ASK IT WHAT IT CANNOT ANSWER');
+    assert.equal(list[3].hand, 'vane');
+    assert.equal(list[3].order, true);
+    assert.equal(list[4].id, 's3-love');
+    assert.equal(list[4].text, 'ARRIVE TOMORROW STOP ALL MY LOVE');
+    assert.equal(list[4].from, 'J. Finch');
+    assert.equal(list[4].to, 'Miss E. Lark, Fenton');
+    assert.ok(!list[4].strange, 'the sweetheart\'s telegram is ordinary');
+    assert.equal(list[5].text, 'I AM STILL HERE');
+    assert.equal(list[5].to, 'Mr E. Vane, Station 7');
+    assert.equal(list[5].hand, 'operator');
     assert.equal(list.filter((m) => m.strange).length, 4);
   }
+});
+
+test('story: the four words of the order are in the doctor\'s and the sweetheart\'s forms and in no other [R18.4a, R20.5]', () => {
+  const list = buildDay(3, 'night', createRng(1));
+  const holds = (m) => keyWordsIn(m.text);
+  assert.deepEqual(list.map(holds), [[], ['HOME', 'FEEL'], [], [], ['TOMORROW', 'LOVE'], []]);
+  assert.deepEqual(keyWordsIn(list.map((m) => m.text)), ORDER_WORDS.map((w) => w.word));
+  assert.deepEqual(keyWordsIn('HOMER FEELING GLOVE LOVELY TOMORROWS'), []);
+  assert.deepEqual(keyWordsIn('home, love!'), ['HOME', 'LOVE']);
+  // The right question is LOVE's alone, and the others all have an answer [R18.5].
+  assert.equal(ORDER_WORDS.filter((w) => w.answer === null).map((w) => w.word).join(), 'LOVE');
+  assert.equal(ORDER_WORDS.find((w) => w.word === 'LOVE').question, 'WHO IS YOUR LOVED ONE');
 });
 
 test('story: Day Shift tells none of it, for 1000 seeds [R20.1]', () => {
@@ -78,7 +101,7 @@ test('story: Day Shift tells none of it, for 1000 seeds [R20.1]', () => {
 
 test('story: the story\'s telegrams carry no ADA, and every one has its To and From [R20.2a]', () => {
   const story = MESSAGES.filter((m) => m.story);
-  assert.equal(story.length, 8); // two VN messages to choose from on Day 2, Mrs Vane's, the echo, Day 3's four
+  assert.equal(story.length, 10); // two VN messages to choose from on Day 2, Mrs Vane's, the echo, Day 3's six
   for (const m of story) {
     assert.ok(m.to && m.from, m.id);
     assert.ok(![m.text, m.to, m.from].join(' ').toUpperCase().split(/[^A-Z]+/).includes('ADA'), m.id);
